@@ -118,3 +118,6 @@ a{color:#e58a8a}
 .login-card .login-role{min-height:92px}
 .login-card .note{font-size:12px;line-height:1.5}
 @media(max-width:520px){.login-page{display:block;padding:18px 12px}.login-shell{width:100%;max-width:470px;margin:0 auto}.login-brand{margin-bottom:15px}.login-card{padding:20px 16px}.login-card h1{font-size:27px}.login-roles{gap:8px}.login-role{padding:12px 9px}}
+
+/* Owner rental pricing calculator */
+.pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.pricing-service{border:1px solid var(--line-strong);background:#0d0f13;border-radius:5px;padding:13px;min-width:0}.pricing-service h3{font-size:14px;margin:0 0 12px}.pricing-results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pricing-results>div{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:10px;min-width:0}.pricing-results small{display:block;color:var(--muted);font-size:11px}.pricing-results strong{display:block;margin-top:5px;font-size:clamp(16px,3.5vw,21px);overflow-wrap:anywhere}.pricing-fees{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pricing-panel .note{line-height:1.5}@media(max-width:520px){.pricing-grid{grid-template-columns:1fr}.pricing-results{grid-template-columns:1fr 1fr}}
