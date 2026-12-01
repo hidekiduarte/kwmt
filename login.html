@@ -50,7 +50,17 @@
           <label class="login-field">Senha
             <input id="password" type="password" placeholder="Crie uma senha com 8 caracteres ou mais" autocomplete="new-password" minlength="8" required>
           </label>
+          <button id="forgotPassword" class="login-signout" type="button" hidden>Esqueci minha senha</button>
           <button class="login-submit" id="authSubmit" type="submit">Entrar / criar conta</button>
+        </form>
+        <form id="recoveryForm" hidden>
+          <label class="login-field">Nova senha
+            <input id="newPassword" type="password" placeholder="Digite uma nova senha (mínimo 8 caracteres)" minlength="8" autocomplete="new-password" required>
+          </label>
+          <label class="login-field">Confirme a nova senha
+            <input id="confirmNewPassword" type="password" placeholder="Digite novamente a nova senha" minlength="8" autocomplete="new-password" required>
+          </label>
+          <button class="login-submit" type="submit">Salvar nova senha</button>
         </form>
         <p class="note" id="loginOnlyNote" hidden>Use o e-mail e a senha que você cadastrou anteriormente.</p>
         <p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
