@@ -5,6 +5,7 @@
   let client = null;
   let role = "owner";
   let flow = "signup";
+  let recoveryMode = false;
 
   const status = (message, error = false) => {
     const el = $("authStatus");
@@ -44,6 +45,9 @@
       el.setAttribute("aria-pressed", String(selected));
     });
     $("ownerFields").hidden = role !== "owner" || flow !== "signup";
+    $("forgotPassword").hidden = flow !== "login" || recoveryMode;
+    $("authForm").hidden = recoveryMode;
+    $("recoveryForm").hidden = !recoveryMode;
     $("authTitle").textContent = flow === "signup"
       ? "Vamos criar seu acesso."
       : role === "owner" ? "Bem-vindo de volta." : "Acesse sua agenda.";
@@ -73,7 +77,16 @@
     });
     client.auth.getSession().then(({ data, error }) => {
       if (error) status(friendlyError(error), true);
-      else if (data.session) status("Você já está conectado. O próximo passo é abrir seu painel KWMT.");
+      else if (data.session && !recoveryMode) status("Você já está conectado. O próximo passo é abrir seu painel KWMT.");
+    });
+    client.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        recoveryMode = true;
+        $("authTitle").textContent = "Crie uma nova senha.";
+        $("authDescription").textContent = "Escolha uma senha nova para acessar sua conta KWMT.";
+        render();
+        status("Link validado. Agora informe e confirme sua nova senha.");
+      }
     });
   }
 
@@ -183,6 +196,51 @@
     }
   });
 
+
+  $("forgotPassword").addEventListener("click", async () => {
+    if (!client) return status("A conexão ainda não está disponível.", true);
+    const email = $("email").value.trim().toLowerCase();
+    if (!email) return status("Digite seu e-mail antes de solicitar a recuperação.", true);
+    const button = $("forgotPassword");
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/login.html`
+      });
+      if (error) throw error;
+      status("Se esse e-mail estiver cadastrado, enviaremos um link para redefinir sua senha. Confira também o spam e use o link mais recente.");
+    } catch (error) {
+      status(friendlyError(error), true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("recoveryForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!client) return status("A conexão ainda não está disponível.", true);
+    const password = $("newPassword").value;
+    const confirmation = $("confirmNewPassword").value;
+    if (password.length < 8) return status("A nova senha precisa ter pelo menos 8 caracteres.", true);
+    if (password !== confirmation) return status("As duas senhas não são iguais. Confira e tente novamente.", true);
+    const button = $("recoveryForm").querySelector("button[type='submit']");
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      await client.auth.signOut();
+      recoveryMode = false;
+      flow = "login";
+      render();
+      $("newPassword").value = "";
+      $("confirmNewPassword").value = "";
+      status("Senha atualizada com sucesso. Agora entre com seu e-mail e a nova senha.");
+    } catch (error) {
+      status(friendlyError(error), true);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   const resendButton = $("resendConfirmation");
   if (resendButton) {
