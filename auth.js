@@ -77,6 +77,31 @@
     });
   }
 
+  async function ensureOwnerSchool(userId, pendingSchool) {
+    if (!userId) throw new Error("Não foi possível identificar a conta autenticada.");
+    const schoolName = String(pendingSchool?.name || "").trim();
+    if (!schoolName) throw new Error("O nome da escola não foi encontrado. Volte a “Primeiro acesso” e informe o nome novamente.");
+
+    // A criação pode ter sido concluída no servidor mesmo que a resposta tenha falhado.
+    // Consultar o vínculo antes de chamar a RPC evita criar uma segunda escola no retry.
+    const { data: memberships, error: memberError } = await client
+      .from("school_members")
+      .select("school_id")
+      .eq("user_id", userId)
+      .eq("role", "owner")
+      .eq("active", true)
+      .limit(1);
+    if (memberError) throw memberError;
+    if (memberships?.length) return { created: false, schoolId: memberships[0].school_id };
+
+    const { data: schoolId, error: createError } = await client.rpc("create_school", {
+      school_name: schoolName,
+      operation_kind: pendingSchool.operation || "surf_school"
+    });
+    if (createError) throw createError;
+    return { created: true, schoolId };
+  }
+
   $("authForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!client) {
@@ -95,20 +120,25 @@
         const schoolName = $("schoolName").value.trim();
         if (!fullName || !schoolName) throw new Error("Preencha seu nome e o nome da escola para continuar.");
         if (password.length < 8) throw new Error("Use uma senha com pelo menos 8 caracteres.");
+        const pendingSchool = {
+          name: schoolName,
+          operation: "surf_school",
+          email
+        };
+        // Guardar os dados antes da chamada: se a rede falhar depois do cadastro,
+        // o proprietário poderá concluir a criação da escola após confirmar o e-mail.
+        localStorage.setItem("kwmt_pending_school", JSON.stringify(pendingSchool));
         const { data, error } = await client.auth.signUp({
           email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/login.html` }
         });
         if (error) throw error;
         if (data.session) {
-          const { error: createError } = await client.rpc("create_school", {
-            school_name: schoolName, operation_kind: "surf_school"
-          });
-          if (createError) throw createError;
-          status("Conta criada e escola cadastrada! Seu primeiro acesso foi concluído.");
+          const result = await ensureOwnerSchool(data.user?.id, pendingSchool);
+          localStorage.removeItem("kwmt_pending_school");
+          status(result.created
+            ? "Conta criada e escola cadastrada! Seu primeiro acesso foi concluído."
+            : "Sua conta já estava vinculada a uma escola. Acesso recuperado com segurança.");
         } else {
-          localStorage.setItem("kwmt_pending_school", JSON.stringify({
-            name: schoolName, operation: "surf_school"
-          }));
           status("Quase pronto! Enviamos um link de confirmação para seu e-mail. Confirme a mensagem e depois volte aqui em “Já tenho conta” para concluir o cadastro da escola.");
         }
       } else {
@@ -116,13 +146,21 @@
         if (error) throw error;
         const pending = role === "owner" ? localStorage.getItem("kwmt_pending_school") : null;
         if (pending) {
-          const school = JSON.parse(pending);
-          const { error: createError } = await client.rpc("create_school", {
-            school_name: school.name, operation_kind: school.operation || "surf_school"
-          });
-          if (createError) throw createError;
+          let school;
+          try {
+            school = JSON.parse(pending);
+          } catch {
+            throw new Error("Os dados pendentes da escola estão inválidos. Volte a “Primeiro acesso” e informe o cadastro novamente.");
+          }
+          const pendingEmail = String(school.email || "").trim().toLowerCase();
+          if (pendingEmail && pendingEmail !== email) {
+            throw new Error("Há um cadastro de escola pendente para outro e-mail neste navegador. Entre com o e-mail usado no primeiro cadastro.");
+          }
+          const result = await ensureOwnerSchool(data.user.id, school);
           localStorage.removeItem("kwmt_pending_school");
-          status("Pronto! Seu e-mail foi confirmado e sua escola foi cadastrada.");
+          status(result.created
+            ? "Pronto! Seu e-mail foi confirmado e sua escola foi cadastrada."
+            : "Sua conta já estava vinculada à escola. O cadastro foi recuperado sem duplicar a escola.");
         } else {
           const wantedRole = role === "owner" ? "owner" : "teacher";
           const { data: memberships, error: memberError } = await client
