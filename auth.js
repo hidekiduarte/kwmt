@@ -2,6 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   const validConfig = cfg.url && cfg.publishableKey && cfg.url.startsWith("https://");
+  const AUTH_REDIRECT_URL = "https://kwmt-git-feature-integracao-supabase-hideki-duarte.vercel.app/login.html";
   let client = null;
   let role = "owner";
   let flow = "signup";
@@ -95,8 +96,6 @@
     const schoolName = String(pendingSchool?.name || "").trim();
     if (!schoolName) throw new Error("O nome da escola não foi encontrado. Volte a “Primeiro acesso” e informe o nome novamente.");
 
-    // A criação pode ter sido concluída no servidor mesmo que a resposta tenha falhado.
-    // Consultar o vínculo antes de chamar a RPC evita criar uma segunda escola no retry.
     const { data: memberships, error: memberError } = await client
       .from("school_members")
       .select("school_id")
@@ -133,16 +132,10 @@
         const schoolName = $("schoolName").value.trim();
         if (!fullName || !schoolName) throw new Error("Preencha seu nome e o nome da escola para continuar.");
         if (password.length < 8) throw new Error("Use uma senha com pelo menos 8 caracteres.");
-        const pendingSchool = {
-          name: schoolName,
-          operation: "surf_school",
-          email
-        };
-        // Guardar os dados antes da chamada: se a rede falhar depois do cadastro,
-        // o proprietário poderá concluir a criação da escola após confirmar o e-mail.
+        const pendingSchool = { name: schoolName, operation: "surf_school", email };
         localStorage.setItem("kwmt_pending_school", JSON.stringify(pendingSchool));
         const { data, error } = await client.auth.signUp({
-          email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/login.html` }
+          email, password, options: { data: { full_name: fullName }, emailRedirectTo: AUTH_REDIRECT_URL }
         });
         if (error) throw error;
         if (data.session) {
@@ -196,7 +189,6 @@
     }
   });
 
-
   $("forgotPassword").addEventListener("click", async () => {
     if (!client) return status("A conexão ainda não está disponível.", true);
     const email = $("email").value.trim().toLowerCase();
@@ -205,7 +197,7 @@
     button.disabled = true;
     try {
       const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/login.html`
+        redirectTo: AUTH_REDIRECT_URL
       });
       if (error) throw error;
       status("Se esse e-mail estiver cadastrado, enviaremos um link para redefinir sua senha. Confira também o spam e use o link mais recente.");
@@ -253,7 +245,7 @@
         const { error } = await client.auth.resend({
           type: "signup",
           email,
-          options: { emailRedirectTo: `${window.location.origin}/login.html` }
+          options: { emailRedirectTo: AUTH_REDIRECT_URL }
         });
         if (error) throw error;
         status("Enviamos um novo link. Abra a mensagem mais recente do Supabase no seu e-mail.");
