@@ -104,7 +104,7 @@
       const general = own.find(r => !r.lesson_type_id);
       const specific = own.filter(r => r.lesson_type_id);
       const payoutLabel = r => r.payout_type === "percentage" ? Number(r.payout_value) + "%" : money(r.payout_value);
-      return '<div class="item"><strong>' + t.name + '</strong><div class="sub">Regra geral: ' + (general ? payoutLabel(general) : "não configurada") + ' · ' + specific.length + ' regra(s) específica(s)</div></div>';
+      return '<div class="item"><strong>' + escapeHtml(t.name) + '</strong><div class="sub">Regra geral: ' + (general ? payoutLabel(general) : "não configurada") + ' · ' + specific.length + ' regra(s) específica(s)</div></div>';
     }).join("") : '<div class="empty">Nenhum professor cadastrado.</div>';
     const teacherSelect = $("teacherRuleTeacher"), typeSelect = $("teacherRuleLessonType");
     if (teacherSelect) { teacherSelect.replaceChildren(makeOption("", "Selecione o professor")); teachers.forEach(t => teacherSelect.append(makeOption(t.id,t.name))); }
@@ -250,9 +250,11 @@
     if (!target) return;
     target.innerHTML = (data || []).length ? data.map(p => {
       const remaining = Number(p.lessons_purchased) - Number(p.lessons_used || 0);
-      const studentName = p.students?.name || "Aluno";
+      const studentName = escapeHtml(p.students?.name || "Aluno");
+      const packageName = escapeHtml(p.package_offers?.name || "Pacote");
+      const statusLabel = escapeHtml(p.status === "active" ? "Ativo" : p.status || "Situação não informada");
       const date = p.purchased_at ? new Date(p.purchased_at).toLocaleDateString("pt-BR") : "";
-      return `<div class="item"><strong>${studentName} <span class="pill ${remaining <= 1 ? "bad" : remaining <= 5 ? "warn" : "good"}">${remaining} restantes</span></strong><div class="sub">${p.package_offers?.name || "Pacote"} · ${money(p.contracted_amount)} · ${date}<br>${Number(p.lessons_used || 0)}/${p.lessons_purchased} utilizadas · ${p.status === "active" ? "Ativo" : p.status}</div></div>`;
+      return `<div class="item"><strong>${studentName} <span class="pill ${remaining <= 1 ? "bad" : remaining <= 5 ? "warn" : "good"}">${remaining} restantes</span></strong><div class="sub">${packageName} · ${money(p.contracted_amount)} · ${date}<br>${Number(p.lessons_used || 0)}/${p.lessons_purchased} utilizadas · ${statusLabel}</div></div>`;
     }).join("") : '<div class="empty">Nenhum pacote cadastrado no banco.</div>';
   }
 
