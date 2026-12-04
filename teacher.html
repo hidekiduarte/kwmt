@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090b"><link rel="stylesheet" href="styles.css?v=kwmt-roles-1">
+<title>Área do professor — KWMT</title>
+<style>body{visibility:hidden}.portal-main{padding-bottom:110px}.portal-hero{padding:26px 20px}.portal-hero h1{margin:6px 0}.portal-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:10px;background:#08090bf2;z-index:20}.portal-nav button{flex:1;max-width:220px}.portal-section{display:none}.portal-section.active{display:block}.request-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.request-actions button{flex:1}.portal-meta{color:#aeb4bd;font-size:13px;line-height:1.6}.portal-item{margin-bottom:10px}.portal-note{color:#aeb4bd;font-size:13px;line-height:1.5}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+</head>
+<body>
+<div class="app">
+<header><img src="kwmt-wave.png" alt="KWMT" class="brand"><div><b>KWMT</b><small>ÁREA DO PROFESSOR</small></div></header>
+<main class="portal-main">
+<section class="portal-hero"><p class="eyebrow">BEM-VINDO</p><h1 id="teacherGreeting">Sua agenda de aulas</h1><p>Consulte suas aulas e responda às solicitações dos alunos.</p></section>
+<section id="teacherRequestsSection" class="portal-section active">
+<div class="panel"><div class="heading"><div><p class="eyebrow">NOVOS PEDIDOS</p><h2>Solicitações de aulas</h2></div><button id="refreshTeacherRequests" class="secondary" type="button">Atualizar</button></div><p class="portal-note">O horário só fica confirmado depois que você ou a escola aprovar o pedido.</p><div id="teacherRequests" class="empty">Carregando solicitações...</div></div>
+</section>
+<section id="teacherLessonsSection" class="portal-section">
+<div class="panel"><div class="heading"><div><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2>Próximas aulas</h2></div><button id="refreshTeacherLessons" class="secondary" type="button">Atualizar</button></div><div id="teacherUpcoming" class="empty">Carregando aulas...</div></div>
+<div class="panel"><h2>Histórico</h2><div id="teacherHistory" class="empty">Carregando histórico...</div></div>
+</section>
+<section class="panel"><button id="teacherSignOut" class="secondary" type="button">Sair da conta</button><p id="teacherStatus" class="portal-note" role="status">Verificando acesso...</p></section>
+</main>
+<nav class="portal-nav"><button class="primary" data-portal-tab="teacherRequestsSection" type="button">Pedidos</button><button class="secondary" data-portal-tab="teacherLessonsSection" type="button">Minha agenda</button></nav>
+</div>
+<script src="./teacher.js?v=1"></script>
+</body>
+</html>
