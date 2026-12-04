@@ -441,3 +441,25 @@ revoke all on function public.request_student_booking(uuid, uuid, uuid, timestam
 revoke all on function public.review_student_booking_request(uuid, boolean, text) from public, anon;
 grant execute on function public.request_student_booking(uuid, uuid, uuid, timestamptz, uuid, text) to authenticated;
 grant execute on function public.review_student_booking_request(uuid, boolean, text) to authenticated;
+
+
+-- Teachers need read-only operational context for their own school portal.
+drop policy if exists "active teachers read lesson types" on public.lesson_types;
+create policy "active teachers read lesson types" on public.lesson_types
+  for select to authenticated using (
+    active = true and exists (
+      select 1 from public.teachers t
+      where t.school_id = lesson_types.school_id
+        and t.user_id = auth.uid() and t.active = true
+    )
+  );
+
+drop policy if exists "active teachers read service locations" on public.school_locations;
+create policy "active teachers read service locations" on public.school_locations
+  for select to authenticated using (
+    active = true and exists (
+      select 1 from public.school_members m
+      where m.school_id = school_locations.school_id
+        and m.user_id = auth.uid() and m.role = 'teacher' and m.active = true
+    )
+  );
