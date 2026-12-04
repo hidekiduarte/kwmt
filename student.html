@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090b"><link rel="stylesheet" href="styles.css?v=kwmt-roles-1">
+<title>Área do aluno — KWMT</title>
+<style>body{visibility:hidden}.portal-main{padding-bottom:110px}.portal-hero{padding:26px 20px}.portal-hero h1{margin:6px 0}.portal-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:10px;background:#08090bf2;z-index:20}.portal-nav button{flex:1;max-width:220px}.portal-section{display:none}.portal-section.active{display:block}.portal-meta{color:#aeb4bd;font-size:13px;line-height:1.6}.portal-item{margin-bottom:10px}.portal-note{color:#aeb4bd;font-size:13px;line-height:1.5}.status-pending{color:#e5b95c}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+</head>
+<body>
+<div class="app">
+<header><img src="kwmt-wave.png" alt="KWMT" class="brand"><div><b>KWMT</b><small>ÁREA DO ALUNO</small></div></header>
+<main class="portal-main">
+<section class="portal-hero"><p class="eyebrow">SEU ESPAÇO NA ESCOLA</p><h1 id="studentGreeting">Olá!</h1><p>Peça uma aula, acompanhe suas solicitações e consulte suas próximas aulas.</p></section>
+<section id="studentBookingSection" class="portal-section active">
+<form id="studentBookingForm" class="panel form">
+<p class="eyebrow">NOVO AGENDAMENTO</p><h2>Solicitar uma aula</h2>
+<label>Professor<select id="studentTeacher" required></select></label>
+<label>Modalidade<select id="studentLessonType" required></select></label>
+<label>Local<select id="studentLocation" required></select></label>
+<label>Data desejada<input id="studentDate" type="date" required></label>
+<label>Horário desejado<input id="studentTime" type="time" required></label>
+<label>Usar pacote (opcional)<select id="studentPackage"></select></label>
+<label>Observação<textarea id="studentBookingNote" rows="3" placeholder="Alguma informação para a escola?"></textarea></label>
+<p class="portal-note">Este formulário envia uma solicitação. A aula só estará confirmada depois que a escola ou o professor aceitar o horário.</p>
+<button class="primary" type="submit">Enviar solicitação</button>
+<p id="studentBookingStatus" class="portal-note" role="status"></p>
+</form>
+<div class="panel"><h2>Minhas solicitações</h2><div id="studentRequests" class="empty">Carregando solicitações...</div></div>
+</section>
+<section id="studentScheduleSection" class="portal-section">
+<div class="panel"><div class="heading"><div><p class="eyebrow">AGENDA</p><h2>Minhas próximas aulas</h2></div><button id="refreshStudentSchedule" class="secondary" type="button">Atualizar</button></div><div id="studentLessons" class="empty">Carregando aulas...</div></div>
+<div class="panel"><h2>Meus pacotes</h2><div id="studentPackages" class="empty">Carregando pacotes...</div></div>
+</section>
+<section class="panel"><button id="studentSignOut" class="secondary" type="button">Sair da conta</button><p id="studentStatus" class="portal-note" role="status">Verificando acesso...</p></section>
+</main>
+<nav class="portal-nav"><button class="primary" data-portal-tab="studentBookingSection" type="button">Agendar</button><button class="secondary" data-portal-tab="studentScheduleSection" type="button">Minhas aulas</button></nav>
+</div>
+<script src="./student.js?v=1"></script>
+</body>
+</html>
