@@ -367,6 +367,7 @@
         await refreshTeacherTeam();
         const teachers = await loadTeachers();
         setOptions(teacher, teachers.length ? "Selecione o professor" : "Cadastre professores no banco", teachers, x => x.name);
+        setOptions(inviteTeacher, teachers.length ? "Selecione o professor" : "Cadastre primeiro um professor", teachers, x => x.name);
         toast("Professor e regra geral cadastrados no banco.");
       } catch (error) { console.error("[KWMT] Falha ao cadastrar professor:", error.cause || error); toast(friendlyError(error)); }
       finally { if (button) { button.disabled = false; button.textContent = "＋ Adicionar professor"; } }
@@ -463,6 +464,7 @@
           if (studentSelect) {
             studentSelect.replaceChildren(makeOption("", "Selecione o aluno"));
             students.forEach(s => studentSelect.append(makeOption(s.id, s.name)));
+            if (inviteStudent) setOptions(inviteStudent, "Selecione o aluno", students, x => x.name);
             studentSelect.value = result.student_id;
             studentSelect.dispatchEvent(new Event("change"));
           }
@@ -480,9 +482,12 @@
       setOptions(location, locations.length ? "Selecione o local de atendimento" : "Cadastre um local de atendimento", locations,
         x => x.location_name + " · " + x.city + "/" + x.state + (x.is_primary ? " · Principal" : ""));
       setOptions(pack, "Selecione primeiro o aluno", [], () => "");
+      setOptions(inviteStudent, students.length ? "Selecione o aluno" : "Cadastre primeiro um aluno", students, x => x.name);
+      setOptions(inviteTeacher, teachers.length ? "Selecione o professor" : "Cadastre primeiro um professor", teachers, x => x.name);
       await refreshPackageList();
       await refreshTeacherTeam();
       await refreshSchoolHistory();
+      await refreshBookingRequests();
     } catch (error) {
       console.error("[KWMT] Falha ao carregar dados do agendamento:", error);
       toast(friendlyError(error));
