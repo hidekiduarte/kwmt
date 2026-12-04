@@ -21,18 +21,28 @@
     }
     const { data: memberships, error: memberError } = await client
       .from("school_members")
-      .select("school_id")
+      .select("school_id,role")
       .eq("user_id", data.session.user.id)
-      .eq("role", "owner")
-      .eq("active", true)
-      .limit(1);
+      .eq("active", true);
     if (memberError) throw memberError;
-    if (!memberships?.length) {
-      await client.auth.signOut();
-      window.location.replace(loginUrl);
+    if (memberships?.some(m => m.role === "owner")) {
+      document.body.style.visibility = "visible";
       return;
     }
-    document.body.style.visibility = "visible";
+    if (memberships?.some(m => m.role === "teacher")) {
+      window.location.replace("./teacher.html");
+      return;
+    }
+    const { data: studentAccount, error: studentError } = await client
+      .from("student_accounts").select("student_id")
+      .eq("user_id", data.session.user.id).eq("active", true).maybeSingle();
+    if (studentError) throw studentError;
+    if (studentAccount) {
+      window.location.replace("./student.html");
+      return;
+    }
+    await client.auth.signOut();
+    window.location.replace(loginUrl);
   }).catch((error) => {
     console.error("KWMT auth guard:", error);
     showBlocked("Não foi possível validar seu acesso. Verifique sua conexão e entre novamente.");
