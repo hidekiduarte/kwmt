@@ -102,9 +102,9 @@ begin
     raise exception 'This student already has an active app account';
   end if;
 
-  v_code := upper(encode(public.gen_random_bytes(6), 'hex'));
+  v_code := upper(encode(extensions.gen_random_bytes(6), 'hex'));
   insert into public.student_access_invites(token_hash, school_id, student_id, email, expires_at, created_by)
-  values (encode(public.digest(v_code, 'sha256'), 'hex'), v_school_id, target_student,
+  values (encode(extensions.digest(v_code, 'sha256'), 'hex'), v_school_id, target_student,
           lower(trim(student_email)), now() + interval '7 days', v_user_id);
   return v_code;
 end;
@@ -125,7 +125,7 @@ begin
 
   select * into v_invite
   from public.student_access_invites i
-  where i.token_hash = encode(public.digest(upper(trim(invite_code)), 'sha256'), 'hex')
+  where i.token_hash = encode(extensions.digest(upper(trim(invite_code)), 'sha256'), 'hex')
     and i.claimed_at is null and i.expires_at > now()
   for update;
   if not found then raise exception 'Invitation code is invalid, expired or already used'; end if;
@@ -172,9 +172,9 @@ begin
     raise exception 'This teacher already has a linked app account';
   end if;
 
-  v_code := upper(encode(public.gen_random_bytes(6), 'hex'));
+  v_code := upper(encode(extensions.gen_random_bytes(6), 'hex'));
   insert into public.teacher_access_invites(token_hash, school_id, teacher_id, email, expires_at, created_by)
-  values (encode(public.digest(v_code, 'sha256'), 'hex'), v_school_id, target_teacher,
+  values (encode(extensions.digest(v_code, 'sha256'), 'hex'), v_school_id, target_teacher,
           lower(trim(teacher_email)), now() + interval '7 days', v_user_id);
   return v_code;
 end;
@@ -194,7 +194,7 @@ begin
   if nullif(trim(invite_code), '') is null then raise exception 'Teacher invitation code is required'; end if;
   select * into v_invite
   from public.teacher_access_invites i
-  where i.token_hash = encode(public.digest(upper(trim(invite_code)), 'sha256'), 'hex')
+  where i.token_hash = encode(extensions.digest(upper(trim(invite_code)), 'sha256'), 'hex')
     and i.claimed_at is null and i.expires_at > now()
   for update;
   if not found then raise exception 'Invitation code is invalid, expired or already used'; end if;
