@@ -190,6 +190,8 @@
           status(result.created
             ? "Pronto! Seu e-mail foi confirmado e sua escola foi cadastrada."
             : "Sua conta já estava vinculada à escola. O cadastro foi recuperado sem duplicar a escola.");
+          window.location.replace("./index.html");
+          return;
         } else if (role === "owner") {
           const { data: memberships, error: memberError } = await client
             .from("school_members").select("role,school_id")
