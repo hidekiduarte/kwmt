@@ -121,3 +121,35 @@ a{color:#e58a8a}
 
 /* Owner rental pricing calculator */
 .pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.pricing-service{border:1px solid var(--line-strong);background:#0d0f13;border-radius:5px;padding:13px;min-width:0}.pricing-service h3{font-size:14px;margin:0 0 12px}.pricing-results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pricing-results>div{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:10px;min-width:0}.pricing-results small{display:block;color:var(--muted);font-size:11px}.pricing-results strong{display:block;margin-top:5px;font-size:clamp(16px,3.5vw,21px);overflow-wrap:anywhere}.pricing-fees{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pricing-panel .note{line-height:1.5}@media(max-width:520px){.pricing-grid{grid-template-columns:1fr}.pricing-results{grid-template-columns:1fr 1fr}}
+
+
+/* Calendário de aulas */
+.calendar-panel{padding:15px}
+.calendar-toolbar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px}
+.calendar-toolbar>button{font-size:24px;padding:7px}
+.calendar-month{text-align:center;text-transform:capitalize}
+.calendar-month strong{display:block;font-size:19px;letter-spacing:-.03em}
+.calendar-month small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.calendar-actions{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:16px 0}
+.calendar-actions button{padding:9px 11px;font-size:11px}
+.calendar-actions label{font-size:10px;color:var(--muted);font-weight:700;flex:1;min-width:0}
+.calendar-actions input{display:block;width:100%;min-width:0;margin-top:5px;padding:8px;background:#0b0d11;color:var(--ink);border:1px solid var(--line-strong);border-radius:4px}
+.calendar-weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekdays{margin:8px 0;color:var(--muted);font-size:10px;text-align:center;font-weight:800}
+.calendar-cell{position:relative;min-height:48px;border:1px solid var(--line);border-radius:4px;background:#0d0f13;color:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:5px 2px;font-size:13px}
+.calendar-cell.calendar-empty{border-color:transparent;background:transparent}
+.calendar-cell.selected{border-color:#d85a5a;background:#30191e;box-shadow:inset 0 0 0 1px #d85a5a}
+.calendar-cell.today{color:#ffb1b1}
+.calendar-cell.today.selected{color:#fff}
+.calendar-cell small{font-size:9px;color:#e7b4b4}
+.calendar-dot{display:block;width:6px;height:6px;border-radius:50%;background:#e06a6a}
+.calendar-legend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;color:var(--muted);font-size:10px}
+.calendar-legend span{display:flex;align-items:center;gap:6px}
+.calendar-legend small{font-size:10px}
+.calendar-day-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.calendar-day-heading h2{margin:3px 0 0;text-transform:capitalize}
+.calendar-lesson-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.calendar-lesson-top .pill{margin:0;white-space:nowrap}
+.calendar-lesson .sub b{color:var(--ink)}
+#calendarStatus{margin:8px 2px}
+@media(max-width:390px){.calendar-cell{min-height:40px;font-size:12px}.calendar-weekdays{font-size:9px;gap:3px}.calendar-grid{gap:3px}.calendar-actions{gap:5px}.calendar-actions button{padding:8px 7px;font-size:10px}}
