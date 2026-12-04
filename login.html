@@ -16,6 +16,7 @@
         <div><strong>KWMT</strong><small>GESTÃO INTELIGENTE</small></div>
       </div>
       <section class="login-card">
+        <style>.login-roles{grid-template-columns:repeat(3,minmax(0,1fr))}.login-role{min-width:0}.login-role strong{font-size:13px}.login-role small{font-size:11px}@media(max-width:420px){.login-roles{gap:6px}.login-role{padding:9px 5px}}</style>
         <p class="eyebrow">ようこそ · BEM-VINDO</p>
         <h1 id="authTitle">Vamos criar seu acesso.</h1>
         <p class="login-intro" id="authDescription">Cadastre sua conta de proprietário em poucos passos.</p>
@@ -27,7 +28,11 @@
           </button>
           <button class="login-role" type="button" data-role="teacher" aria-pressed="false">
             <span class="role-icon">波</span><strong>Professor</strong>
-            <small>Agenda, aulas e alunos atribuídos.</small>
+            <small>Agenda e aulas atribuídas.</small>
+          </button>
+          <button class="login-role" type="button" data-role="student" aria-pressed="false">
+            <span class="role-icon">🏄</span><strong>Aluno</strong>
+            <small>Solicitar e acompanhar aulas.</small>
           </button>
         </div>
         <div class="login-flow" aria-label="Tipo de acesso">
@@ -43,6 +48,12 @@
               <input id="schoolName" type="text" placeholder="Ex.: Escola de Surf Maré">
             </label>
             <p class="note" id="signupOnlyNote">Informe seu nome e o nome da escola. Depois, confirme seu e-mail para ativar a conta.</p>
+          </div>
+          <div id="studentFields" hidden>
+            <label class="login-field">Código de convite
+              <input id="inviteCode" type="text" placeholder="Código enviado pela escola" autocomplete="one-time-code">
+            </label>
+            <p class="note" id="inviteCodeNote">O código é pessoal, válido por 7 dias e vinculado ao e-mail informado.</p>
           </div>
           <label class="login-field">E-mail
             <input id="email" type="email" placeholder="seuemail@exemplo.com" autocomplete="username" required>
@@ -66,7 +77,7 @@
         <p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
         <button id="resendConfirmation" class="login-signout" type="button">Reenviar link de confirmação</button>
         <button id="signOut" class="login-signout" type="button">Sair da conta neste aparelho</button>
-        <p class="login-foot">O cadastro inicial é feito pelo proprietário. Professores entram depois de receber um convite da escola.</p>
+        <p class="login-foot">O cadastro inicial é feito pelo proprietário. Professores e alunos ativam o acesso usando um convite da escola.</p>
       </section>
       <a class="login-back" href="./index.html">← Voltar ao painel atual</a>
     </div>
