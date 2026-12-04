@@ -180,6 +180,8 @@
           }
           status("Login confirmado! Sua conta está vinculada à KWMT.");
         }
+        // Após validar a sessão e o vínculo ativo, abrir o painel principal.
+        window.location.replace("./index.html");
       }
     } catch (error) {
       status(friendlyError(error), true);
