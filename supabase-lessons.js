@@ -92,6 +92,54 @@
     if (error) fail(friendlyError(error), error);
     return data;
   }
+  async function createStudentInvite(studentId, email) {
+    const { data, error } = await client.rpc("create_student_access_invite", { target_student: studentId, student_email: email });
+    if (error) fail(friendlyError(error), error);
+    return data;
+  }
+  async function createTeacherInvite(teacherId, email) {
+    const { data, error } = await client.rpc("create_teacher_access_invite", { target_teacher: teacherId, teacher_email: email });
+    if (error) fail(friendlyError(error), error);
+    return data;
+  }
+  async function loadBookingRequests() {
+    const { schoolId } = await requireOwnerSchool();
+    const { data, error } = await client.from("booking_requests")
+      .select("id,starts_at,ends_at,note,status,students(name),teachers(name),lesson_types(name),school_locations(location_name)")
+      .eq("school_id", schoolId).eq("status", "pending").order("starts_at", { ascending: true });
+    if (error) fail(friendlyError(error), error);
+    return data || [];
+  }
+  function renderBookingRequests(rows) {
+    const target = $("bookingRequests");
+    if (!target) return;
+    target.className = "";
+    target.innerHTML = rows.length ? rows.map(row => {
+      const start = new Date(row.starts_at), end = new Date(row.ends_at);
+      const date = start.toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short" });
+      const endTime = end.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      return '<article class="item"><strong>' + escapeHtml(row.students?.name || "Aluno") + ' <span class="pill warn">Aguardando</span></strong>' +
+        '<div class="sub">' + escapeHtml(date + "–" + endTime) + '<br>Professor: ' + escapeHtml(row.teachers?.name || "Não informado") +
+        '<br>Modalidade: ' + escapeHtml(row.lesson_types?.name || "Não informada") +
+        '<br>Local: ' + escapeHtml(row.school_locations?.location_name || "Não informado") +
+        (row.note ? '<br>Observação: ' + escapeHtml(row.note) : '') + '</div>' +
+        '<div class="quick"><button class="primary" type="button" data-booking-review="approve" data-id="' + escapeHtml(row.id) + '">Aprovar horário</button>' +
+        '<button class="secondary" type="button" data-booking-review="reject" data-id="' + escapeHtml(row.id) + '">Recusar</button></div></article>';
+    }).join("") : '<div class="empty">Nenhuma solicitação pendente dos alunos.</div>';
+  }
+  async function refreshBookingRequests() {
+    const target = $("bookingRequests");
+    if (target) { target.className = "empty"; target.textContent = "Carregando solicitações..."; }
+    try { renderBookingRequests(await loadBookingRequests()); }
+    catch (error) {
+      if (target) { target.className = "empty"; target.textContent = "Não foi possível carregar: " + friendlyError(error); }
+      console.error("[KWMT] Falha ao carregar solicitações:", error);
+    }
+  }
+  async function reviewBookingRequest(requestId, approve) {
+    const { error } = await client.rpc("review_student_booking_request", { p_request_id: requestId, p_approve: approve, p_note: null });
+    if (error) fail(friendlyError(error), error);
+  }
   async function refreshTeacherTeam() {
     const [{ schoolId }, teachers, rules, lessonTypes] = await Promise.all([
       requireOwnerSchool(), loadTeachers(),
@@ -226,7 +274,7 @@
       console.error("[KWMT] Falha ao carregar histórico:", error.cause || error);
     }
   }
-  window.KWMTLessons = Object.freeze({ loadStudents, loadTeachers, loadLocations, loadPackages, schedulePackageLesson, confirmAttendance, createStudentPackage, createSchoolTeacher, createSchoolLocation, saveTeacherPayoutRule, refreshPackageList, refreshTeacherTeam, friendlyError });
+  window.KWMTLessons = Object.freeze({ loadStudents, loadTeachers, loadLocations, loadPackages, schedulePackageLesson, confirmAttendance, createStudentPackage, createSchoolTeacher, createSchoolLocation, createStudentInvite, createTeacherInvite, reviewBookingRequest, refreshBookingRequests, saveTeacherPayoutRule, refreshPackageList, refreshTeacherTeam, friendlyError });
 
   async function createStudentPackage({ studentName, unitPrice, lessonCount, isPaid, paymentMethod, purchaseDate }) {
     const { data, error } = await client.rpc("create_student_package", {
@@ -323,6 +371,57 @@
       } catch (error) { console.error("[KWMT] Falha ao cadastrar professor:", error.cause || error); toast(friendlyError(error)); }
       finally { if (button) { button.disabled = false; button.textContent = "＋ Adicionar professor"; } }
     }, true);
+    const inviteTeacher = $("inviteTeacher"), inviteStudent = $("inviteStudent");
+    const teacherInviteForm = $("teacherInviteForm"), studentInviteForm = $("studentInviteForm");
+    const showInviteCode = (type, code) => {
+      const prefix = type === "teacher" ? "teacher" : "student";
+      $(prefix + "InviteCode").value = code;
+      $(prefix + "InviteResult").hidden = false;
+    };
+    if (teacherInviteForm) teacherInviteForm.addEventListener("submit", async event => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const button = teacherInviteForm.querySelector('button[type="submit"]');
+      button.disabled = true; button.textContent = "Gerando código...";
+      try {
+        const code = await createTeacherInvite(inviteTeacher.value, $("teacherInviteEmail").value.trim().toLowerCase());
+        showInviteCode("teacher", code);
+        toast("Convite criado. Envie o código ao professor junto com o endereço de acesso da KWMT.");
+      } catch (error) { toast(friendlyError(error)); console.error("[KWMT] Convite do professor:", error.cause || error); }
+      finally { button.disabled = false; button.textContent = "Gerar convite do professor"; }
+    }, true);
+    if (studentInviteForm) studentInviteForm.addEventListener("submit", async event => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const button = studentInviteForm.querySelector('button[type="submit"]');
+      button.disabled = true; button.textContent = "Gerando código...";
+      try {
+        const code = await createStudentInvite(inviteStudent.value, $("studentInviteEmail").value.trim().toLowerCase());
+        showInviteCode("student", code);
+        toast("Convite criado. Envie o código ao aluno junto com o endereço de acesso da KWMT.");
+      } catch (error) { toast(friendlyError(error)); console.error("[KWMT] Convite do aluno:", error.cause || error); }
+      finally { button.disabled = false; button.textContent = "Gerar convite do aluno"; }
+    }, true);
+    [["copyTeacherInvite","teacherInviteCode"],["copyStudentInvite","studentInviteCode"]].forEach(([buttonId,inputId]) => {
+      const button = $(buttonId);
+      if (button) button.addEventListener("click", async () => {
+        const value = $(inputId).value;
+        try { await navigator.clipboard.writeText(value); toast("Código copiado."); }
+        catch { $(inputId).focus(); $(inputId).select(); toast("Selecione e copie o código."); }
+      });
+    });
+    const requestTarget = $("bookingRequests");
+    if (requestTarget) requestTarget.addEventListener("click", async event => {
+      const button = event.target.closest("[data-booking-review]");
+      if (!button || button.disabled) return;
+      const approve = button.dataset.bookingReview === "approve";
+      button.disabled = true; button.textContent = approve ? "Aprovando..." : "Recusando...";
+      try {
+        await reviewBookingRequest(button.dataset.id, approve);
+        toast(approve ? "Horário aprovado e incluído na agenda." : "Solicitação recusada.");
+        await Promise.all([refreshBookingRequests(), refreshSchoolHistory()]);
+      } catch (error) { toast(friendlyError(error)); button.disabled = false; }
+    });
+    const requestRefresh = $("refreshBookingRequests");
+    if (requestRefresh) requestRefresh.addEventListener("click", refreshBookingRequests);
     const teacherRuleForm = $("teacherRuleForm");
     if (teacherRuleForm) teacherRuleForm.addEventListener("submit", async event => {
       event.preventDefault(); event.stopImmediatePropagation();
