@@ -203,7 +203,7 @@ Esse passo cria registros financeiros reais, como recibos e repasses. Por isso e
 ## 10. O que preciso que você decida ou confira
 
 1. **Contas de teste:** as 4 contas `kwmt.teste.*+t1213@example.com` não entram mais com as senhas usadas antes. A seção G da auditoria mostra quando foram alteradas. Você pode redefinir essas senhas no painel ou autorizar que eu peça novas contas de teste, claramente identificadas.
-2. **Repasse do professor em aula em grupo:** pagar **por sessão**, um valor fixo (recomendado), ou **por aluno presente**.
+2. ~~Repasse em grupo~~ **Decidido:** valor fixo por aula como regra inicial. A configuração `group_payout_mode` (`per_session` | `per_present_student`) fica pronta por escola. Capacidade sempre configurável.
 3. **Endereço definitivo da Vercel**, para eu marcar como oficial no site.
 4. **URLs de login no Supabase:** em Authentication > URL Configuration, configure:
    - Site URL: `https://hidekiduarte.github.io/kwmt/login.html`;

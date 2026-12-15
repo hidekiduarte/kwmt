@@ -108,6 +108,39 @@ create table kwmt_backup_20261215._proprietario as
 select m.*, s.name as escola from public.school_members m join public.schools s on s.id = m.school_id
 where m.user_id = '64bd8b52-63e2-4fca-a1f5-783ce6cd8b6c';
 
+-- Permissões em formato bruto (todas as funções de acesso, inclusive service_role),
+-- permissões do schema e permissões padrão para objetos futuros.
+create table kwmt_backup_20261215._permissoes as
+select 'tabela' as tipo, c.relname::text as nome, c.relacl::text as acl
+  from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v','m','S')
+union all
+select 'função', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')', p.proacl::text
+  from pg_proc p where p.pronamespace = 'public'::regnamespace
+union all
+select 'schema', n.nspname::text, n.nspacl::text from pg_namespace n where n.nspname in ('public','extensions')
+union all
+select 'padrão', coalesce(d.defaclnamespace::regnamespace::text,'(todos)')||' · '||d.defaclrole::regrole::text||' · '||d.defaclobjtype::text, d.defaclacl::text
+  from pg_default_acl d;
+
+-- Extensões instaladas (nome, versão, schema).
+create table kwmt_backup_20261215._extensoes as
+select extname::text as extensao, extversion as versao, extnamespace::regnamespace::text as schema from pg_extension;
+
+-- Configurações do banco que afetam o site: parâmetros por função de acesso
+-- (ex.: tempo limite do anon/authenticated) e tabelas publicadas no Realtime.
+create table kwmt_backup_20261215._configuracoes as
+select 'parâmetro' as tipo, coalesce(r.rolname::text,'(todas)') as alvo, array_to_string(s.setconfig, ' · ') as valor
+  from pg_db_role_setting s left join pg_roles r on r.oid = s.setrole
+ where s.setdatabase in (0, (select oid from pg_database where datname = current_database()))
+union all
+select 'realtime', pubname::text, schemaname||'.'||tablename from pg_publication_tables;
+
+-- Referência das contas de autenticação SEM dados pessoais: só ID e datas.
+-- Não copia e-mail, telefone, senha (hash), metadados nem tokens.
+create table kwmt_backup_20261215._contas_referencia as
+select id, created_at, email_confirmed_at is not null as confirmada, last_sign_in_at
+from auth.users;
+
 revoke all on all tables in schema kwmt_backup_20261215 from public, anon, authenticated;
 
 commit;

@@ -1,12 +1,16 @@
 -- =====================================================================
 -- KWMT · AUDITORIA COMPLETA DO BANCO OFICIAL (kwmt-sistema-staging)
--- SOMENTE LEITURA: não cria, não altera e não apaga nada.
+-- SOMENTE LEITURA. A primeira linha coloca a execução em modo "read only":
+-- se qualquer trecho tentasse gravar, o próprio Postgres recusaria com erro.
+-- Não cria, não altera e não apaga nada. Não chama funções do KWMT.
 -- Como usar: SQL Editor > New query > colar TUDO > Run.
 -- Se aparecer um limite de linhas (ex.: "100 rows"), escolha "No limit".
--- Depois: botão "Export" > "Download CSV" e envie o arquivo (ou um print da tabela).
--- Gerado a partir das migrations 001–009 da branch feature/plataforma-kwmt.
+-- Depois: "Export" > "Download CSV" e envie o arquivo (ou um print).
+-- A longa lista "hist(...)" no meio são só impressões digitais (hashes md5)
+-- das migrations 001–009, usadas para comparação. Não são dados.
 -- =====================================================================
-set search_path = public, extensions;
+set transaction read only;
+set local search_path = public, extensions;
 
 with ext as (select objid, classid from pg_depend where deptype='e'),
 pub as (select oid from pg_namespace where nspname='public'),
@@ -1009,10 +1013,14 @@ saida(ordem, secao, item, status, detalhe) as (
     from cmp where status <> 'OK'
   union all select 3, 'C divergências', 'total de objetos conferidos', 'INFO',
     (select count(*) filter (where status='OK')||' OK de '||count(*) from cmp)
-  -- D · conta original do proprietário
-  union all select 4, 'D proprietário', 'conta '||u.id, case when u.id is null then 'AUSENTE' else 'OK' end,
-    u.email||' · confirmada='||(u.email_confirmed_at is not null)||' · criada '||u.created_at::date||' · último acesso '||coalesce(u.last_sign_in_at::date::text,'nunca')
-    from auth.users u where u.id = '64bd8b52-63e2-4fca-a1f5-783ce6cd8b6c'
+  -- D · conta original do proprietário (o e-mail não é exibido; só se confere)
+  union all select 4, 'D proprietário', 'conta 64bd8b52-63e2-4fca-a1f5-783ce6cd8b6c',
+    case when u.id is null then 'AUSENTE' else 'EXISTE' end,
+    case when u.id is null then 'conta não encontrada'
+         else 'e-mail confere com hidekiduarte@icloud.com=' || (lower(u.email) = 'hidekiduarte@icloud.com')
+           ||' · confirmada='||(u.email_confirmed_at is not null)||' · criada em '||u.created_at::date
+           ||' · último acesso '||coalesce(u.last_sign_in_at::date::text,'nunca') end
+    from (values ('64bd8b52-63e2-4fca-a1f5-783ce6cd8b6c'::uuid)) k(id) left join auth.users u on u.id = k.id
   union all select 4, 'D proprietário', 'vínculo '||m.role||' · '||s.name, case when m.active then 'OK' else 'INATIVO' end,
     'escola '||s.id||' · criada pela conta='||(s.created_by = m.user_id)
     from public.school_members m join public.schools s on s.id=m.school_id
@@ -1029,13 +1037,25 @@ saida(ordem, secao, item, status, detalhe) as (
   union all select 6, 'F tabelas', 'linhas por tabela', 'INFO',
     (select string_agg(c.relname||'='||(xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I', c.relname), false, true, '')))[1]::text, ' · ' order by c.relname)
      from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p'))
-  -- G · contas de acesso (sem expor e-mails reais)
+  -- G · contas de acesso: só o total geral e as 4 contas de TESTE conhecidas
   union all select 7, 'G contas', 'total de contas', 'INFO',
     count(*)||' contas · '||count(*) filter (where email_confirmed_at is null)||' sem confirmação' from auth.users
-  union all select 7, 'G contas', 'conta de teste '||split_part(u.email,'@',1), 'TESTE',
-    'id '||u.id||' · confirmada='||(u.email_confirmed_at is not null)||' · senha alterada em '||coalesce(u.updated_at::timestamp(0)::text,'?')
-    ||' · último acesso '||coalesce(u.last_sign_in_at::timestamp(0)::text,'nunca')||' · bloqueada='||coalesce((u.banned_until > now())::text,'false')
-    from auth.users u where u.email like 'kwmt.teste.%'
+  union all select 7, 'G contas', 'teste '||k.papel||' · '||k.id,
+    case when u.id is not null then 'EXISTE' when o.id is not null then 'EXISTE COM OUTRO ID' else 'NÃO EXISTE' end,
+    case when coalesce(u.id,o.id) is null then 'nem o ID nem o e-mail de teste foram encontrados'
+         else 'id '||coalesce(u.id,o.id)||' · e-mail de teste confere='||(lower(coalesce(u.email,o.email))=k.email)
+           ||' · confirmada='||(coalesce(u.email_confirmed_at,o.email_confirmed_at) is not null)
+           ||' · registro atualizado em '||coalesce(coalesce(u.updated_at,o.updated_at)::timestamp(0)::text,'?')
+           ||' · último acesso '||coalesce(coalesce(u.last_sign_in_at,o.last_sign_in_at)::timestamp(0)::text,'nunca')
+           ||' · bloqueada='||coalesce(((to_jsonb(coalesce(u,o))->>'banned_until')::timestamptz > now())::text,'false')
+           ||' · excluída='||((to_jsonb(coalesce(u,o))->>'deleted_at') is not null) end
+    from (values
+      ('dono',    '5750db17-04b3-47bf-bcc6-975a470e8ce4'::uuid, 'kwmt.teste.dono+t1213@example.com'),
+      ('prof A',  '7b3e7b68-e27b-4ad2-b053-4bab36210a17'::uuid, 'kwmt.teste.prof.a+t1213@example.com'),
+      ('aluno A', '04cb15e9-85ec-4395-ab78-2a7b28b3c8b8'::uuid, 'kwmt.teste.aluno.a+t1213@example.com'),
+      ('aluno B', '246a892a-1748-446a-adb8-08ba279dbe3b'::uuid, 'kwmt.teste.aluno.b+t1213@example.com')) k(papel, id, email)
+    left join auth.users u on u.id = k.id
+    left join auth.users o on u.id is null and lower(o.email) = k.email
   -- H · pontos de atenção para a migration 010 (consultas só rodam se as tabelas existirem)
   union all select 8, 'H atenção', c.item, 'INFO',
     case when c.req is not null and not c.ok then 'não se aplica (estrutura ausente: '||c.req||')'
