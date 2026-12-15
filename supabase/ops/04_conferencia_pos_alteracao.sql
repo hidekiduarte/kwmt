@@ -1,5 +1,5 @@
 -- KWMT · Conferência DEPOIS de qualquer alteração no banco oficial (SOMENTE LEITURA)
--- Compara o banco atual com o backup kwmt_backup_20261215 (criado pelo 01).
+-- Compara o banco atual com o backup kwmt_backup_antes_010 (criado pelo 01).
 -- Resultado esperado depois de uma migration aditiva:
 --   · DADOS: nenhuma tabela com MENOS linhas do que no backup;
 --   · PROPRIETÁRIO: vínculo original presente e ativo;
@@ -61,19 +61,19 @@ saida(ordem, secao, item, status, detalhe) as (
     case when n.v is null then 'TABELA SUMIU' when n.v < m.linhas then 'MENOS LINHAS'
          when n.v > m.linhas then 'MAIS LINHAS' else 'IGUAL' end,
     'backup '||m.linhas||' · agora '||coalesce(n.v::text,'—')
-  from kwmt_backup_20261215._manifesto m
+  from kwmt_backup_antes_010._manifesto m
   left join lateral (select (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I', m.tabela), false, true, '')))[1]::text::bigint as v
                      where to_regclass('public.'||quote_ident(m.tabela)) is not null) n on true
   union all
   select 2, 'PROPRIETÁRIO', b.escola||' · '||b.role,
     case when m.id is null then 'VÍNCULO SUMIU' when m.role<>b.role or m.active<>b.active then 'VÍNCULO ALTERADO' else 'IGUAL' end,
     'usuário '||b.user_id||' · escola '||b.school_id
-  from kwmt_backup_20261215._proprietario b left join public.school_members m on m.id=b.id
+  from kwmt_backup_antes_010._proprietario b left join public.school_members m on m.id=b.id
   union all
   select 3, 'ESTRUTURA', coalesce(a.tipo,b.tipo)||' · '||coalesce(a.nome,b.nome),
     case when b.nome is null then 'NOVO' when a.nome is null then 'REMOVIDO' else 'ALTERADO' end,
     left(coalesce(a.def,b.definicao),200)
-  from atual a full join kwmt_backup_20261215._estrutura b on b.tipo=a.tipo and b.nome=a.nome
+  from atual a full join kwmt_backup_antes_010._estrutura b on b.tipo=a.tipo and b.nome=a.nome
   where a.def is distinct from b.definicao
 )
 select secao, item, status, detalhe from saida
