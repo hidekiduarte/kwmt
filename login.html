@@ -1,89 +1,108 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08090b">
-  <meta name="description" content="Acesso seguro à plataforma KWMT">
-  <link rel="stylesheet" href="styles.css?v=kwmt-black-1">
-  <title>Entrar — KWMT</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d11">
+<meta name="description" content="Acesso à plataforma KWMT de gestão e agendamento de aulas">
+<title>Entrar · KWMT</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="kwmt-ui.css?v=1">
 </head>
 <body>
-  <main class="login-page">
-    <div class="login-shell">
-      <div class="login-brand">
-        <img src="kwmt-wave.png" alt="Símbolo KWMT">
-        <div><strong>KWMT</strong><small>GESTÃO INTELIGENTE</small></div>
-      </div>
-      <section class="login-card">
-        <style>.login-roles{grid-template-columns:repeat(3,minmax(0,1fr))}.login-role{min-width:0}.login-role strong{font-size:13px}.login-role small{font-size:11px}@media(max-width:420px){.login-roles{gap:6px}.login-role{padding:9px 5px}}</style>
-        <p class="eyebrow">ようこそ · BEM-VINDO</p>
-        <h1 id="authTitle">Vamos criar seu acesso.</h1>
-        <p class="login-intro" id="authDescription">Cadastre sua conta de proprietário em poucos passos.</p>
-        <p class="eyebrow">QUEM VAI ACESSAR?</p>
-        <div class="login-roles">
-          <button class="login-role selected" type="button" data-role="owner" aria-pressed="true">
-            <span class="role-icon">⌂</span><strong>Proprietário</strong>
-            <small>Gestão da escola, equipe e financeiro.</small>
-          </button>
-          <button class="login-role" type="button" data-role="teacher" aria-pressed="false">
-            <span class="role-icon">波</span><strong>Professor</strong>
-            <small>Agenda e aulas atribuídas.</small>
-          </button>
-          <button class="login-role" type="button" data-role="student" aria-pressed="false">
-            <span class="role-icon">🏄</span><strong>Aluno</strong>
-            <small>Solicitar e acompanhar aulas.</small>
-          </button>
-        </div>
-        <div class="login-flow" aria-label="Tipo de acesso">
-          <button type="button" class="flow-choice selected" data-flow="signup" aria-pressed="true">Primeiro acesso</button>
-          <button type="button" class="flow-choice" data-flow="login" aria-pressed="false">Já tenho conta</button>
-        </div>
-        <form id="authForm">
-          <div id="ownerFields">
-            <label class="login-field">Seu nome
-              <input id="ownerName" type="text" placeholder="Nome completo" autocomplete="name">
-            </label>
-            <label class="login-field">Nome da escola
-              <input id="schoolName" type="text" placeholder="Ex.: Escola de Surf Maré">
-            </label>
-            <p class="note" id="signupOnlyNote">Informe seu nome e o nome da escola. Depois, confirme seu e-mail para ativar a conta.</p>
-          </div>
-          <div id="studentFields" hidden>
-            <label class="login-field">Código de convite
-              <input id="inviteCode" type="text" placeholder="Código enviado pela escola" autocomplete="one-time-code">
-            </label>
-            <p class="note" id="inviteCodeNote">O código é pessoal, válido por 7 dias e vinculado ao e-mail informado.</p>
-          </div>
-          <label class="login-field">E-mail
-            <input id="email" type="email" placeholder="seuemail@exemplo.com" autocomplete="username" required>
-          </label>
-          <label class="login-field">Senha
-            <input id="password" type="password" placeholder="Crie uma senha com 8 caracteres ou mais" autocomplete="new-password" minlength="8" required>
-          </label>
-          <button id="forgotPassword" class="login-signout" type="button" hidden>Esqueci minha senha</button>
-          <button class="login-submit" id="authSubmit" type="submit">Entrar / criar conta</button>
-        </form>
-        <form id="recoveryForm" hidden>
-          <label class="login-field">Nova senha
-            <input id="newPassword" type="password" placeholder="Digite uma nova senha (mínimo 8 caracteres)" minlength="8" autocomplete="new-password" required>
-          </label>
-          <label class="login-field">Confirme a nova senha
-            <input id="confirmNewPassword" type="password" placeholder="Digite novamente a nova senha" minlength="8" autocomplete="new-password" required>
-          </label>
-          <button class="login-submit" type="submit">Salvar nova senha</button>
-        </form>
-        <p class="note" id="loginOnlyNote" hidden>Use o e-mail e a senha que você cadastrou anteriormente.</p>
-        <p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
-        <button id="resendConfirmation" class="login-signout" type="button">Reenviar link de confirmação</button>
-        <button id="signOut" class="login-signout" type="button">Sair da conta neste aparelho</button>
-        <p class="login-foot">O cadastro inicial é feito pelo proprietário. Professores e alunos ativam o acesso usando um convite da escola.</p>
-      </section>
-      <a class="login-back" href="./index.html">← Voltar ao painel atual</a>
+<div class="auth">
+  <section class="art" aria-hidden="true">
+    <div class="brandline"><span class="brand" style="color:#fff">KWMT</span></div>
+    <div>
+      <h1>Sua escola, suas aulas, sua agenda.</h1>
+      <p>Proprietário, professores e alunos na mesma plataforma, com horários reais e reservas confirmadas pelo sistema.</p>
+      <ul><li>Agende aulas em poucos toques</li><li>Pacotes e saldo sempre atualizados</li><li>Agenda da equipe em um só lugar</li></ul>
     </div>
-  </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js"></script>
-  <script src="./auth.js?v=7"></script>
+    <span class="wave">波</span>
+  </section>
+
+  <section class="panel">
+    <div class="brandline"><span class="brand">KWMT</span><span class="mute small">Gestão e agendamento de aulas</span></div>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <!-- Entrar -->
+    <form class="card stack" id="fLogin" data-mode="login" novalidate>
+      <div><h1>Entrar</h1><p class="mute">Use o e-mail e a senha da sua conta KWMT. O sistema reconhece se você é proprietário, professor ou aluno.</p></div>
+      <label class="f">E-mail<input id="loginEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <label class="f">Senha<input id="loginPassword" type="password" autocomplete="current-password" required minlength="8"></label>
+      <button class="btn primary big block" id="loginBtn" type="submit">Entrar</button>
+      <div class="row"><button type="button" class="link" data-go="forgot">Esqueci minha senha</button><button type="button" class="link" data-go="resend">Reenviar confirmação</button></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <button type="button" class="btn block" data-go="invite">Recebi um convite da escola</button>
+      <button type="button" class="btn ghost block" data-go="owner">Tenho uma escola · criar conta de proprietário</button>
+    </form>
+
+    <!-- Ativar convite -->
+    <form class="card stack" id="fInvite" data-mode="invite" novalidate hidden>
+      <div><h1>Ativar convite</h1><p class="mute">Digite o código que a escola enviou. Use o mesmo e-mail que recebeu o convite.</p></div>
+      <label class="f">Código do convite<input id="invCode" autocomplete="one-time-code" autocapitalize="characters" required placeholder="Ex.: 7F3AC91B2E04" maxlength="40"></label>
+      <div class="seg" role="group" aria-label="Conta">
+        <button type="button" id="invNew" aria-pressed="true">Criar minha conta</button>
+        <button type="button" id="invHave" aria-pressed="false">Já tenho conta KWMT</button>
+      </div>
+      <div id="invNewFields" class="stack">
+        <label class="f">Nome completo<input id="invName" autocomplete="name" required></label>
+        <label class="f">Telefone / WhatsApp<input id="invPhone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="(48) 99876-5432"><span class="hint" id="invPhoneHint"></span></label>
+      </div>
+      <label class="f">E-mail<input id="invEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <label class="f"><span id="invPassLabel">Criar senha (mínimo 8 caracteres)</span><input id="invPassword" type="password" autocomplete="new-password" required minlength="8"></label>
+      <button class="btn primary big block" id="invBtn" type="submit">Ativar meu acesso</button>
+      <button type="button" class="link" data-go="login">Voltar para entrar</button>
+    </form>
+
+    <!-- Proprietário -->
+    <form class="card stack" id="fOwner" data-mode="owner" novalidate hidden>
+      <div><h1>Criar conta da escola</h1><p class="mute">Para donos de escola ou instrutores independentes. Professores e alunos entram por convite.</p></div>
+      <label class="f">Seu nome<input id="ownName" autocomplete="name" required></label>
+      <label class="f">Telefone / WhatsApp<input id="ownPhone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="(48) 99876-5432"><span class="hint" id="ownPhoneHint"></span></label>
+      <label class="f">Nome da escola<input id="ownSchool" autocomplete="organization" required></label>
+      <label class="f">E-mail<input id="ownEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <label class="f">Criar senha (mínimo 8 caracteres)<input id="ownPassword" type="password" autocomplete="new-password" required minlength="8"></label>
+      <button class="btn primary big block" id="ownBtn" type="submit">Criar conta e escola</button>
+      <button type="button" class="link" data-go="login">Já tenho conta · entrar</button>
+    </form>
+
+    <!-- Esqueci a senha -->
+    <form class="card stack" id="fForgot" data-mode="forgot" novalidate hidden>
+      <div><h1>Recuperar senha</h1><p class="mute">Enviaremos um link para você criar uma nova senha.</p></div>
+      <label class="f">E-mail<input id="fgEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <button class="btn primary big block" id="fgBtn" type="submit">Enviar link</button>
+      <button type="button" class="link" data-go="login">Voltar para entrar</button>
+    </form>
+
+    <!-- Reenviar confirmação -->
+    <form class="card stack" id="fResend" data-mode="resend" novalidate hidden>
+      <div><h1>Reenviar confirmação</h1><p class="mute">Se você criou a conta e não recebeu o e-mail de confirmação, peça outro aqui.</p></div>
+      <label class="f">E-mail<input id="rsEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <button class="btn primary big block" id="rsBtn" type="submit">Reenviar</button>
+      <button type="button" class="link" data-go="login">Voltar para entrar</button>
+    </form>
+
+    <!-- Nova senha (link do e-mail) -->
+    <form class="card stack" id="fNewPass" data-mode="newpass" novalidate hidden>
+      <div><h1>Criar nova senha</h1><p class="mute">Escolha uma senha nova para sua conta.</p></div>
+      <label class="f">Nova senha<input id="npPass" type="password" autocomplete="new-password" required minlength="8"></label>
+      <label class="f">Repita a nova senha<input id="npPass2" type="password" autocomplete="new-password" required minlength="8"></label>
+      <button class="btn primary big block" id="npBtn" type="submit">Salvar nova senha</button>
+    </form>
+
+    <!-- Escolher escola/perfil -->
+    <div class="card stack" id="fChoose" data-mode="choose" hidden>
+      <div><h1>Onde você quer entrar?</h1><p class="mute">Sua conta tem mais de um acesso. Você pode trocar depois pelo menu.</p></div>
+      <div class="ctx-list" id="ctxList"></div>
+      <button type="button" class="link" id="chooseOut">Sair desta conta</button>
+    </div>
+  </section>
+</div>
+<script src="vendor/supabase-2.119.2.js"></script>
+<script src="supabase-config.js?v=10"></script>
+<script src="kwmt-core.js?v=1"></script>
+<script src="auth.js?v=10"></script>
 </body>
 </html>
