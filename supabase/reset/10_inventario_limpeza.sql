@@ -68,13 +68,22 @@ saida(ordem, secao, item, acao, detalhe) as (
   select 3, '3 funções KWMT', 'TOTAL', 'APAGAR',
          count(*)||' funções: '||coalesce(string_agg(nome, ' · ' order by nome), '')
   from fun
-  -- 4 · Políticas RLS e gatilhos (somem junto com as tabelas)
+  -- 4 · Políticas RLS e gatilhos (somem junto com as tabelas) — listados por tabela
   union all
-  select 4, '4 políticas e gatilhos', 'políticas RLS no public', 'APAGAR',
-         (select count(*) from pg_policy p join rel r on r.oid = p.polrelid)||' políticas (somem com as tabelas)'
+  select 4, '4 políticas e gatilhos', 'TOTAL', 'APAGAR',
+         (select count(*) from pg_policy p join rel r on r.oid = p.polrelid)||' políticas · '
+         ||(select count(*) from pg_trigger t join rel r on r.oid = t.tgrelid where not t.tgisinternal)||' gatilhos (somem com as tabelas)'
   union all
-  select 4, '4 políticas e gatilhos', 'gatilhos em tabelas do public', 'APAGAR',
-         (select count(*) from pg_trigger t join rel r on r.oid = t.tgrelid where not t.tgisinternal)||' gatilhos (somem com as tabelas)'
+  select 4, '4 políticas e gatilhos', 'políticas de '||r.nome, 'APAGAR',
+         'RLS '||case when c.relrowsecurity then 'ligada' else 'DESLIGADA' end||' · '
+         ||count(p.oid)||': '||coalesce(string_agg(p.polname, ' · ' order by p.polname), '')
+  from rel r join pg_class c on c.oid = r.oid left join pg_policy p on p.polrelid = r.oid
+  where r.relkind in ('r','p') group by r.nome, c.relrowsecurity
+  union all
+  select 4, '4 políticas e gatilhos', 'gatilhos de '||r.nome, 'APAGAR',
+         count(*)||': '||string_agg(t.tgname||' → '||t.tgfoid::regproc::text, ' · ' order by t.tgname)
+  from rel r join pg_trigger t on t.tgrelid = r.oid and not t.tgisinternal
+  group by r.nome
   -- 5 · Ligações de FORA do public para o KWMT (precisam ser desfeitas)
   union all
   select 5, '5 ligações externas', 'gatilho '||t.tgname||' em '||t.tgrelid::regclass::text, 'APAGAR',
@@ -144,6 +153,12 @@ saida(ordem, secao, item, acao, detalhe) as (
   union all
   select 9, '9 mantido', 'permissões padrão para objetos novos', 'MANTER',
          (select count(*) from pg_default_acl)||' regras (garantem acesso da API às tabelas novas)'
+  union all
+  select 9, '9 mantido', 'permissão padrão: '||coalesce(d.defaclnamespace::regnamespace::text,'(todos os schemas)')
+         ||' · criados por '||d.defaclrole::regrole::text||' · '
+         ||case d.defaclobjtype when 'r' then 'tabelas' when 'f' then 'funções' when 'S' then 'sequências' when 'T' then 'tipos' when 'n' then 'schemas' else d.defaclobjtype::text end,
+         'MANTER', d.defaclacl::text
+  from pg_default_acl d
   union all
   select 9, '9 mantido', 'extensões', 'MANTER',
          (select string_agg(extname||' '||extversion||' ('||extnamespace::regnamespace::text||')', ' · ' order by extname) from pg_extension)
