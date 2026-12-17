@@ -215,7 +215,7 @@
           }
           if (role === "teacher") {
             const { data: membership, error: memberError } = await client.from("school_members").select("school_id")
-              .eq("user_id", data.user.id).eq("role", "teacher").eq("active", true).limit(1);
+              .eq("user_id", data.user.id).in("role", ["teacher", "owner"]).eq("active", true).limit(1);
             if (memberError) throw memberError;
             const { data: teacherRow, error: teacherError } = await client.from("teachers").select("id")
               .eq("user_id", data.user.id).eq("active", true).limit(1);

@@ -24,28 +24,37 @@
     return data;
   }
   async function loadSelectors(){
-    const [teachers,types,locations,packages]=await Promise.all([
+    const [teachers,types,locations,packages,reservedLessons,pendingRequests]=await Promise.all([
       client.from("teachers").select("id,name").eq("school_id",account.school_id).eq("active",true).order("name"),
       client.from("lesson_types").select("id,name,duration_minutes").eq("school_id",account.school_id).eq("active",true).order("name"),
       client.from("school_locations").select("id,location_name,city,state").eq("school_id",account.school_id).eq("active",true).order("location_name"),
-      client.from("student_packages").select("id,lessons_purchased,lessons_used,expires_at,status,package_offers(name)").eq("school_id",account.school_id).eq("student_id",account.student_id).eq("status","active").order("purchased_at",{ascending:false})
+      client.from("student_packages").select("id,lessons_purchased,lessons_used,expires_at,status,package_offers(name)").eq("school_id",account.school_id).eq("student_id",account.student_id).eq("status","active").order("purchased_at",{ascending:false}),
+      // Créditos reservados: aulas agendadas e pedidos pendentes já contam contra o pacote (mesma regra do banco).
+      client.from("lessons").select("student_package_id").eq("school_id",account.school_id).eq("student_id",account.student_id).eq("status","scheduled").not("student_package_id","is",null),
+      client.from("booking_requests").select("student_package_id").eq("school_id",account.school_id).eq("student_id",account.student_id).eq("status","pending").not("student_package_id","is",null)
     ]);
-    for(const r of [teachers,types,locations,packages])if(r.error)throw r.error;
+    for(const r of [teachers,types,locations,packages,reservedLessons,pendingRequests])if(r.error)throw r.error;
+    const reserved={},pending={};
+    (reservedLessons.data||[]).forEach(x=>{reserved[x.student_package_id]=(reserved[x.student_package_id]||0)+1;});
+    (pendingRequests.data||[]).forEach(x=>{pending[x.student_package_id]=(pending[x.student_package_id]||0)+1;});
+    const credits=p=>({used:Number(p.lessons_used||0),scheduled:reserved[p.id]||0,pending:pending[p.id]||0,
+      left:Math.max(0,Number(p.lessons_purchased)-Number(p.lessons_used||0)-(reserved[p.id]||0)-(pending[p.id]||0))});
     option($("studentTeacher"),"Escolha o professor",teachers.data,x=>x.name);
     option($("studentLessonType"),"Escolha a modalidade",types.data,x=>x.name+" · "+x.duration_minutes+" min");
     option($("studentLocation"),"Escolha o local",locations.data,x=>x.location_name+" · "+x.city+"/"+x.state);
-    const activePackages=(packages.data||[]).filter(p=>Number(p.lessons_used||0)<Number(p.lessons_purchased)&&(!p.expires_at||new Date(p.expires_at)>new Date()));
+    const activePackages=(packages.data||[]).filter(p=>credits(p).left>0&&(!p.expires_at||new Date(p.expires_at)>new Date()));
     $("studentPackage").replaceChildren(new Option("Aula avulsa / sem pacote",""));
-    activePackages.forEach(p=>{const left=Number(p.lessons_purchased)-Number(p.lessons_used||0);$("studentPackage").add(new Option((p.package_offers?.name||"Pacote")+" · "+left+" aula(s) restantes",p.id));});
-    renderPackages(packages.data||[]);
+    activePackages.forEach(p=>{$("studentPackage").add(new Option((p.package_offers?.name||"Pacote")+" · "+credits(p).left+" crédito(s) disponível(is)",p.id));});
+    renderPackages(packages.data||[],credits);
   }
-  function renderPackages(rows){
+  function renderPackages(rows,credits){
     const target=$("studentPackages");
     const data=rows||[];
     target.className="";
     target.innerHTML=data.length?data.map(p=>{
-      const left=Math.max(0,Number(p.lessons_purchased)-Number(p.lessons_used||0));
-      return '<article class="item portal-item"><strong>'+esc(p.package_offers?.name||"Pacote")+' <span class="pill '+(left<=1?"bad":left<=5?"warn":"good")+'">'+left+' restante(s)</span></strong><div class="portal-meta">'+Number(p.lessons_used||0)+' de '+Number(p.lessons_purchased)+' aulas utilizadas · '+esc(p.status)+'</div></article>';
+      const c=credits(p);
+      const reservedText=(c.scheduled?' · '+c.scheduled+' agendada(s)':'')+(c.pending?' · '+c.pending+' aguardando confirmação':'');
+      return '<article class="item portal-item"><strong>'+esc(p.package_offers?.name||"Pacote")+' <span class="pill '+(c.left<=1?"bad":c.left<=5?"warn":"good")+'">'+c.left+' disponível(is)</span></strong><div class="portal-meta">'+c.used+' de '+Number(p.lessons_purchased)+' aulas utilizadas'+esc(reservedText)+' · '+esc(p.status)+'</div></article>';
     }).join(""):'<div class="empty">Você ainda não tem pacotes cadastrados.</div>';
   }
   async function loadRequests(){
@@ -90,7 +99,7 @@
       $("studentBookingStatus").textContent="Solicitação enviada. Aguarde a confirmação da escola ou do professor.";
       $("studentBookingForm").reset();
       $("studentDate").min=new Date().toLocaleDateString("en-CA");
-      await refresh();
+      await loadSelectors();await refresh();
     }catch(err){$("studentBookingStatus").textContent="Não foi possível enviar: "+(err.message||"erro");}
     finally{button.disabled=false;button.textContent="Enviar solicitação";}
   });
