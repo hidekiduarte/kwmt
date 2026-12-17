@@ -31,10 +31,21 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-after insert on auth.users
-for each row execute function public.handle_new_user();
+-- No Supabase, auth.users pertence a supabase_auth_admin: o usuario postgres pode
+-- criar triggers nessa tabela, mas nao pode remove-los. Por isso o trigger so e
+-- criado quando ainda nao existe (reaplicar a migration nao tenta remove-lo).
+do $kwmt_auth_trigger$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'auth.users'::regclass and tgname = 'on_auth_user_created'
+  ) then
+    create trigger on_auth_user_created
+    after insert on auth.users
+    for each row execute function public.handle_new_user();
+  end if;
+end;
+$kwmt_auth_trigger$;
 
 create table if not exists public.schools (
   id uuid primary key default gen_random_uuid(),
