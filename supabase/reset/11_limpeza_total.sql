@@ -115,13 +115,13 @@ begin
   select string_agg(format('public.%I', c.relname), ', '), count(*) into v_lista, n_view
   from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
-    and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e');
   if n_view > 0 then execute 'drop view ' || v_lista; end if;
 
   select string_agg(format('public.%I', c.relname), ', '), count(*) into v_lista, n_mview
   from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind = 'm'
-    and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e');
   if n_mview > 0 then execute 'drop materialized view ' || v_lista; end if;
 
   -- 4) Tabelas do KWMT, todas num único comando e SEM cascade:
@@ -129,7 +129,7 @@ begin
   for r in
     select c.relname from pg_class c
     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p')
-      and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e')
+      and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')
   loop
     execute format('select count(*) from public.%I', r.relname) into n;
     n_linhas := n_linhas + n;
@@ -137,14 +137,14 @@ begin
   select string_agg(format('public.%I', c.relname), ', '), count(*) into v_lista, n_tab
   from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p')
-    and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e');
   if n_tab > 0 then execute 'drop table ' || v_lista; end if;
 
   -- 5) Sequências avulsas e tipos próprios do KWMT
   select string_agg(format('public.%I', c.relname), ', '), count(*) into v_lista, n_seq
   from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind = 'S'
-    and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e');
   if n_seq > 0 then execute 'drop sequence ' || v_lista; end if;
 
   select string_agg(format('public.%I', t.typname), ', '), count(*) into v_lista, n_tipo
@@ -152,7 +152,7 @@ begin
   where t.typnamespace = 'public'::regnamespace
     and (t.typtype in ('e','d','r')
          or (t.typtype = 'c' and exists (select 1 from pg_class c where c.oid = t.typrelid and c.relkind = 'c')))
-    and not exists (select 1 from pg_depend d where d.objid = t.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_type'::regclass and d.objid = t.oid and d.deptype = 'e');
   if n_tipo > 0 then execute 'drop type ' || v_lista; end if;
 
   -- 6) Funções do KWMT, num único comando e SEM cascade
@@ -160,7 +160,7 @@ begin
     into v_lista, n_fun
   from pg_proc p
   where p.pronamespace = 'public'::regnamespace
-    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e');
   if n_fun > 0 then execute 'drop routine ' || v_lista; end if;
 
   -- 7) Contas do Supabase Auth (identidades, sessões, tokens e MFA saem em cascata)
@@ -178,12 +178,12 @@ begin
   -- 8) Conferência: nada do KWMT sobrou e o que devia ser mantido continua igual
   select count(*) into n from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p','v','m','S','f')
-    and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e');
   if n > 0 then raise exception 'Conferência falhou: ainda há % objeto(s) no public. Nada foi gravado.', n; end if;
 
   select count(*) into n from pg_proc p
   where p.pronamespace = 'public'::regnamespace
-    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e');
+    and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e');
   if n > 0 then raise exception 'Conferência falhou: ainda há % função(ões) no public. Nada foi gravado.', n; end if;
 
   select count(*) into n from auth.users;
