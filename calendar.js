@@ -7,8 +7,8 @@
   const client = window.supabase.createClient(cfg.url, cfg.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
-  const state = { year: new Date().getFullYear(), month: new Date().getMonth(), selected: localDateKey(new Date()), lessons: [] };
   const pad = n => String(n).padStart(2, "0");
+  const state = { year: new Date().getFullYear(), month: new Date().getMonth(), selected: localDateKey(new Date()), lessons: [] };
   function localDateKey(date) { return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()); }
   function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]); }
   function monthLabel() { return new Date(state.year, state.month, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); }

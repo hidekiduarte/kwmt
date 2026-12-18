@@ -1,6 +1,7 @@
 /* KWMT — integração do agendamento com Supabase STAGING.
- * O app.js continua responsável pelas áreas ainda locais; este módulo assume
- * somente os selects e o envio do formulário schoolLessonForm.
+ * Cuida de pacotes, agendamento da Escolinha, professores, locais, convites,
+ * regras de repasse e pedidos dos alunos. O painel, as particulares, o financeiro
+ * e as modalidades ficam em owner.js; nada é guardado só no aparelho.
  */
 (() => {
   "use strict";
