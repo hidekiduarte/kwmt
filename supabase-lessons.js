@@ -22,6 +22,9 @@
   function friendlyError(error) {
     const m = String(error?.message || "");
     if (error?.code === "23P01" || /exclusion constraint|overlap/i.test(m)) return "Esse professor já tem uma aula nesse horário. Escolha outro horário.";
+    if (/already has an active app account/i.test(m)) return "Este aluno já tem acesso ao app. Não precisa de um novo convite.";
+    if (/valid student email/i.test(m)) return "Informe um e-mail válido para o aluno.";
+    if (/Student not found for this school/i.test(m)) return "Aluno não encontrado nesta escola. Atualize a página e tente de novo.";
     if (/expired/i.test(m)) return "Este pacote está vencido. Selecione outro pacote válido.";
     if (/package.*not active|cancelled, expired or completed package/i.test(m)) return "Este pacote não está ativo para novos agendamentos.";
     if (/does not belong to the lesson student/i.test(m)) return "O pacote selecionado não pertence a este aluno.";
@@ -90,6 +93,18 @@
       target_teacher: teacherId, target_lesson_type: lessonTypeId || null,
       p_payout_type: payoutType, p_payout_value: Number(payoutValue)
     });
+    if (error) fail(friendlyError(error), error);
+    return data;
+  }
+  async function createStudent(name) {
+    const { schoolId } = await requireOwnerSchool();
+    const clean = String(name || "").trim().replace(/\s+/g, " ");
+    if (clean.length < 2) fail("Informe o nome do novo aluno.");
+    const { data: existing, error: findError } = await client.from("students").select("id,name")
+      .eq("school_id", schoolId).ilike("name", clean).limit(1);
+    if (findError) fail(friendlyError(findError), findError);
+    if (existing?.length) return existing[0];
+    const { data, error } = await client.from("students").insert({ school_id: schoolId, name: clean }).select("id,name").single();
     if (error) fail(friendlyError(error), error);
     return data;
   }
@@ -313,6 +328,7 @@
     const form = $("schoolLessonForm"), student = $("schoolStudent"), pack = $("schoolPackage"), teacher = $("teacher"), lessonType = $("schoolLessonType"), location = $("schoolLocation");
     if (!form || !student || !pack || !teacher || !lessonType || !location) return;
     const setOptions = (select, placeholder, rows, label) => {
+      if (!select) return;
       select.replaceChildren(makeOption("", placeholder));
       rows.forEach(row => select.append(makeOption(row.id, label(row))));
     };
@@ -374,41 +390,66 @@
       finally { if (button) { button.disabled = false; button.textContent = "＋ Adicionar professor"; } }
     }, true);
     const inviteTeacher = $("inviteTeacher"), inviteStudent = $("inviteStudent");
-    const teacherInviteForm = $("teacherInviteForm"), studentInviteForm = $("studentInviteForm");
-    const showInviteCode = (type, code) => {
-      const prefix = type === "teacher" ? "teacher" : "student";
-      $(prefix + "InviteCode").value = code;
-      $(prefix + "InviteResult").hidden = false;
+    const studentInviteForm = $("studentInviteForm");
+    const NEW_STUDENT = "__novo__";
+    const formatCode = code => String(code || "").toUpperCase().replace(/[^0-9A-F]/g, "").replace(/(.{4})(?=.)/g, "$1-");
+    const fillInviteStudents = (students, selectedId) => {
+      if (!inviteStudent) return;
+      setOptions(inviteStudent, students.length ? "Selecione o aluno" : "Nenhum aluno ainda — escolha “Novo aluno”", students, x => x.name);
+      inviteStudent.append(makeOption(NEW_STUDENT, "＋ Novo aluno"));
+      if (selectedId) inviteStudent.value = selectedId;
+      else if (!students.length) inviteStudent.value = NEW_STUDENT;
+      inviteStudent.dispatchEvent(new Event("change"));
     };
-    if (teacherInviteForm) teacherInviteForm.addEventListener("submit", async event => {
-      event.preventDefault(); event.stopImmediatePropagation();
-      const button = teacherInviteForm.querySelector('button[type="submit"]');
-      button.disabled = true; button.textContent = "Gerando código...";
-      try {
-        const code = await createTeacherInvite(inviteTeacher.value, $("teacherInviteEmail").value.trim().toLowerCase());
-        showInviteCode("teacher", code);
-        toast("Convite criado. Envie o código ao professor junto com o endereço de acesso da KWMT.");
-      } catch (error) { toast(friendlyError(error)); console.error("[KWMT] Convite do professor:", error.cause || error); }
-      finally { button.disabled = false; button.textContent = "Gerar convite do professor"; }
-    }, true);
+    if (inviteStudent) inviteStudent.addEventListener("change", () => {
+      const isNew = inviteStudent.value === NEW_STUDENT;
+      $("inviteNewStudentWrap").hidden = !isNew;
+      $("inviteNewStudentName").required = isNew;
+    });
+    const showStudentInvite = (studentName, code) => {
+      const link = new URL("login.html?convite=" + encodeURIComponent(code), window.location.href).href;
+      const firstName = String(studentName || "").trim().split(" ")[0] || "";
+      const message = "Oi" + (firstName ? ", " + firstName : "") + "! Este é o seu convite para entrar no app da escola de surf: " + link +
+        "\nToque no link, informe este mesmo e-mail e crie uma senha. Código, se pedir: " + formatCode(code);
+      $("studentInviteCode").value = formatCode(code);
+      $("studentInviteLink").value = link;
+      $("studentInviteFor").textContent = "Convite de " + studentName + ". Vale por 7 dias e serve uma vez só.";
+      $("inviteWhatsApp").href = "https://wa.me/?text=" + encodeURIComponent(message);
+      $("inviteWhatsApp").dataset.message = message;
+      $("shareStudentInvite").hidden = !navigator.share;
+      $("studentInviteResult").hidden = false;
+      const box = $("studentInviteResult");
+      if (typeof box.scrollIntoView === "function") box.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
     if (studentInviteForm) studentInviteForm.addEventListener("submit", async event => {
       event.preventDefault(); event.stopImmediatePropagation();
       const button = studentInviteForm.querySelector('button[type="submit"]');
-      button.disabled = true; button.textContent = "Gerando código...";
+      button.disabled = true; button.textContent = "Gerando convite...";
       try {
-        const code = await createStudentInvite(inviteStudent.value, $("studentInviteEmail").value.trim().toLowerCase());
-        showInviteCode("student", code);
-        toast("Convite criado. Envie o código ao aluno junto com o endereço de acesso da KWMT.");
+        const email = $("studentInviteEmail").value.trim().toLowerCase();
+        let studentId = inviteStudent.value, studentName = inviteStudent.selectedOptions[0]?.textContent || "";
+        if (!studentId) fail("Escolha o aluno ou “Novo aluno”.");
+        if (studentId === NEW_STUDENT) {
+          const created = await createStudent($("inviteNewStudentName").value);
+          studentId = created.id; studentName = created.name;
+          const students = await loadStudents();
+          fillInviteStudents(students, studentId);
+          setOptions($("schoolStudent"), "Selecione o aluno", students, x => x.name);
+          $("inviteNewStudentName").value = "";
+        }
+        const code = await createStudentInvite(studentId, email);
+        showStudentInvite(studentName, code);
+        toast("Convite pronto. Toque em “Enviar pelo WhatsApp”.");
       } catch (error) { toast(friendlyError(error)); console.error("[KWMT] Convite do aluno:", error.cause || error); }
-      finally { button.disabled = false; button.textContent = "Gerar convite do aluno"; }
+      finally { button.disabled = false; button.textContent = "Gerar convite"; }
     }, true);
-    [["copyTeacherInvite","teacherInviteCode"],["copyStudentInvite","studentInviteCode"]].forEach(([buttonId,inputId]) => {
-      const button = $(buttonId);
-      if (button) button.addEventListener("click", async () => {
-        const value = $(inputId).value;
-        try { await navigator.clipboard.writeText(value); toast("Código copiado."); }
-        catch { $(inputId).focus(); $(inputId).select(); toast("Selecione e copie o código."); }
-      });
+    const copyText = async (text, okMessage) => {
+      try { await navigator.clipboard.writeText(text); toast(okMessage); }
+      catch { $("studentInviteCode").focus(); $("studentInviteCode").select(); toast("Não deu para copiar automaticamente. Selecione e copie."); }
+    };
+    if ($("copyStudentInviteLink")) $("copyStudentInviteLink").addEventListener("click", () => copyText($("inviteWhatsApp").dataset.message || $("studentInviteLink").value, "Convite copiado. Cole na conversa com o aluno."));
+    if ($("shareStudentInvite")) $("shareStudentInvite").addEventListener("click", async () => {
+      try { await navigator.share({ title: "Convite KWMT", text: $("inviteWhatsApp").dataset.message }); } catch (_) { /* cancelado */ }
     });
     const requestTarget = $("bookingRequests");
     if (requestTarget) requestTarget.addEventListener("click", async event => {
@@ -465,7 +506,7 @@
           if (studentSelect) {
             studentSelect.replaceChildren(makeOption("", "Selecione o aluno"));
             students.forEach(s => studentSelect.append(makeOption(s.id, s.name)));
-            if (inviteStudent) setOptions(inviteStudent, "Selecione o aluno", students, x => x.name);
+            fillInviteStudents(students);
             studentSelect.value = result.student_id;
             studentSelect.dispatchEvent(new Event("change"));
           }
@@ -483,7 +524,7 @@
       setOptions(location, locations.length ? "Selecione o local de atendimento" : "Cadastre um local de atendimento", locations,
         x => x.location_name + " · " + x.city + "/" + x.state + (x.is_primary ? " · Principal" : ""));
       setOptions(pack, "Selecione primeiro o aluno", [], () => "");
-      setOptions(inviteStudent, students.length ? "Selecione o aluno" : "Cadastre primeiro um aluno", students, x => x.name);
+      fillInviteStudents(students);
       setOptions(inviteTeacher, teachers.length ? "Selecione o professor" : "Cadastre primeiro um professor", teachers, x => x.name);
       await refreshPackageList();
       await refreshTeacherTeam();

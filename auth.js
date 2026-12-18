@@ -34,7 +34,39 @@
     return msg || "Não foi possível concluir. Confira os dados e tente novamente.";
   };
 
+  // Código do convite: aceita com ou sem traços/espaços (A3F0-9C77-B21E ou a3f09c77b21e).
+  const normalizeCode = (value) => String(value || "").toUpperCase().replace(/[^0-9A-F]/g, "");
+  const formatCode = (value) => normalizeCode(value).replace(/(.{4})(?=.)/g, "$1-");
+  const claimMessage = (error) => {
+    const msg = String(error?.message || "");
+    if (/invalid, expired or already used/i.test(msg)) return "Este convite não vale mais (já foi usado ou passou de 7 dias). Peça um convite novo à escola.";
+    if (/same email address/i.test(msg)) return "Use o mesmo e-mail que a escola colocou no convite.";
+    if (/invitation code is required/i.test(msg)) return "Informe o código do convite.";
+    return null;
+  };
+
+  // Liga a conta de aluno ao cadastro da escola usando o código (do campo, deste aparelho ou salvo na conta).
+  async function linkStudentAccount(user, typedCode) {
+    const { data: account, error: accountError } = await client.from("student_accounts").select("student_id")
+      .eq("user_id", user.id).eq("active", true).maybeSingle();
+    if (accountError) throw accountError;
+    if (account) return true;
+    let pendingCode = "";
+    try { pendingCode = JSON.parse(localStorage.getItem("kwmt_pending_student_invite") || "{}").code || ""; } catch (_) { /* ignora */ }
+    const code = normalizeCode(typedCode) || normalizeCode(pendingCode) || normalizeCode(user.user_metadata?.kwmt_invite_code);
+    if (!code) throw new Error("Esta conta ainda não está ligada a um aluno da escola. Abra o link de convite que a escola mandou ou digite o código.");
+    const { error: claimError } = await client.rpc("claim_student_access", { invite_code: code });
+    if (claimError) {
+      const friendly = claimMessage(claimError);
+      throw friendly ? new Error(friendly) : claimError;
+    }
+    localStorage.removeItem("kwmt_pending_student_invite");
+    return true;
+  }
+
   function render() {
+    if (role === "teacher" && flow === "signup") flow = "login";
+    document.querySelectorAll('[data-flow="signup"]').forEach((el) => { el.hidden = role === "teacher"; });
     document.querySelectorAll("[data-role]").forEach((el) => {
       const selected = el.dataset.role === role;
       el.classList.toggle("selected", selected);
@@ -46,8 +78,9 @@
       el.setAttribute("aria-pressed", String(selected));
     });
     $("ownerFields").hidden = role !== "owner" || flow !== "signup";
-    $("studentFields").hidden = !["student", "teacher"].includes(role) || flow !== "signup";
-    $("inviteCode").required = flow === "signup" && role !== "owner";
+    $("studentFields").hidden = role !== "student";
+    $("inviteCode").required = flow === "signup" && role === "student";
+    $("inviteCode").placeholder = flow === "signup" ? "Código enviado pela escola" : "Só se for o primeiro acesso (opcional)";
     $("forgotPassword").hidden = flow !== "login" || recoveryMode;
     $("authForm").hidden = recoveryMode;
     $("recoveryForm").hidden = !recoveryMode;
@@ -55,18 +88,26 @@
       ? role === "owner" ? "Vamos criar seu acesso." : role === "teacher" ? "Ative seu acesso de professor." : "Crie seu acesso de aluno."
       : role === "owner" ? "Bem-vindo de volta." : role === "teacher" ? "Acesse sua agenda." : "Entre na sua área de aluno.";
     $("authDescription").textContent = flow === "signup"
-      ? role === "owner" ? "Cadastre sua conta de proprietário em poucos passos." : "Use o código de convite enviado pela escola e o mesmo e-mail que recebeu o convite."
+      ? role === "owner" ? "Cadastre sua conta de proprietário em poucos passos." : "Informe o mesmo e-mail que a escola usou no convite e crie uma senha."
       : "Entre com o e-mail e a senha da sua conta.";
     $("authSubmit").textContent = flow === "signup" ? "Criar minha conta" : "Entrar";
     $("password").autocomplete = flow === "signup" ? "new-password" : "current-password";
     $("loginOnlyNote").hidden = flow !== "login";
     $("signupOnlyNote").hidden = flow !== "signup" || role !== "owner";
-    $("inviteCodeNote").hidden = flow !== "signup" || role === "owner";
+    $("inviteCodeNote").hidden = flow !== "signup" || role !== "student";
   }
 
   document.querySelectorAll("[data-role]").forEach((el) =>
     el.addEventListener("click", () => { role = el.dataset.role; render(); })
   );
+  const inviteFromLink = normalizeCode(new URLSearchParams(window.location.search).get("convite"));
+  if (inviteFromLink) {
+    role = "student"; flow = "signup";
+    $("inviteCode").value = formatCode(inviteFromLink);
+    localStorage.setItem("kwmt_pending_student_invite", JSON.stringify({ code: inviteFromLink }));
+    history.replaceState(null, "", window.location.pathname);
+    setTimeout(() => status("Convite da escola encontrado! Informe o mesmo e-mail do convite e crie uma senha."), 0);
+  }
   document.querySelectorAll("[data-flow]").forEach((el) =>
     el.addEventListener("click", () => { flow = el.dataset.flow; render(); })
   );
@@ -81,7 +122,15 @@
     });
     client.auth.getSession().then(({ data, error }) => {
       if (error) status(friendlyError(error), true);
-      else if (data.session && !recoveryMode) status("Você já está conectado. O próximo passo é abrir seu painel KWMT.");
+      else if (data.session && !recoveryMode) {
+        const user = data.session.user;
+        if (user.user_metadata?.kwmt_role === "student") {
+          status("E-mail confirmado! Abrindo sua área de aluno…");
+          linkStudentAccount(user, "")
+            .then(() => window.location.replace("./student.html"))
+            .catch((err) => status(friendlyError(err), true));
+        } else status("Você já está conectado. O próximo passo é abrir seu painel KWMT.");
+      }
     });
     client.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
@@ -152,22 +201,19 @@
             status("Quase pronto! Enviamos um link de confirmação. Confirme seu e-mail e depois entre em “Já tenho conta” como proprietário.");
           }
         } else {
-          const inviteCode = $("inviteCode").value.trim().toUpperCase();
-          if (!inviteCode) throw new Error("Informe o código de convite enviado pela escola.");
-          const key = role === "teacher" ? "kwmt_pending_teacher_invite" : "kwmt_pending_student_invite";
-          localStorage.setItem(key, JSON.stringify({ email, code: inviteCode }));
+          const inviteCode = normalizeCode($("inviteCode").value);
+          if (inviteCode.length !== 12) throw new Error("Confira o código do convite: ele tem 12 letras e números.");
+          localStorage.setItem("kwmt_pending_student_invite", JSON.stringify({ email, code: inviteCode }));
           const { data, error } = await client.auth.signUp({
-            email, password, options: { emailRedirectTo: AUTH_REDIRECT_URL }
+            email, password,
+            options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { kwmt_role: "student", kwmt_invite_code: inviteCode } }
           });
           if (error) throw error;
           if (data.session) {
-            const rpc = role === "teacher" ? "claim_teacher_access" : "claim_student_access";
-            const { error: claimError } = await client.rpc(rpc, { invite_code: inviteCode });
-            if (claimError) throw claimError;
-            localStorage.removeItem(key);
-            window.location.replace(role === "teacher" ? "./teacher.html" : "./student.html");
+            await linkStudentAccount(data.session.user, inviteCode);
+            window.location.replace("./student.html");
           } else {
-            status("Enviamos a confirmação para seu e-mail. Confirme a mensagem e depois entre em “Já tenho conta” usando o mesmo e-mail e escolhendo seu perfil. O código ficará salvo neste aparelho.");
+            status("Quase lá! Enviamos um link para o seu e-mail. Toque nele para confirmar — sua área de aluno abre em seguida, em qualquer aparelho.");
           }
         }
       } else {
@@ -202,17 +248,6 @@
           window.location.replace("./index.html");
           return;
         } else if (role === "teacher" || role === "student") {
-          const key = role === "teacher" ? "kwmt_pending_teacher_invite" : "kwmt_pending_student_invite";
-          const pendingRaw = localStorage.getItem(key);
-          if (pendingRaw) {
-            let pending;
-            try { pending = JSON.parse(pendingRaw); } catch { throw new Error("O convite salvo neste aparelho está inválido. Peça um novo código à escola."); }
-            if (String(pending.email || "").toLowerCase() !== email) throw new Error("Entre com o mesmo e-mail usado quando recebeu o convite.");
-            const rpc = role === "teacher" ? "claim_teacher_access" : "claim_student_access";
-            const { error: claimError } = await client.rpc(rpc, { invite_code: pending.code });
-            if (claimError) throw claimError;
-            localStorage.removeItem(key);
-          }
           if (role === "teacher") {
             const { data: membership, error: memberError } = await client.from("school_members").select("school_id")
               .eq("user_id", data.user.id).in("role", ["teacher", "owner"]).eq("active", true).limit(1);
@@ -220,13 +255,10 @@
             const { data: teacherRow, error: teacherError } = await client.from("teachers").select("id")
               .eq("user_id", data.user.id).eq("active", true).limit(1);
             if (teacherError) throw teacherError;
-            if (!membership?.length || !teacherRow?.length) throw new Error("Esta conta ainda não está vinculada a uma escola como professor. Confira o código de convite.");
+            if (!membership?.length || !teacherRow?.length) throw new Error("Esta conta ainda não está ligada a uma escola como professor. Fale com a escola.");
             window.location.replace("./teacher.html");
           } else {
-            const { data: account, error: accountError } = await client.from("student_accounts").select("student_id")
-              .eq("user_id", data.user.id).eq("active", true).maybeSingle();
-            if (accountError) throw accountError;
-            if (!account) throw new Error("Esta conta ainda não está vinculada a um cadastro de aluno. Peça um convite à escola.");
+            await linkStudentAccount(data.user, $("inviteCode").value);
             window.location.replace("./student.html");
           }
           return;

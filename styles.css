@@ -276,3 +276,11 @@ nav button.active small{font-weight:700}
 .auth-status{border-radius:14px}
 @media(max-width:520px){.login-page{padding:0 0 24px}.login-shell{width:calc(100% - 24px);margin-top:-40px}}
 @media(min-width:700px){.login-scene{height:440px;background-size:cover;background-position:center 30%}.login-scene .login-brand{top:36px}}
+/* Convite do aluno */
+.invite-result{margin-top:16px;padding:16px;border:1px solid #4FA6A666;background:#2F6E8022;border-radius:18px}
+.invite-whatsapp{display:block;text-align:center;text-decoration:none;margin-top:10px;color:#fff}
+.invite-whatsapp:hover{color:#fff}
+.invite-actions{display:flex;gap:8px;margin-top:8px}
+.invite-actions button{flex:1}
+.invite-code-label{display:block;margin-top:14px;font-size:12px;color:var(--muted)}
+.invite-code-label input{display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font-size:18px;font-weight:700;letter-spacing:.14em;text-align:center}

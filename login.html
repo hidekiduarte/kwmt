@@ -51,9 +51,9 @@
           </div>
           <div id="studentFields" hidden>
             <label class="login-field">Código de convite
-              <input id="inviteCode" type="text" placeholder="Código enviado pela escola" autocomplete="one-time-code">
+              <input id="inviteCode" type="text" placeholder="Código enviado pela escola" autocomplete="off" autocapitalize="characters" spellcheck="false">
             </label>
-            <p class="note" id="inviteCodeNote">O código é pessoal, válido por 7 dias e vinculado ao e-mail informado.</p>
+            <p class="note" id="inviteCodeNote">Se você abriu o link do convite, o código já vem preenchido. Ele vale por 7 dias e só funciona com o e-mail do convite.</p>
           </div>
           <label class="login-field">E-mail
             <input id="email" type="email" placeholder="seuemail@exemplo.com" autocomplete="username" required>
@@ -84,6 +84,6 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./auth.js?v=7"></script>
+  <script src="./auth.js?v=8"></script>
 </body>
 </html>
