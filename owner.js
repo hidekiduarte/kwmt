@@ -259,7 +259,7 @@
     const target = $("privateHistory");
     if (!target) return;
     try {
-      const rows = await rpc("list_private_lessons", { p_limit: 100 });
+      const [rows] = await Promise.all([rpc("list_private_lessons", { p_limit: 100 }), window.KWMTPayments?.loadSettings().catch(() => null)]);
       target.className = rows?.length ? "" : "empty";
       target.innerHTML = rows?.length ? rows.map(privateItem).join("") : "Nenhuma aula particular registrada.";
     } catch (error) {
@@ -313,6 +313,7 @@
     }, true);
   }
 
+  document.addEventListener("kwmt:payment-settings", () => { if ($("privateHistory")?.querySelector("[data-private-method]")) refreshPrivateHistory(); });
   $("privateHistory")?.addEventListener("change", event => {
     const sel = event.target.closest("[data-private-method]");
     if (!sel) return;

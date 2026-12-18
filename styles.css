@@ -303,3 +303,11 @@ nav button.active small{font-weight:700}
 [data-private-inst]{max-width:110px}
 #feeSettings .fee-row{display:grid;grid-template-columns:1fr 92px 18px;margin:0}
 #feeSettings .fee-row input{margin:0;width:100%;min-height:40px}
+/* Formas de pagamento */
+.check-list{display:grid;gap:6px;margin:4px 0 14px}
+.check-row{display:flex !important;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink) !important;font-size:14px;margin:0 !important}
+.check-row input{width:20px !important;height:20px;margin:0 !important;accent-color:var(--red);flex:none}
+.sub-title{margin:18px 0 4px;font-size:15px;color:var(--coral)}
+.pay-quote .chip{display:inline-flex;align-items:center;text-decoration:none;margin-top:6px}
+.pix-card{display:grid;gap:8px}
+.pix-key{font-size:17px;font-weight:700;word-break:break-all;color:#fff}
