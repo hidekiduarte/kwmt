@@ -153,3 +153,126 @@ a{color:#e58a8a}
 .calendar-lesson .sub b{color:var(--ink)}
 #calendarStatus{margin:8px 2px}
 @media(max-width:390px){.calendar-cell{min-height:40px;font-size:12px}.calendar-weekdays{font-size:9px;gap:3px}.calendar-grid{gap:3px}.calendar-actions{gap:5px}.calendar-actions button{padding:8px 7px;font-size:10px}}
+
+/* ================================================================
+   Visual E — Longboard ao entardecer (navy, creme e coral).
+   Cada tela mostra um momento da mesma onda (pasta scenes/).
+   Este bloco só muda aparência: ids e classes usados pelo JS ficam iguais.
+   ================================================================ */
+:root{
+  --bg:#0A1628;--surface:#0F2236;--surface-2:#12243B;--surface-3:#1A3050;
+  --ink:#F1E6D2;--muted:#B8C2D2;--line:#22385A;--line-strong:#2A4266;
+  --red:#B84A34;--coral:#F59A7E;--red-soft:#3A1F22;--navy:#0A1628;--navy2:#12243B;
+  --serif:"DM Serif Display",Georgia,serif;
+  --shadow:0 18px 50px #00000080;
+}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}
+.app{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+a{color:var(--ink)}a:hover{color:var(--coral)}
+button:focus-visible,a:focus-visible{outline-color:var(--coral)}
+
+/* Cena do topo */
+.scene-header{position:relative;display:block;height:240px;padding:18px 20px;background:var(--bg) url(scenes/trim.webp) center 55%/cover no-repeat;border:0;backdrop-filter:none;transition:height .25s ease}
+.scene-header:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0A162899 0%,#0A162800 28%,#0A162800 45%,#0A1628D9 88%,#0A1628 100%);pointer-events:none}
+.scene-header.compact{height:150px;background-position:center 62%}
+.scene-header[data-scene=drop]{background-image:url(scenes/drop.webp)}
+.scene-header[data-scene=enter]{background-image:url(scenes/enter.webp)}
+.scene-header[data-scene=inside]{background-image:url(scenes/inside.webp)}
+.scene-header[data-scene=exit]{background-image:url(scenes/exit.webp)}
+.scene-brand{position:relative;z-index:1;display:flex;align-items:center;gap:10px}
+.seal{width:34px;height:34px;border-radius:6px;background:var(--red);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:none}
+.scene-brand b{display:block;font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:.14em;line-height:1}
+.scene-brand small{display:block;margin-top:3px;font-size:9px;letter-spacing:.3em;color:#E7DCC8}
+@media(min-width:700px){.scene-header{height:300px}.scene-header.compact{height:180px}}
+
+/* Títulos */
+.hero{background:none;border:0;padding:4px 0 6px;overflow:visible}
+.hero:after{display:none}
+.hero h1,.heading h1,.portal-hero h1,.login-card h1{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:0}
+.hero h1{font-size:clamp(30px,8vw,40px);margin:4px 0 4px}
+.hero p,.heading p:last-child,.portal-hero p{color:var(--muted)}
+.heading h1{font-size:clamp(28px,7vw,36px)}
+.panel h2{font-family:var(--serif);font-weight:400;font-size:20px;letter-spacing:0}
+.eyebrow{color:var(--coral);letter-spacing:.2em}
+.portal-hero{padding:6px 18px 4px}
+
+/* Cartões */
+.stat,.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:none}
+.stat.dark{background:linear-gradient(150deg,#14304A,#0F2236 70%);border-color:#2A4266}
+.stat.dark:after{border-color:#F1E6D214;box-shadow:0 0 0 14px #F1E6D208,0 0 0 28px #F1E6D205}
+.stat small,.stat.dark small{color:var(--muted)}
+.stat strong{font-family:var(--serif);font-weight:400;letter-spacing:0}
+.stat.dark strong{font-size:clamp(30px,8vw,38px)}
+.item{border-bottom-color:var(--line)}
+.item strong{color:var(--ink)}
+.sub,.note,.empty{color:var(--muted)}
+
+/* Botões e campos */
+.primary,.login-submit{background:var(--red);border:0;border-radius:14px;color:#fff;font-weight:700}
+.primary:hover,.login-submit:hover{background:#CB5A43}
+.danger{border-radius:14px;background:var(--red-soft);border-color:#6E3430;color:#FFB9A8}
+.quick button,.secondary{background:transparent;border:1px solid #F1E6D255;color:var(--ink);border-radius:14px}
+.quick button:hover,.secondary:hover{background:#F1E6D212;border-color:#F1E6D2}
+.form label,.login-field,.filelabel{color:var(--muted)}
+.form input,.form select,.form textarea,.saycontrols input,.filelabel input,.login-field input,.calendar-actions input{background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;color:var(--ink)}
+.form textarea{display:block;width:100%;padding:13px;margin-top:7px;font:inherit;outline:none}
+.form input:focus,.form select:focus,.form textarea:focus,.saycontrols input:focus,.login-field input:focus{border-color:var(--coral);box-shadow:0 0 0 3px #F59A7E22}
+.pill{border-radius:999px;background:#1A3050;border-color:#2A4266;color:var(--ink);font-weight:700}
+.warn{color:#E5B95C;background:#E5B95C22;border-color:#E5B95C55}
+.bad{color:#F59A7E;background:#B84A3426;border-color:#B84A3466}
+.good{color:#9FDCE0;background:#2F6E8040;border-color:#4FA6A666}
+
+/* SAY */
+.saybox{background:var(--surface);border:1px solid var(--line);border-radius:22px}
+.sayorb{background:radial-gradient(circle at 35% 30%,#2F6E80,#0F2236 70%);border-color:#4FA6A6;color:var(--ink);font-family:var(--serif);font-weight:400}
+
+/* Barra de navegação flutuante */
+nav{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));width:min(896px,calc(100% - 20px));background:#12243BF2;border:1px solid var(--line-strong);border-radius:22px;padding:7px 4px;box-shadow:0 10px 30px #00000080}
+nav button{color:var(--muted);font-weight:400;border-radius:14px;padding:5px 1px}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button small{font-size:10px;font-weight:500;white-space:nowrap}
+@media(max-width:420px){nav button small{font-size:8.5px}nav{padding:7px 2px}}
+nav button.active{color:#fff;background:transparent;box-shadow:none}
+nav button.active svg{stroke:var(--coral);stroke-width:2}
+nav button.active small{font-weight:700}
+#toast{background:var(--surface-2);border-color:var(--line-strong);border-radius:14px;bottom:calc(96px + env(safe-area-inset-bottom))}
+
+/* Portais do professor e do aluno */
+.portal-nav{left:50% !important;right:auto !important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom)) !important;width:min(560px,calc(100% - 20px));background:#12243BF2 !important;border:1px solid var(--line-strong);border-radius:22px;padding:7px !important;gap:6px !important}
+.portal-nav button{margin:0;width:auto;min-height:44px;border-radius:16px}
+.portal-meta,.portal-note{color:var(--muted) !important}
+
+/* Agenda */
+.calendar-cell{background:var(--bg);border-color:var(--line);border-radius:12px}
+.calendar-cell.selected{background:var(--ink);border-color:var(--ink);color:var(--navy);box-shadow:none}
+.calendar-cell.selected small{color:var(--red)}
+.calendar-cell.today{color:var(--coral)}
+.calendar-cell small{color:var(--coral)}
+.calendar-dot{background:var(--red)}
+.calendar-weekdays{color:var(--muted)}
+.pricing-service{background:var(--bg);border-color:var(--line-strong);border-radius:16px}
+.pricing-results>div{background:var(--surface-2);border-color:var(--line);border-radius:12px}
+
+/* Login */
+.login-page{display:block;place-items:normal;padding:0 0 30px;background:var(--bg)}
+.login-scene{position:relative;width:100%;height:calc(73.3vw + 74px);max-height:520px;background:#060F22 url(scenes/drop.webp) center bottom/100% auto no-repeat}
+.login-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0A1628B3 0%,#0A162800 34%,#0A162800 66%,#0A1628 100%)}
+.login-scene .login-brand{position:absolute;z-index:1;top:24px;left:0;right:0;flex-direction:column;gap:6px;margin:0;text-align:center}
+.login-scene .seal{width:44px;height:44px;border-radius:8px;font-size:25px}
+.login-scene .login-brand strong{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:.16em;line-height:1}
+.login-scene .login-brand small{color:#E7DCC8;font-size:10px;letter-spacing:.34em}
+.login-shell{position:relative;width:min(100% - 24px,470px);margin:-40px auto 0}
+.login-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:0 22px 60px #00000080}
+.login-card h1{font-size:30px}
+.login-intro,.login-foot,.login-back,.login-signout,.login-role small{color:var(--muted)}
+.login-role{background:var(--bg);border-color:var(--line);border-radius:16px}
+.login-role .role-icon{color:var(--coral)}
+.login-role.selected{border-color:var(--red);background:#B84A3422;box-shadow:inset 0 0 0 1px var(--red)}
+.login-role:hover{border-color:#F1E6D277}
+.login-flow{padding:4px;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:16px}
+.flow-choice{border:0;border-radius:12px;background:transparent;color:var(--muted)}
+.flow-choice.selected{background:var(--ink);color:var(--navy);box-shadow:none}
+.auth-status{border-radius:14px}
+@media(max-width:520px){.login-page{padding:0 0 24px}.login-shell{width:calc(100% - 24px);margin-top:-40px}}
+@media(min-width:700px){.login-scene{height:440px;background-size:cover;background-position:center 30%}.login-scene .login-brand{top:36px}}

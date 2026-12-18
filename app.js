@@ -25,6 +25,15 @@ function go(tab) {
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
 
+// Cada aba mostra um momento da mesma onda no topo (imagens em scenes/).
+const SCENE_BY_TAB = { home: "trim", calendar: "enter", school: "drop", private: "inside", finance: "exit" };
+document.addEventListener("kwmt:tab", e => {
+  const header = $("sceneHeader");
+  if (!header) return;
+  header.dataset.scene = SCENE_BY_TAB[e.detail] || "trim";
+  header.classList.toggle("compact", e.detail !== "home");
+});
+
 // ---------------------------------------------------------------- SAY
 async function say(question) {
   const s = question.toLowerCase();
