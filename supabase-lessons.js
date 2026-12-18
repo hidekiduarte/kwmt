@@ -292,9 +292,11 @@
   }
   window.KWMTLessons = Object.freeze({ loadStudents, loadTeachers, loadLocations, loadPackages, schedulePackageLesson, confirmAttendance, createStudentPackage, createSchoolTeacher, createSchoolLocation, createStudentInvite, createTeacherInvite, reviewBookingRequest, refreshBookingRequests, saveTeacherPayoutRule, refreshPackageList, refreshTeacherTeam, friendlyError });
 
-  async function createStudentPackage({ studentName, unitPrice, lessonCount, isPaid, paymentMethod, purchaseDate }) {
+  async function createStudentPackage({ studentName, unitPrice, lessonCount, isPaid, paymentMethod, purchaseDate, targetStudent = null, studentPhone = null }) {
     const { data, error } = await client.rpc("create_student_package", {
-      student_name: studentName,
+      target_student: targetStudent || null,
+      student_phone: studentPhone || null,
+      student_name: targetStudent ? null : studentName,
       unit_price: Number(unitPrice),
       lesson_count: Number(lessonCount),
       is_paid: Boolean(isPaid),
@@ -488,7 +490,10 @@
         const button = packageForm.querySelector('button[type="submit"],button:not([type])');
         if (button) { button.disabled = true; button.textContent = "Salvando no banco..."; }
         try {
+          const phoneInput = $("packageStudentPhone");
           const result = await createStudentPackage({
+            targetStudent: $("packageStudent")?.value || null,
+            studentPhone: phoneInput && !phoneInput.disabled ? phoneInput.value.trim() : null,
             studentName: $("student").value.trim(),
             unitPrice: $("unitPrice").value,
             lessonCount: $("packageLessonCount").value,
@@ -496,8 +501,9 @@
             paymentMethod: $("packagePaymentMethod")?.value || null,
             purchaseDate: $("packageDate").value
           });
-          toast("Aluno e pacote cadastrados no Supabase. Código: " + result.student_package_id.slice(0, 8));
+          toast("Pacote de " + result.student_name + " cadastrado.");
           packageForm.reset();
+          document.dispatchEvent(new CustomEvent("kwmt:students-changed"));
           $("packageDate").value = new Date().toLocaleDateString("en-CA");
           syncPaymentMethod();
           await refreshPackageList();

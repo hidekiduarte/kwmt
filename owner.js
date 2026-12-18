@@ -186,16 +186,17 @@
   let lessonTypesCache = [];
   async function loadPrivateSelectors() {
     const schoolId = await ownerSchoolId();
-    const [students, teachers, types, locations] = await Promise.all([
-      client.from("students").select("id,name").eq("school_id", schoolId).order("name"),
+    const [studentRows, teachers, types, locations] = await Promise.all([
+      window.KWMTStudents ? window.KWMTStudents.list(true) : client.from("students").select("id,name").eq("school_id", schoolId).order("name").then(r => { if (r.error) throw r.error; return r.data; }),
       client.from("teachers").select("id,name").eq("school_id", schoolId).eq("active", true).order("name"),
       client.from("lesson_types").select("id,name,duration_minutes,price,active").eq("school_id", schoolId).order("name"),
       client.from("school_locations").select("id,location_name,city,state").eq("school_id", schoolId).eq("active", true).order("location_name")
     ]);
-    for (const r of [students, teachers, types, locations]) if (r.error) throw r.error;
+    for (const r of [teachers, types, locations]) if (r.error) throw r.error;
     lessonTypesCache = types.data || [];
     const activeTypes = lessonTypesCache.filter(t => t.active);
-    fill($("privateStudent"), "Novo aluno (digite o nome abaixo)", students.data, x => x.name);
+    if (window.KWMTStudents) window.KWMTStudents.fillGrouped($("privateStudent"), studentRows || [], ["", "＋ Novo aluno (digite o nome abaixo)"]);
+    else fill($("privateStudent"), "＋ Novo aluno (digite o nome abaixo)", studentRows, x => x.name);
     fill($("privateTeacher"), teachers.data?.length ? "Selecione o professor" : "Cadastre um professor em Ajustes", teachers.data, x => x.name);
     fill($("privateLessonType"), activeTypes.length ? "Selecione a modalidade" : "Cadastre uma modalidade em Ajustes", activeTypes,
       x => x.name + " · " + x.duration_minutes + " min · " + money(x.price));
@@ -215,8 +216,10 @@
     const isNew = !select.value;
     wrap.hidden = !isNew;
     input.required = isNew;
+    privateLookup?.sync();
   }
   $("privateStudent")?.addEventListener("change", syncPrivateStudentField);
+  const privateLookup = window.KWMTStudents?.attachPhoneLookup({ selectId: "privateStudent", phoneId: "privateStudentPhone", hintId: "privatePhoneHint" });
 
   function syncPrivatePayment() {
     const paid = $("privatePaid"), method = $("privatePaymentMethod");
@@ -281,9 +284,13 @@
           p_location_id: $("privateLocation").value,
           p_starts_at: startsAt.toISOString(),
           p_paid: paid,
-          p_payment_method: paid ? $("privatePaymentMethod").value : null
+          p_payment_method: paid ? $("privatePaymentMethod").value : null,
+          p_student_phone: $("privateStudentPhone") && !$("privateStudentPhone").disabled ? ($("privateStudentPhone").value.trim() || null) : null
         });
         privateForm.reset();
+        if ($("privateStudentPhone")) $("privateStudentPhone").disabled = false;
+        if ($("privatePhoneHint")) $("privatePhoneHint").hidden = true;
+        document.dispatchEvent(new CustomEvent("kwmt:students-changed"));
         $("privateDate").value = todayKey();
         syncPrivatePayment();
         toast("Aula particular registrada.");
