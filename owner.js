@@ -226,6 +226,12 @@
     if (paid && method) method.disabled = paid.value !== "paid";
   }
   $("privatePaid")?.addEventListener("change", syncPrivatePayment);
+  const privatePrice = () => (lessonTypesCache.find(t => t.id === $("privateLessonType")?.value) || {}).price || 0;
+  const privatePay = window.KWMTPayments?.attach({
+    methodSelect: $("privatePaymentMethod"), instWrap: $("privateInstWrap"), instSelect: $("privateInstallments"),
+    quoteEl: $("privateQuote"), amount: privatePrice, paidSelect: $("privatePaid")
+  });
+  $("privateLessonType")?.addEventListener("change", () => privatePay?.update());
 
   function privateItem(l) {
     const started = new Date(l.starts_at).getTime() <= Date.now();
@@ -237,8 +243,9 @@
     if (l.status === "scheduled" && !started) actions.push('<button class="secondary" type="button" data-private-cancel="' + esc(l.lesson_id) + '">Cancelar aula</button>');
     if (l.status !== "cancelled" && !paid) actions.push(
       '<select data-private-method="' + esc(l.lesson_id) + '" aria-label="Forma de pagamento">' +
-      Object.entries(PAYMENT_LABEL).map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join("") + '</select>' +
-      '<button class="secondary" type="button" data-private-pay="' + esc(l.lesson_id) + '">Registrar pagamento</button>');
+      (window.KWMTPayments ? window.KWMTPayments.optionsHTML() : Object.entries(PAYMENT_LABEL).map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join("")) + '</select>' +
+      '<select data-private-inst="' + esc(l.lesson_id) + '" aria-label="Parcelas" hidden>' + (window.KWMTPayments ? window.KWMTPayments.installmentsHTML() : '<option value="1">À vista</option>') + '</select>' +
+      '<button class="secondary" type="button" data-private-pay="' + esc(l.lesson_id) + '" data-price="' + esc(l.price) + '">Registrar pagamento</button>');
     if (paid) actions.push('<button class="secondary" type="button" data-private-void="' + esc(l.lesson_id) + '">Estornar pagamento</button>');
     return '<div class="item"><strong>' + esc(l.student) + ' · ' + money(l.price) +
       ' <span class="pill ' + statusTone + '">' + esc(STATUS_LABEL[l.status] || l.status) + '</span></strong>' +
@@ -276,7 +283,8 @@
         const startsAt = new Date(date + "T" + time + ":00");
         if (Number.isNaN(startsAt.getTime())) throw new Error("Data ou horário inválido.");
         const paid = $("privatePaid").value === "paid";
-        await rpc("create_private_lesson", {
+        const pay = privatePay ? privatePay.values() : { method: $("privatePaymentMethod").value, channel: "direct", installments: 1 };
+        const created = await rpc("create_private_lesson", {
           p_student_id: $("privateStudent").value || null,
           p_student_name: $("privateStudent").value ? null : $("privateNewStudent").value.trim(),
           p_teacher_id: $("privateTeacher").value,
@@ -284,7 +292,9 @@
           p_location_id: $("privateLocation").value,
           p_starts_at: startsAt.toISOString(),
           p_paid: paid,
-          p_payment_method: paid ? $("privatePaymentMethod").value : null,
+          p_payment_method: paid ? pay.method : null,
+          p_payment_channel: paid ? pay.channel : "direct",
+          p_installments: paid ? pay.installments : 1,
           p_student_phone: $("privateStudentPhone") && !$("privateStudentPhone").disabled ? ($("privateStudentPhone").value.trim() || null) : null
         });
         privateForm.reset();
@@ -293,13 +303,22 @@
         document.dispatchEvent(new CustomEvent("kwmt:students-changed"));
         $("privateDate").value = todayKey();
         syncPrivatePayment();
-        toast("Aula particular registrada.");
+        toast(created?.quote && Number(created.quote.fee) > 0
+          ? "Aula registrada. Aluno pagou " + money(created.quote.charged) + " (taxa " + money(created.quote.fee) + ")."
+          : "Aula particular registrada.");
+        if ($("privateQuote")) $("privateQuote").hidden = true;
         await Promise.all([loadPrivateSelectors(), refreshPrivateHistory(), refreshDashboard()]);
       } catch (error) { toast(messageOf(error)); }
       finally { button.disabled = false; }
     }, true);
   }
 
+  $("privateHistory")?.addEventListener("change", event => {
+    const sel = event.target.closest("[data-private-method]");
+    if (!sel) return;
+    const inst = document.querySelector('[data-private-inst="' + sel.dataset.privateMethod + '"]');
+    if (inst) inst.hidden = sel.value !== "credit_card|mp_tap";
+  });
   $("privateHistory")?.addEventListener("click", async event => {
     const button = event.target.closest("[data-private-confirm],[data-private-cancel],[data-private-pay],[data-private-void]");
     if (!button) return;
@@ -313,9 +332,21 @@
         await rpc("cancel_lesson", { p_lesson_id: button.dataset.privateCancel });
         toast("Aula cancelada.");
       } else if (button.dataset.privatePay) {
-        const method = document.querySelector('[data-private-method="' + button.dataset.privatePay + '"]')?.value || "pix";
-        await rpc("record_lesson_payment", { p_lesson_id: button.dataset.privatePay, p_payment_method: method });
-        toast("Pagamento registrado.");
+        const raw = document.querySelector('[data-private-method="' + button.dataset.privatePay + '"]')?.value || "pix|direct";
+        const P = window.KWMTPayments;
+        const { method, channel } = P ? P.parse(raw) : { method: raw, channel: "direct" };
+        const inst = channel === "mp_tap" && method === "credit_card"
+          ? Number(document.querySelector('[data-private-inst="' + button.dataset.privatePay + '"]')?.value || 1) : 1;
+        if (P && channel !== "direct") {
+          await P.loadRates();
+          const q = P.quote(Number(button.dataset.price), raw, inst);
+          if (q && !confirm("Cobre do aluno " + money(q.charged) + (inst > 1 ? " em " + inst + "x" : "") +
+              " (taxa do Mercado Pago " + money(q.fee) + "). A escola recebe " + money(q.net) + ".\n\nRegistrar este pagamento?")) {
+            button.disabled = false; return;
+          }
+        }
+        const result = await rpc("record_lesson_payment", { p_lesson_id: button.dataset.privatePay, p_payment_method: method, p_payment_channel: channel, p_installments: inst });
+        toast(result?.quote && Number(result.quote.fee) > 0 ? "Pagamento registrado: aluno pagou " + money(result.quote.charged) + "." : "Pagamento registrado.");
       } else if (button.dataset.privateVoid) {
         const reason = prompt("Motivo do estorno (opcional):", "");
         if (reason === null) { button.disabled = false; return; }

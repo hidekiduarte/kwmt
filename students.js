@@ -134,6 +134,52 @@
     return { sync: syncWithSelected };
   }
 
+  // ---------------------------------------------------------------- remover / excluir
+  const removeLabel = s => s.can_delete ? "Excluir" : "Remover";
+  const removeButton = s => '<button class="secondary danger-soft" type="button" data-remove-student="' + esc(s.id) + '">' + removeLabel(s) + "</button>";
+  async function removeStudent(id) {
+    const s = byId(id);
+    if (!s) return;
+    if (Number(s.lessons_upcoming) > 0) {
+      toast(s.name + " tem aula marcada. Cancele a aula antes de remover.");
+      return;
+    }
+    const text = s.can_delete
+      ? "Excluir " + s.name + "?\n\nO cadastro é apagado de vez. Não dá para desfazer."
+      : "Remover " + s.name + "?\n\nO nome e o celular são apagados e o acesso ao app é desligado." +
+        (Number(s.active_packages) > 0 ? " Pacotes ativos são encerrados." : "") +
+        " Aulas e pagamentos continuam no financeiro como “Aluno removido”. Não dá para desfazer.";
+    if (!window.confirm(text)) return;
+    const result = await rpc("remove_student", { p_student_id: id });
+    toast(result?.action === "deleted" ? s.name + " foi excluído." : s.name + " foi removido.");
+    await refreshAll(true);
+    document.dispatchEvent(new CustomEvent("kwmt:students-changed-external"));
+  }
+
+  async function refreshStudentList(force) {
+    const target = $("studentList");
+    if (!target) return;
+    try {
+      const rows = (await list(force)).filter(s => s.kind === "fixo");
+      const count = $("studentCount");
+      if (count) count.textContent = rows.length ? String(rows.length) : "";
+      target.className = rows.length ? "" : "empty";
+      target.innerHTML = rows.length ? rows.map(s => {
+        const tags = [];
+        if (Number(s.active_packages) > 0) tags.push('<span class="pill good">' + s.active_packages + (Number(s.active_packages) === 1 ? " pacote ativo" : " pacotes ativos") + "</span>");
+        if (s.has_app) tags.push('<span class="pill">no app</span>');
+        return '<div class="item"><strong>' + esc(s.name) + " " + tags.join(" ") + "</strong>" +
+          '<div class="sub">' + (s.phone ? esc(formatPhone(s.phone)) : "Sem celular") + " · " + esc(lessonsText(s)) + "</div>" +
+          '<div class="request-actions">' +
+          '<button class="secondary" type="button" data-walkin-phone="' + esc(s.id) + '">' + (s.phone ? "Editar celular" : "Adicionar celular") + "</button>" +
+          removeButton(s) + "</div></div>";
+      }).join("") : "Nenhum aluno com pacote ou app ainda.";
+    } catch (error) {
+      target.className = "empty";
+      target.textContent = "Não foi possível carregar os alunos: " + messageOf(error);
+    }
+  }
+
   // ---------------------------------------------------------------- painel de avulsos
   async function refreshWalkIns(force) {
     const target = $("walkInList");
@@ -151,7 +197,7 @@
           '<div class="request-actions">' +
           '<button class="secondary" type="button" data-walkin-package="' + esc(s.id) + '">Criar pacote</button>' +
           '<button class="secondary" type="button" data-walkin-phone="' + esc(s.id) + '">' + (s.phone ? "Editar celular" : "Adicionar celular") + "</button>" +
-          wa + "</div></div>";
+          wa + removeButton(s) + "</div></div>";
       }).join("") : "Nenhum aluno avulso. Quem faz aula particular sem pacote aparece aqui.";
     } catch (error) {
       target.className = "empty";
@@ -159,7 +205,15 @@
     }
   }
 
-  $("walkInList")?.addEventListener("click", async event => {
+  async function onListClick(event) {
+    const rm = event.target.closest("[data-remove-student]");
+    if (rm) {
+      rm.disabled = true;
+      try { await removeStudent(rm.dataset.removeStudent); }
+      catch (error) { toast(messageOf(error)); }
+      finally { rm.disabled = false; }
+      return;
+    }
     const pkg = event.target.closest("[data-walkin-package]");
     if (pkg) {
       const select = $("packageStudent");
@@ -186,7 +240,9 @@
       } catch (error) { toast(messageOf(error)); }
       finally { ph.disabled = false; }
     }
-  });
+  }
+  $("walkInList")?.addEventListener("click", onListClick);
+  $("studentList")?.addEventListener("click", onListClick);
 
   // ---------------------------------------------------------------- formulário de pacote
   async function refreshPackageStudents() {
@@ -208,7 +264,7 @@
 
   async function refreshAll(force) {
     await list(force);
-    await Promise.all([refreshWalkIns(false), refreshPackageStudents()]);
+    await Promise.all([refreshWalkIns(false), refreshStudentList(false), refreshPackageStudents()]);
   }
 
   document.addEventListener("kwmt:tab", e => {

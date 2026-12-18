@@ -45,7 +45,7 @@
   }
   async function loadStudents() {
     const { schoolId } = await requireOwnerSchool();
-    const { data, error } = await client.from("students").select("id,name").eq("school_id", schoolId).order("name");
+    const { data, error } = await client.from("students").select("id,name").eq("school_id", schoolId).is("removed_at", null).order("name");
     if (error) fail(friendlyError(error), error);
     return data || [];
   }
@@ -101,7 +101,7 @@
     const clean = String(name || "").trim().replace(/\s+/g, " ");
     if (clean.length < 2) fail("Informe o nome do novo aluno.");
     const { data: existing, error: findError } = await client.from("students").select("id,name")
-      .eq("school_id", schoolId).ilike("name", clean).limit(1);
+      .eq("school_id", schoolId).is("removed_at", null).ilike("name", clean).limit(1);
     if (findError) fail(friendlyError(findError), findError);
     if (existing?.length) return existing[0];
     const { data, error } = await client.from("students").insert({ school_id: schoolId, name: clean }).select("id,name").single();
@@ -292,8 +292,10 @@
   }
   window.KWMTLessons = Object.freeze({ loadStudents, loadTeachers, loadLocations, loadPackages, schedulePackageLesson, confirmAttendance, createStudentPackage, createSchoolTeacher, createSchoolLocation, createStudentInvite, createTeacherInvite, reviewBookingRequest, refreshBookingRequests, saveTeacherPayoutRule, refreshPackageList, refreshTeacherTeam, friendlyError });
 
-  async function createStudentPackage({ studentName, unitPrice, lessonCount, isPaid, paymentMethod, purchaseDate, targetStudent = null, studentPhone = null }) {
+  async function createStudentPackage({ studentName, unitPrice, lessonCount, isPaid, paymentMethod, purchaseDate, targetStudent = null, studentPhone = null, payChannel = "direct", payInstallments = 1 }) {
     const { data, error } = await client.rpc("create_student_package", {
+      pay_channel: isPaid ? payChannel : "direct",
+      pay_installments: isPaid ? payInstallments : 1,
       target_student: targetStudent || null,
       student_phone: studentPhone || null,
       student_name: targetStudent ? null : studentName,
@@ -484,6 +486,11 @@
       const paidSelect = $("packagePaid"), methodSelect = $("packagePaymentMethod");
       const syncPaymentMethod = () => { if (methodSelect) methodSelect.disabled = paidSelect.value !== "paid"; };
       if (paidSelect) { paidSelect.addEventListener("change", syncPaymentMethod); syncPaymentMethod(); }
+      const packagePay = window.KWMTPayments?.attach({
+        methodSelect: methodSelect, instWrap: $("packageInstWrap"), instSelect: $("packageInstallments"), quoteEl: $("packageQuote"),
+        amount: () => (Number($("unitPrice").value) || 0) * (Number($("packageLessonCount").value) || 0), paidSelect
+      });
+      ["unitPrice", "packageLessonCount"].forEach(id => $(id)?.addEventListener("input", () => packagePay?.update()));
       packageForm.addEventListener("submit", async event => {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -498,10 +505,14 @@
             unitPrice: $("unitPrice").value,
             lessonCount: $("packageLessonCount").value,
             isPaid: $("packagePaid").value === "paid",
-            paymentMethod: $("packagePaymentMethod")?.value || null,
+            paymentMethod: packagePay ? packagePay.values().method : ($("packagePaymentMethod")?.value || null),
+            payChannel: packagePay ? packagePay.values().channel : "direct",
+            payInstallments: packagePay ? packagePay.values().installments : 1,
             purchaseDate: $("packageDate").value
           });
-          toast("Pacote de " + result.student_name + " cadastrado.");
+          toast("Pacote de " + result.student_name + " cadastrado." +
+            (result.quote && Number(result.quote.fee) > 0 ? " Aluno pagou " + new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(result.quote.charged) + "." : ""));
+          if ($("packageQuote")) $("packageQuote").hidden = true;
           packageForm.reset();
           document.dispatchEvent(new CustomEvent("kwmt:students-changed"));
           $("packageDate").value = new Date().toLocaleDateString("en-CA");

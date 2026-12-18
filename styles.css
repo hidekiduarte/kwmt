@@ -289,3 +289,17 @@ nav button.active small{font-weight:700}
 .phone-hint .phone-use{display:block;width:100%;margin-top:8px;min-height:40px}
 .walkin-wa{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 12px;min-height:38px}
 #walkInCount:empty{display:none}
+/* Cobrança com taxa e taxas em Ajustes */
+.pay-quote{margin:-4px 0 12px;padding:12px;border-radius:12px;background:#2F6E8026;border:1px solid #4FA6A666;font-size:13px;line-height:1.55;color:var(--ink)}
+.pay-quote strong{color:#fff;font-size:15px}
+.fee-group{margin-bottom:14px}
+.fee-group h3{margin:6px 0 8px;font-size:14px;color:var(--coral);letter-spacing:.04em}
+.fee-row{display:grid;grid-template-columns:1fr 92px 18px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink)}
+.fee-row input{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;text-align:right}
+.fee-row b{color:var(--muted);font-weight:400}
+.chip{min-height:32px;padding:0 10px;margin:4px 4px 0 0;border-radius:999px;border:1px solid #F1E6D255;background:transparent;color:var(--ink);font:inherit;font-size:12px}
+.danger-soft{border-color:#B84A3466 !important;color:#F59A7E !important}
+#studentCount:empty{display:none}
+[data-private-inst]{max-width:110px}
+#feeSettings .fee-row{display:grid;grid-template-columns:1fr 92px 18px;margin:0}
+#feeSettings .fee-row input{margin:0;width:100%;min-height:40px}
