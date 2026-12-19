@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A1628">
+<meta name="description" content="Escola de surf: aulas, fotos, conquistas e agendamento online.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=e10">
+<title>Escola de surf</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+</head>
+<body class="sc-body">
+<header class="sc-top" id="scTop">
+  <a class="sc-brand" href="#scHero"><span class="seal" aria-hidden="true" id="scSeal">波</span><img id="scLogo" alt="" hidden><b id="scName">Escola de surf</b></a>
+  <a class="sc-top-cta" id="scTopCta" href="#" hidden>Agendar aula</a>
+</header>
+<main id="scMain" hidden>
+  <section class="sc-hero" id="scHero">
+    <div class="sc-hero-bg" id="scHeroBg"></div>
+    <div class="sc-hero-in">
+      <p class="sc-eyebrow" id="scRegion"></p>
+      <h1 id="scHeadline"></h1>
+      <p class="sc-intro" id="scIntro"></p>
+      <div class="sc-ctas"><a class="sc-btn" id="scHeroCta" href="#" hidden>Agendar aula →</a><a class="sc-btn ghost" href="#scAbout" id="scKnow">Conheça a escola</a></div>
+      <p class="sc-hours" id="scHours"></p>
+    </div>
+  </section>
+  <section class="sc-highlights" id="scHighlights" hidden></section>
+  <section class="sc-section" id="scPhotosSec" hidden><div class="sc-head"><h2>Na água</h2><p>Alunos da escola em aula</p></div><div class="sc-photos" id="scPhotos"></div></section>
+  <section class="sc-section" id="scAbout" hidden>
+    <div class="sc-head"><p class="sc-eyebrow">A ESCOLA</p><h2 id="scAboutTitle"></h2></div>
+    <div class="sc-about"><div class="sc-about-text" id="scAboutText"></div><ol class="sc-method" id="scMethod"></ol></div>
+    <a class="sc-insta" id="scInsta" href="#" target="_blank" rel="noopener" hidden></a>
+  </section>
+  <section class="sc-section sc-dark" id="scPeopleSec" hidden><div class="sc-head"><p class="sc-eyebrow">CONQUISTAS</p><h2>Quem treina com a gente</h2></div><div class="sc-people" id="scPeople"></div></section>
+  <section class="sc-section" id="scLessonSec" hidden>
+    <div class="sc-head"><p class="sc-eyebrow">PRIMEIRA AULA</p><h2>Como é a aula</h2></div>
+    <div class="sc-cards" id="scLesson"></div>
+    <div class="sc-policy" id="scPolicy" hidden></div>
+  </section>
+  <section class="sc-section" id="scPricesSec" hidden>
+    <div class="sc-head"><p class="sc-eyebrow">VALORES</p><h2>Quanto custa</h2></div>
+    <div class="sc-prices" id="scPrices"></div>
+  </section>
+  <section class="sc-section sc-dark" id="scTripsSec" hidden>
+    <div class="sc-head"><p class="sc-eyebrow">VIAGENS</p><h2>Surf trips</h2><p id="scTripsText"></p></div>
+    <ul class="sc-trips" id="scTrips"></ul>
+  </section>
+  <section class="sc-section" id="scServicesSec" hidden><div class="sc-head"><p class="sc-eyebrow">SERVIÇOS</p><h2>O que oferecemos</h2></div><div class="sc-cards" id="scServices"></div></section>
+  <section class="sc-section sc-final" id="scHowSec" hidden>
+    <div class="sc-head"><p class="sc-eyebrow">COMO AGENDAR</p><h2>Três passos até a água</h2></div>
+    <ol class="sc-steps"><li><b>Conte sobre você</b><span>Experiência, peso e altura. Sem criar conta.</span></li><li><b>Escolha o horário</b><span>Só aparecem os horários livres de verdade.</span></li><li><b>Pague com Pix</b><span>A aula é confirmada quando a escola conferir.</span></li></ol>
+    <a class="sc-btn big" id="scFinalCta" href="#">Agendar aula →</a>
+  </section>
+  <footer class="sc-foot"><b id="scFootName"></b><span id="scFootRegion"></span><div class="sc-foot-links" id="scFootLinks"></div><small>Página feita com KWMT</small></footer>
+</main>
+<p class="sc-fatal" id="scFatal" hidden></p>
+<div class="sc-lightbox" id="scLightbox" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada"><button type="button" id="scLbClose" aria-label="Fechar">×</button><img id="scLbImg" alt=""><p id="scLbCap"></p></div>
+<script src="./escola.js?v=1"></script>
+</body>
+</html>
