@@ -311,3 +311,13 @@ nav button.active small{font-weight:700}
 .pay-quote .chip{display:inline-flex;align-items:center;text-decoration:none;margin-top:6px}
 .pix-card{display:grid;gap:8px}
 .pix-key{font-size:17px;font-weight:700;word-break:break-all;color:#fff}
+/* Preços e valores dos professores */
+.price-row,.rate-row{display:grid;grid-template-columns:1fr 112px 92px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink)}
+.rate-row{grid-template-columns:1fr 64px 100px}
+.price-row label{display:flex !important;align-items:center;gap:4px;margin:0 !important;color:var(--muted);font-size:12px}
+.price-row input,.rate-row input,.rate-row select{width:100%;min-height:40px;margin:0 !important;padding:8px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;text-align:right}
+.rate-row select{text-align:left}
+.rate-row small,.fee-group h3 small{color:var(--muted);font-weight:400;font-size:11px;letter-spacing:0}
+.rate-grid{margin:6px 0 12px}
+.teacher-card details{margin-top:8px}
+.teacher-card summary{cursor:pointer;color:var(--coral);font-size:13px}

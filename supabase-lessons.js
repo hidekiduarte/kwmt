@@ -136,7 +136,7 @@
       const endTime = end.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
       return '<article class="item"><strong>' + escapeHtml(row.students?.name || "Aluno") + ' <span class="pill warn">Aguardando</span></strong>' +
         '<div class="sub">' + escapeHtml(date + "–" + endTime) + '<br>Professor: ' + escapeHtml(row.teachers?.name || "Não informado") +
-        '<br>Modalidade: ' + escapeHtml(row.lesson_types?.name || "Não informada") +
+        '<br>Aula: ' + escapeHtml(row.lesson_types?.name || "Não informada") +
         '<br>Local: ' + escapeHtml(row.school_locations?.location_name || "Não informado") +
         (row.note ? '<br>Observação: ' + escapeHtml(row.note) : '') + '</div>' +
         '<div class="quick"><button class="primary" type="button" data-booking-review="approve" data-id="' + escapeHtml(row.id) + '">Aprovar horário</button>' +
@@ -162,7 +162,8 @@
       (async () => { const { schoolId } = await requireOwnerSchool(); const r = await client.from("teacher_payout_rules").select("teacher_id,lesson_type_id,payout_type,payout_value").eq("school_id", schoolId); if (r.error) fail(friendlyError(r.error), r.error); return r.data || []; })(),
       loadLessonTypes()
     ]);
-    const team = $("team");
+    const team = window.KWMTTeam ? null : $("team");
+    if (window.KWMTTeam) window.KWMTTeam.renderTeam();
     if (team) team.innerHTML = teachers.length ? teachers.map(t => {
       const own = rules.filter(r => r.teacher_id === t.id);
       const general = own.find(r => !r.lesson_type_id);
@@ -193,11 +194,11 @@
     return value.toISOString();
   }
   async function schedulePackageLesson({ studentId, teacherId, packageId, locationId, lessonTypeId, date, time }) {
-    if (!studentId || !teacherId || !packageId || !locationId || !lessonTypeId) fail("Selecione aluno, professor, pacote, modalidade e local de atendimento.");
+    if (!studentId || !teacherId || !packageId || !locationId || !lessonTypeId) fail("Selecione aluno, professor, pacote, adulto/criança e local de atendimento.");
     const { schoolId } = await requireOwnerSchool();
     const lessonTypes = await loadLessonTypes();
     const lessonType = lessonTypes.find(type => type.id === lessonTypeId);
-    if (!lessonType) fail("A modalidade selecionada não está ativa nesta escola.");
+    if (!lessonType) fail("Esse tipo de aula não está ativo. Confira os preços em Ajustes.");
     const startsAt = localDateTimeToIso(date, time);
     const endsAt = new Date(new Date(startsAt).getTime() + Number(lessonType.duration_minutes) * 60000).toISOString();
     const { data: pkg, error: packageError } = await client.from("student_packages")
@@ -383,13 +384,17 @@
       const button = teacherForm.querySelector("button[type=submit]");
       if (button) { button.disabled = true; button.textContent = "Salvando..."; }
       try {
-        await createSchoolTeacher({ name: $("newTeacherName").value.trim(), payoutType: $("teacherPayoutType").value, payoutValue: $("teacherPayoutValue").value });
+        const rates = window.KWMTTeam ? window.KWMTTeam.readNewRates() : [];
+        const first = rates.find(r => r.payout_value !== "");
+        if (!first) fail("Informe quanto o professor recebe em pelo menos um tipo de aula.");
+        const created = await createSchoolTeacher({ name: $("newTeacherName").value.trim(), payoutType: first.payout_type, payoutValue: first.payout_value });
+        if (window.KWMTTeam && created?.teacher_id) await window.KWMTTeam.saveNewTeacherRates(created.teacher_id);
         teacherForm.reset();
         await refreshTeacherTeam();
         const teachers = await loadTeachers();
         setOptions(teacher, teachers.length ? "Selecione o professor" : "Cadastre professores no banco", teachers, x => x.name);
         setOptions(inviteTeacher, teachers.length ? "Selecione o professor" : "Cadastre primeiro um professor", teachers, x => x.name);
-        toast("Professor e regra geral cadastrados no banco.");
+        toast("Professor cadastrado com os valores que ele recebe.");
       } catch (error) { console.error("[KWMT] Falha ao cadastrar professor:", error.cause || error); toast(friendlyError(error)); }
       finally { if (button) { button.disabled = false; button.textContent = "＋ Adicionar professor"; } }
     }, true);

@@ -189,7 +189,7 @@
     const [studentRows, teachers, types, locations] = await Promise.all([
       window.KWMTStudents ? window.KWMTStudents.list(true) : client.from("students").select("id,name").eq("school_id", schoolId).order("name").then(r => { if (r.error) throw r.error; return r.data; }),
       client.from("teachers").select("id,name").eq("school_id", schoolId).eq("active", true).order("name"),
-      client.from("lesson_types").select("id,name,duration_minutes,price,active").eq("school_id", schoolId).order("name"),
+      client.from("lesson_types").select("id,name,duration_minutes,price,active,kind,audience").eq("school_id", schoolId).order("name"),
       client.from("school_locations").select("id,location_name,city,state").eq("school_id", schoolId).eq("active", true).order("location_name")
     ]);
     for (const r of [teachers, types, locations]) if (r.error) throw r.error;
@@ -198,15 +198,16 @@
     if (window.KWMTStudents) window.KWMTStudents.fillGrouped($("privateStudent"), studentRows || [], ["", "＋ Novo aluno (digite o nome abaixo)"]);
     else fill($("privateStudent"), "＋ Novo aluno (digite o nome abaixo)", studentRows, x => x.name);
     fill($("privateTeacher"), teachers.data?.length ? "Selecione o professor" : "Cadastre um professor em Ajustes", teachers.data, x => x.name);
-    fill($("privateLessonType"), activeTypes.length ? "Selecione a modalidade" : "Cadastre uma modalidade em Ajustes", activeTypes,
-      x => x.name + " · " + x.duration_minutes + " min · " + money(x.price));
+    const AUD = { adulto: "Adulto", crianca: "Criança" };
+    const avulsas = activeTypes.filter(t => t.kind === "avulsa" || !t.kind);
+    fill($("privateLessonType"), avulsas.length ? "Adulto ou criança?" : "Defina os preços em Ajustes", avulsas,
+      x => (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min · " + money(x.price));
     fill($("privateLocation"), locations.data?.length ? "Selecione o local" : "Cadastre um local em Ajustes", locations.data,
       x => x.location_name + " · " + x.city + "/" + x.state);
     // Mantém o formulário da Escolinha com as mesmas modalidades ativas.
-    fill($("schoolLessonType"), activeTypes.length ? "Selecione a modalidade" : "Cadastre uma modalidade em Ajustes", activeTypes,
-      x => x.name + " · " + x.duration_minutes + " min");
-    fill($("teacherRuleLessonType"), "Selecione a modalidade", activeTypes, x => x.name + " · " + x.duration_minutes + " min");
-    renderLessonTypes();
+    const pacotes = activeTypes.filter(t => t.kind === "pacote" || !t.kind);
+    fill($("schoolLessonType"), pacotes.length ? "Adulto ou criança?" : "Defina os preços de aula de pacote em Ajustes", pacotes,
+      x => (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min");
     syncPrivateStudentField();
   }
 
@@ -358,52 +359,8 @@
     } catch (error) { toast(messageOf(error)); button.disabled = false; }
   });
 
-  // ---------------------------------------------------------------- modalidades
-  function renderLessonTypes() {
-    const target = $("lessonTypeList");
-    if (!target) return;
-    target.className = lessonTypesCache.length ? "" : "empty";
-    target.innerHTML = lessonTypesCache.length ? lessonTypesCache.map(t =>
-      '<div class="item"><strong>' + esc(t.name) + ' <span class="pill ' + (t.active ? "good" : "bad") + '">' + (t.active ? "Ativa" : "Inativa") + '</span></strong>' +
-      '<div class="sub">' + t.duration_minutes + ' min · ' + money(t.price) + '</div>' +
-      '<button class="secondary" type="button" data-toggle-type="' + esc(t.id) + '" data-active="' + (t.active ? "0" : "1") + '">' +
-      (t.active ? "Desativar" : "Reativar") + '</button></div>'
-    ).join("") : "Nenhuma modalidade cadastrada. Cadastre ao menos uma para poder agendar aulas.";
-  }
-
-  const lessonTypeForm = $("lessonTypeForm");
-  if (lessonTypeForm) lessonTypeForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const button = lessonTypeForm.querySelector("button");
-    button.disabled = true;
-    try {
-      const schoolId = await ownerSchoolId();
-      const { error } = await client.from("lesson_types").insert({
-        school_id: schoolId,
-        name: $("newLessonTypeName").value.trim(),
-        category: $("newLessonTypeCategory").value,
-        duration_minutes: Number($("newLessonTypeDuration").value),
-        price: Number($("newLessonTypePrice").value)
-      });
-      if (error) throw error;
-      lessonTypeForm.reset();
-      toast("Modalidade cadastrada.");
-      await loadPrivateSelectors();
-    } catch (error) { toast(messageOf(error)); }
-    finally { button.disabled = false; }
-  });
-
-  $("lessonTypeList")?.addEventListener("click", async event => {
-    const button = event.target.closest("[data-toggle-type]");
-    if (!button) return;
-    button.disabled = true;
-    try {
-      const { error } = await client.from("lesson_types").update({ active: button.dataset.active === "1" }).eq("id", button.dataset.toggleType);
-      if (error) throw error;
-      toast(button.dataset.active === "1" ? "Modalidade reativada." : "Modalidade desativada.");
-      await loadPrivateSelectors();
-    } catch (error) { toast(messageOf(error)); button.disabled = false; }
-  });
+  // Preços mudaram em Ajustes: recarrega as listas "Aula para".
+  document.addEventListener("kwmt:lesson-types-changed", () => loadPrivateSelectors().catch(() => {}));
 
   // ---------------------------------------------------------------- integração com app.js / SAY
   window.KWMTOwner = Object.freeze({
