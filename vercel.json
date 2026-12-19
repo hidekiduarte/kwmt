@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/e/:slug", "destination": "/api/page?kind=escola&slug=:slug" },
+    { "source": "/a/:slug", "destination": "/api/page?kind=agendar&slug=:slug" }
+  ]
+}

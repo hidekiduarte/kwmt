@@ -480,3 +480,19 @@ nav button.active small{font-weight:700}
 .sc-savebar{position:sticky;bottom:86px;z-index:5;display:flex;gap:8px;justify-content:flex-end;padding:12px;margin-top:10px;background:#0A1628EE;border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(6px)}
 .sc-savebar .primary{flex:1;max-width:320px}.sc-savebar a{display:inline-flex;align-items:center;text-decoration:none}
 #scLink{display:block;width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+/* política de privacidade */
+.pv-main{max-width:680px;margin:0 auto;padding:40px 22px 60px;line-height:1.65}
+.pv-main h1{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:42px;margin:0}
+.pv-school{color:var(--coral);font-weight:800;margin:6px 0 24px}
+.pv-main h2{font-size:18px;margin:26px 0 6px}.pv-main p,.pv-main li{color:#E6DCC8;font-size:15px}
+.pv-main ul{padding-left:20px}.pv-foot a{color:var(--coral);text-decoration:none;font-weight:800}
+.bk-check a{color:var(--coral)}
+/* Ajustes em blocos */
+.settings-group{border:1px solid var(--line);border-radius:18px;margin:12px 0;background:#ffffff03;overflow:hidden}
+.settings-group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px}
+.settings-group>summary::-webkit-details-marker{display:none}
+.settings-group>summary:after{content:"›";font-size:26px;color:var(--muted);transform:rotate(90deg);transition:transform .2s}
+.settings-group[open]>summary:after{transform:rotate(-90deg)}
+.settings-group>summary b{display:block;font-size:17px;color:var(--ink)}.settings-group>summary small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.settings-group>.panel,.settings-group>form.panel{margin:0 10px 10px}
+.bk-notify{width:100%;margin:6px 0 4px}

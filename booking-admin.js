@@ -30,7 +30,7 @@
   const AUD = { adulto: "Adulto", crianca: "Criança" };
   const STATUS = { awaiting_payment: ["Aguardando Pix", "warn"], expired: ["Prazo vencido", "bad"], confirmed: ["Confirmada", "good"], cancelled: ["Cancelada", "bad"] };
   const METHODS = [["pix", "Pix"], ["cash", "Dinheiro"], ["debit_card", "Cartão de débito"], ["credit_card", "Cartão de crédito"], ["bank_transfer", "Transferência"]];
-  const publicLink = slug => new URL("agendar.html?escola=" + encodeURIComponent(slug), window.location.href).href;
+  const publicLink = slug => new URL("/a/" + encodeURIComponent(slug), window.location.href).href;
 
   // ---------------------------------------------------------------- Ajustes
   let settingsLoaded = false;
@@ -129,11 +129,43 @@
     }
     return html + "</div>";
   }
+  // Aviso de reserva nova: contador no Início e no ícone do app; notificação do aparelho se permitida.
+  let knownWaiting = null;
+  function alertNew(rows) {
+    const waitingRows = rows.filter(b => b.status === "awaiting_payment");
+    const ids = new Set(waitingRows.map(b => b.id));
+    try { if (navigator.setAppBadge) { if (ids.size) navigator.setAppBadge(ids.size); else navigator.clearAppBadge?.(); } } catch (_) { /* sem suporte */ }
+    if (knownWaiting) {
+      const fresh = waitingRows.filter(b => !knownWaiting.has(b.id));
+      if (fresh.length) {
+        const first = fresh[0];
+        const text = fresh.length > 1 ? fresh.length + " reservas novas pelo site" : "Reserva nova: " + first.student_name + " · " + when(first.starts_at);
+        toast(text + ". Confira o Pix no Início.");
+        try {
+          if (window.Notification && Notification.permission === "granted") new Notification("KWMT · Reserva pelo site", { body: text, icon: "kwmt-wave.png", tag: "kwmt-booking" });
+        } catch (_) { /* sem suporte */ }
+      }
+    }
+    knownWaiting = ids;
+  }
+  function renderNotifyButton() {
+    const btn = $("onlineBookingsNotify");
+    if (!btn) return;
+    const supported = !!window.Notification;
+    btn.hidden = !supported || Notification.permission === "granted" || Notification.permission === "denied";
+  }
+  $("onlineBookingsNotify")?.addEventListener("click", async () => {
+    try { await Notification.requestPermission(); } catch (_) { /* recusado */ }
+    renderNotifyButton();
+    toast(window.Notification?.permission === "granted" ? "Pronto: este aparelho avisa quando chegar reserva com o app aberto." : "Avisos não liberados neste aparelho.");
+  });
+
   async function loadBookings() {
     const target = $("onlineBookings");
     if (!target) return;
     try {
       const rows = await rpc("list_public_bookings", { p_limit: 60 });
+      alertNew(rows);
       const waiting = rows.filter(b => b.status === "awaiting_payment").length;
       const badge = $("onlineBookingsCount");
       badge.hidden = !waiting; badge.textContent = waiting + " aguardando";
@@ -176,6 +208,12 @@
     if (e.detail === "settings" && !settingsLoaded) loadSettings();
     if (e.detail === "home") loadBookings();
   });
-  client.auth.getSession().then(({ data }) => { if (data.session) { loadBookings(); loadSettings(); } });
+  client.auth.getSession().then(({ data }) => {
+    if (!data.session) return;
+    loadBookings(); loadSettings(); renderNotifyButton();
+    // Confere reservas novas a cada minuto enquanto o app está aberto na tela.
+    setInterval(() => { if (document.visibilityState !== "hidden") loadBookings(); }, 60000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadBookings(); });
+  });
   window.KWMTBooking = Object.freeze({ loadBookings, loadSettings });
 })();

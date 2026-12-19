@@ -7,7 +7,8 @@
   const DOW_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   const MON = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const AUD = { adulto: ["Adulto", "a partir de 14 anos"], crianca: ["Criança", "até 13 anos"] };
-  const slug = (new URLSearchParams(location.search).get("escola") || "").trim().toLowerCase();
+  const pathSlug = (location.pathname.match(/^\/[ae]\/([a-z0-9-]+)/i) || [])[1];
+  const slug = (pathSlug || new URLSearchParams(location.search).get("escola") || "").trim().toLowerCase();
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   const client = cfg.url && cfg.publishableKey && window.supabase?.createClient
     ? window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
@@ -110,6 +111,7 @@
     if (p.whatsapp) links.push('<a href="https://wa.me/' + esc(p.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a>');
     if (c.instagram) links.push('<a href="https://instagram.com/' + encodeURIComponent(c.instagram) + '" target="_blank" rel="noopener">Instagram</a>');
     if (book) links.push('<a href="' + esc(book) + '">Agendar aula</a>');
+    links.push('<a href="privacidade.html?escola=' + encodeURIComponent(p.slug) + '">Privacidade</a>');
     $("scFootLinks").innerHTML = links.join("");
 
     $("scMain").hidden = false;

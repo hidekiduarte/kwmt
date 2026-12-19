@@ -23,7 +23,12 @@ function go(tab) {
   window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent("kwmt:tab", { detail: tab }));
 }
-document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  go(b.dataset.tab);
+  // Atalhos que levam a um bloco dos Ajustes já abrem o bloco.
+  const group = b.dataset.open && document.getElementById(b.dataset.open);
+  if (group) { group.open = true; if (typeof group.scrollIntoView === "function") group.scrollIntoView({ block: "start" }); }
+}));
 
 // Cada aba mostra um momento da mesma onda no topo (imagens em scenes/).
 const SCENE_BY_TAB = { home: "trim", calendar: "enter", school: "drop", private: "inside", finance: "exit" };

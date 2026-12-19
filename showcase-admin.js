@@ -17,7 +17,7 @@
   };
   const BUCKET = "school-media";
   const photoUrl = path => cfg.url + "/storage/v1/object/public/" + BUCKET + "/" + String(path).split("/").map(encodeURIComponent).join("/");
-  const publicLink = slug => new URL("escola.html?escola=" + encodeURIComponent(slug), window.location.href).href;
+  const publicLink = slug => new URL("/e/" + encodeURIComponent(slug), window.location.href).href;
 
   // Listas simples: [campo, rótulo, limite, tipo/placeholder]
   const LISTS = {

@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0A1628">
 <meta name="description" content="Agende sua aula de surf online, sem criar conta.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=e10">
+<link rel="stylesheet" href="styles.css?v=e11">
 <title>Agendar aula de surf</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
@@ -81,6 +81,7 @@
       <label>E-mail (opcional)<input id="bkEmail" type="email" autocomplete="email" placeholder="voce@email.com"></label>
       <div id="bkSummary" class="bk-summary"></div>
       <label class="bk-check"><input id="bkAgree" type="checkbox"> Li e concordo com a política de cancelamento e remarcação.</label>
+      <label class="bk-check"><input id="bkPrivacy" type="checkbox"> Li e aceito a <a id="bkPrivacyLink" href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</label>
     </div>
 
     <p id="bkError" class="bk-error" role="alert" hidden></p>
@@ -89,9 +90,9 @@
 
   <section id="bkStatus" class="panel" hidden></section>
   <p id="bkFatal" class="panel empty" hidden></p>
-  <p class="bk-foot">Agendamento feito pela KWMT · seus dados vão só para a escola.</p>
+  <p class="bk-foot">Agendamento feito pela KWMT · seus dados vão só para a escola · <a id="bkFootPrivacy" href="privacidade.html">Privacidade</a></p>
 </main>
 </div>
-<script src="./agendar.js?v=1"></script>
+<script src="./agendar.js?v=2"></script>
 </body>
 </html>

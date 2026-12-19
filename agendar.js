@@ -14,7 +14,8 @@
   const LEVEL = { nunca: "Nunca surfou", poucas: "Já surfou algumas vezes", em_pe: "Já fica em pé", sozinho: "Surfa sozinho" };
   const STEPS = 6;
   const params = new URLSearchParams(location.search);
-  const slug = (params.get("escola") || "").trim().toLowerCase();
+  const pathSlug = (location.pathname.match(/^\/[ae]\/([a-z0-9-]+)/i) || [])[1];
+  const slug = (pathSlug || params.get("escola") || "").trim().toLowerCase();
   const reserva = (params.get("reserva") || "").trim();
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   const client = cfg.url && cfg.publishableKey && window.supabase?.createClient
@@ -75,7 +76,7 @@
       case 4: { const w = Number($("bkWeight").value), h = Number($("bkHeight").value); return w >= 10 && w <= 200 && h >= 80 && h <= 230 && st.has_board !== null; }
       case 5: return !!st.slot;
       case 6: return $("bkName").value.trim().length >= 2 && (st.for_whom === "self" || $("bkContact").value.trim().length >= 2) &&
-        $("bkPhone").value.replace(/\D/g, "").length >= 10 && $("bkAgree").checked;
+        $("bkPhone").value.replace(/\D/g, "").length >= 10 && $("bkAgree").checked && $("bkPrivacy").checked;
     }
     return false;
   }
@@ -136,7 +137,7 @@
         lesson_type_id: st.lesson_type_id, starts_at: st.slot.starts_at, for_whom: st.for_whom,
         student_name: $("bkName").value.trim(), contact_name: other ? $("bkContact").value.trim() : null,
         phone: $("bkPhone").value.trim(), email: $("bkEmail").value.trim() || null,
-        level: st.level, weight_kg: Number($("bkWeight").value), height_cm: Number($("bkHeight").value), has_board: st.has_board
+        privacy_ok: $("bkPrivacy").checked, level: st.level, weight_kg: Number($("bkWeight").value), height_cm: Number($("bkHeight").value), has_board: st.has_board
       } });
       try { localStorage.setItem("kwmt_booking_" + slug, res.code); } catch (_) { /* sem armazenamento */ }
       history.replaceState(null, "", location.pathname + "?escola=" + encodeURIComponent(slug) + "&reserva=" + encodeURIComponent(res.code));
@@ -179,10 +180,10 @@
     } else if (s.status === "expired") {
       html = '<p class="eyebrow">PRAZO ENCERRADO</p><h2>A reserva expirou</h2><p class="note">O horário de ' + esc(when) +
         " foi liberado porque o pagamento não foi confirmado a tempo. Você pode agendar de novo.</p>" +
-        '<a class="primary bk-link" href="?escola=' + encodeURIComponent(slug) + '">Agendar de novo</a>';
+        '<a class="primary bk-link" href="agendar.html?escola=' + encodeURIComponent(slug) + '">Agendar de novo</a>';
     } else {
       html = '<p class="eyebrow">AGENDAMENTO CANCELADO</p><h2>Esta reserva foi cancelada</h2><p class="note">' + esc(when) +
-        ". Se tiver dúvida, fale com a escola.</p>" + '<a class="primary bk-link" href="?escola=' + encodeURIComponent(slug) + '">Agendar outro horário</a>';
+        ". Se tiver dúvida, fale com a escola.</p>" + '<a class="primary bk-link" href="agendar.html?escola=' + encodeURIComponent(slug) + '">Agendar outro horário</a>';
     }
     html += '<details class="bk-policy"><summary>Cancelamento e remarcação</summary><p>' + esc(s.policy) + "</p></details>";
     if (s.status === "awaiting_payment" || s.status === "confirmed")
@@ -225,6 +226,8 @@
   });
   ["bkWeight", "bkHeight", "bkName", "bkContact", "bkPhone", "bkAgree"].forEach(id => $(id).addEventListener("input", refreshNext));
   $("bkAgree").addEventListener("change", refreshNext);
+  $("bkPrivacy").addEventListener("change", refreshNext);
+  if (slug) ["bkPrivacyLink", "bkFootPrivacy"].forEach(id => { $(id).href = "privacidade.html?escola=" + encodeURIComponent(slug); });
   $("bkStart").addEventListener("click", () => {
     $("bkIntro").hidden = true; $("bkWizard").hidden = false;
     renderAudiences();
