@@ -328,3 +328,20 @@ nav button.active small{font-weight:700}
 .group-pay-row .request-actions{margin:0}
 [hidden]{display:none!important}
 .request-actions select{padding:9px 10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);font:inherit;font-size:13px;min-height:40px;color-scheme:dark}
+.teacher-invite{margin-top:10px}
+.teacher-invite .invite-email{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0}
+.teacher-invite .invite-email input{display:block;width:100%;margin-top:7px;padding:13px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;min-height:46px}
+.teacher-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.teacher-stats div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#ffffff05}
+.teacher-stats small{display:block;color:var(--muted);font-size:12px}
+.teacher-stats strong{display:block;font-size:20px;margin-top:4px}
+.month-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.month-nav b{font-size:16px}
+.month-nav button{min-width:44px}
+.lesson-students{margin:8px 0 0;padding:0;list-style:none}
+.lesson-students li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.lesson-students a{font-size:13px;text-decoration:none;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;color:var(--ink)}
+.payout-line{margin-top:8px;font-size:14px;font-weight:700}
+.payout-line.paid{color:#7fd1a6}.payout-line.due{color:var(--coral)}.payout-line.soft{color:var(--muted);font-weight:500}
+.lesson-students .ls-name small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.lesson-students .ls-actions{display:flex;gap:6px;flex-shrink:0;white-space:nowrap}

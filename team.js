@@ -89,16 +89,63 @@
       const teachers = await rpc("get_teacher_rates");
       target.innerHTML = teachers.length ? teachers.map(t =>
         '<div class="item teacher-card" data-teacher="' + esc(t.teacher_id) + '"><strong>' + esc(t.name) +
-        (t.has_app ? ' <span class="pill good">no app</span>' : "") + "</strong>" +
+        (t.has_app ? ' <span class="pill good">no app</span>' : t.invite_pending ? ' <span class="pill warn">convite enviado</span>' : "") + "</strong>" +
         '<div class="sub">Avulsa ' + rateText(t.rates.avulsa) + " · Pacote " + rateText(t.rates.pacote) + " · Grupo " + rateText(t.rates.grupo) + " por aluno</div>" +
         '<details><summary>Editar quanto recebe</summary><div class="rate-grid">' + ratesEditor(t.teacher_id, t.rates) + "</div>" +
-        '<button class="primary" type="button" data-save-rates="' + esc(t.teacher_id) + '">Salvar valores</button></details></div>'
+        '<button class="primary" type="button" data-save-rates="' + esc(t.teacher_id) + '">Salvar valores</button></details>' +
+        (t.has_app ? "" :
+          '<details class="teacher-invite"><summary>' + (t.invite_pending ? "Mandar novo convite" : "Convidar para o app") + '</summary>' +
+          '<p class="note">O professor recebe um link pelo WhatsApp, cria a senha com este e-mail e passa a ver as aulas dele, os alunos e quanto vai receber.</p>' +
+          '<label class="invite-email">E-mail do professor<input type="email" autocomplete="off" placeholder="professor@email.com" data-invite-email="' + esc(t.teacher_id) + '"></label>' +
+          '<button class="primary" type="button" data-invite-teacher="' + esc(t.teacher_id) + '" data-name="' + esc(t.name) + '">Gerar convite</button>' +
+          '<div class="invite-result" data-invite-result="' + esc(t.teacher_id) + '" hidden></div></details>') +
+        '</div>'
       ).join("") : '<div class="empty">Nenhum professor cadastrado.</div>';
     } catch (error) {
       target.innerHTML = '<div class="empty">Não foi possível carregar a equipe: ' + esc(error?.message || "") + "</div>";
     }
   }
+  // ---------------------------------------------------------------- convite do professor
+  const formatCode = v => String(v || "").toUpperCase().replace(/[^0-9A-F]/g, "").replace(/(.{4})(?=.)/g, "$1-");
+  const inviteError = error => {
+    const msg = String(error?.message || "");
+    if (/valid teacher email/i.test(msg)) return "Informe um e-mail válido do professor.";
+    if (/already has a linked app account/i.test(msg)) return "Este professor já usa o app.";
+    if (/Active teacher not found/i.test(msg)) return "Professor não encontrado ou inativo.";
+    return msg || "Não foi possível gerar o convite.";
+  };
+  async function copyText(text, done) {
+    try { await navigator.clipboard.writeText(text); toast(done); }
+    catch (_) { window.prompt("Copie o texto abaixo:", text); }
+  }
+  async function inviteTeacher(button) {
+    const id = button.dataset.inviteTeacher;
+    const email = ($("team").querySelector('[data-invite-email="' + id + '"]')?.value || "").trim().toLowerCase();
+    if (!email || !email.includes("@")) { toast("Informe o e-mail do professor."); return; }
+    button.disabled = true;
+    try {
+      const code = await rpc("create_teacher_access_invite", { target_teacher: id, teacher_email: email });
+      const link = new URL("login.html?convite=" + encodeURIComponent(code) + "&papel=professor", window.location.href).href;
+      const first = String(button.dataset.name || "").trim().split(" ")[0];
+      const message = "Oi" + (first ? ", " + first : "") + "! Este é o seu convite de professor no app da escola de surf: " + link +
+        "\nToque no link, use este e-mail (" + email + ") e crie uma senha. Lá você vê suas aulas, os alunos e quanto vai receber. Código, se pedir: " + formatCode(code);
+      const box = $("team").querySelector('[data-invite-result="' + id + '"]');
+      box.innerHTML = '<p class="eyebrow">CONVITE PRONTO</p><p class="note">Vale por 7 dias e serve uma vez só.</p>' +
+        '<a class="primary invite-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(message) + '">Enviar pelo WhatsApp</a>' +
+        '<div class="invite-actions"><button class="secondary" type="button" data-copy-invite>Copiar convite</button></div>' +
+        '<label class="invite-code-label">Código<input readonly value="' + esc(formatCode(code)) + '"></label>';
+      box.querySelector("[data-copy-invite]").dataset.message = message;
+      box.hidden = false;
+      toast("Convite gerado. Mande pelo WhatsApp.");
+    } catch (error) { toast(inviteError(error)); }
+    finally { button.disabled = false; }
+  }
+
   $("team")?.addEventListener("click", async event => {
+    const copy = event.target.closest("[data-copy-invite]");
+    if (copy) { copyText(copy.dataset.message, "Convite copiado. Cole na conversa com o professor."); return; }
+    const invite = event.target.closest("[data-invite-teacher]");
+    if (invite) { inviteTeacher(invite); return; }
     const button = event.target.closest("[data-save-rates]");
     if (!button) return;
     button.disabled = true;

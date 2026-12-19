@@ -1,6 +1,6 @@
 // KWMT service worker: busca sempre a versão nova na rede e só usa o cache sem internet.
 // Assim as atualizações do app aparecem em qualquer aparelho sem precisar limpar dados.
-const CACHE = 'kwmt-cache-v11';
+const CACHE = 'kwmt-cache-v12';
 const ASSETS = ['./', './index.html', './styles.css', './manifest.json', './kwmt-wave.png', './scenes/trim.webp'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

@@ -64,9 +64,26 @@
     return true;
   }
 
+  // Liga a conta de professor ao cadastro da escola usando o código do convite.
+  async function linkTeacherAccount(user, typedCode) {
+    const { data: rows, error: teacherError } = await client.from("teachers").select("id")
+      .eq("user_id", user.id).eq("active", true).limit(1);
+    if (teacherError) throw teacherError;
+    if (rows?.length) return true;
+    let pendingCode = "";
+    try { pendingCode = JSON.parse(localStorage.getItem("kwmt_pending_teacher_invite") || "{}").code || ""; } catch (_) { /* ignora */ }
+    const code = normalizeCode(typedCode) || normalizeCode(pendingCode) || normalizeCode(user.user_metadata?.kwmt_invite_code);
+    if (!code) throw new Error("Esta conta ainda não está ligada a uma escola como professor. Abra o link de convite que a escola mandou ou digite o código.");
+    const { error: claimError } = await client.rpc("claim_teacher_access", { invite_code: code });
+    if (claimError) {
+      const friendly = claimMessage(claimError);
+      throw friendly ? new Error(friendly) : claimError;
+    }
+    localStorage.removeItem("kwmt_pending_teacher_invite");
+    return true;
+  }
+
   function render() {
-    if (role === "teacher" && flow === "signup") flow = "login";
-    document.querySelectorAll('[data-flow="signup"]').forEach((el) => { el.hidden = role === "teacher"; });
     document.querySelectorAll("[data-role]").forEach((el) => {
       const selected = el.dataset.role === role;
       el.classList.toggle("selected", selected);
@@ -78,8 +95,8 @@
       el.setAttribute("aria-pressed", String(selected));
     });
     $("ownerFields").hidden = role !== "owner" || flow !== "signup";
-    $("studentFields").hidden = role !== "student";
-    $("inviteCode").required = flow === "signup" && role === "student";
+    $("studentFields").hidden = role === "owner";
+    $("inviteCode").required = flow === "signup" && role !== "owner";
     $("inviteCode").placeholder = flow === "signup" ? "Código enviado pela escola" : "Só se for o primeiro acesso (opcional)";
     $("forgotPassword").hidden = flow !== "login" || recoveryMode;
     $("authForm").hidden = recoveryMode;
@@ -94,17 +111,18 @@
     $("password").autocomplete = flow === "signup" ? "new-password" : "current-password";
     $("loginOnlyNote").hidden = flow !== "login";
     $("signupOnlyNote").hidden = flow !== "signup" || role !== "owner";
-    $("inviteCodeNote").hidden = flow !== "signup" || role !== "student";
+    $("inviteCodeNote").hidden = flow !== "signup" || role === "owner";
   }
 
   document.querySelectorAll("[data-role]").forEach((el) =>
     el.addEventListener("click", () => { role = el.dataset.role; render(); })
   );
-  const inviteFromLink = normalizeCode(new URLSearchParams(window.location.search).get("convite"));
+  const linkParams = new URLSearchParams(window.location.search);
+  const inviteFromLink = normalizeCode(linkParams.get("convite"));
   if (inviteFromLink) {
-    role = "student"; flow = "signup";
+    role = linkParams.get("papel") === "professor" ? "teacher" : "student"; flow = "signup";
     $("inviteCode").value = formatCode(inviteFromLink);
-    localStorage.setItem("kwmt_pending_student_invite", JSON.stringify({ code: inviteFromLink }));
+    localStorage.setItem(role === "teacher" ? "kwmt_pending_teacher_invite" : "kwmt_pending_student_invite", JSON.stringify({ code: inviteFromLink }));
     history.replaceState(null, "", window.location.pathname);
     setTimeout(() => status("Convite da escola encontrado! Informe o mesmo e-mail do convite e crie uma senha."), 0);
   }
@@ -124,7 +142,12 @@
       if (error) status(friendlyError(error), true);
       else if (data.session && !recoveryMode) {
         const user = data.session.user;
-        if (user.user_metadata?.kwmt_role === "student") {
+        if (user.user_metadata?.kwmt_role === "teacher") {
+          status("E-mail confirmado! Abrindo sua área de professor…");
+          linkTeacherAccount(user, "")
+            .then(() => window.location.replace("./teacher.html"))
+            .catch((err) => status(friendlyError(err), true));
+        } else if (user.user_metadata?.kwmt_role === "student") {
           status("E-mail confirmado! Abrindo sua área de aluno…");
           linkStudentAccount(user, "")
             .then(() => window.location.replace("./student.html"))
@@ -203,17 +226,18 @@
         } else {
           const inviteCode = normalizeCode($("inviteCode").value);
           if (inviteCode.length !== 12) throw new Error("Confira o código do convite: ele tem 12 letras e números.");
-          localStorage.setItem("kwmt_pending_student_invite", JSON.stringify({ email, code: inviteCode }));
+          const isTeacher = role === "teacher";
+          localStorage.setItem(isTeacher ? "kwmt_pending_teacher_invite" : "kwmt_pending_student_invite", JSON.stringify({ email, code: inviteCode }));
           const { data, error } = await client.auth.signUp({
             email, password,
-            options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { kwmt_role: "student", kwmt_invite_code: inviteCode } }
+            options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { kwmt_role: isTeacher ? "teacher" : "student", kwmt_invite_code: inviteCode } }
           });
           if (error) throw error;
           if (data.session) {
-            await linkStudentAccount(data.session.user, inviteCode);
-            window.location.replace("./student.html");
+            if (isTeacher) { await linkTeacherAccount(data.session.user, inviteCode); window.location.replace("./teacher.html"); }
+            else { await linkStudentAccount(data.session.user, inviteCode); window.location.replace("./student.html"); }
           } else {
-            status("Quase lá! Enviamos um link para o seu e-mail. Toque nele para confirmar — sua área de aluno abre em seguida, em qualquer aparelho.");
+            status("Quase lá! Enviamos um link para o seu e-mail. Toque nele para confirmar — sua área de " + (isTeacher ? "professor" : "aluno") + " abre em seguida, em qualquer aparelho.");
           }
         }
       } else {
@@ -249,6 +273,7 @@
           return;
         } else if (role === "teacher" || role === "student") {
           if (role === "teacher") {
+            await linkTeacherAccount(data.user, $("inviteCode").value);
             const { data: membership, error: memberError } = await client.from("school_members").select("school_id")
               .eq("user_id", data.user.id).in("role", ["teacher", "owner"]).eq("active", true).limit(1);
             if (memberError) throw memberError;
