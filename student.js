@@ -64,7 +64,7 @@
     target.innerHTML=data?.length?data.map(r=>'<article class="item portal-item"><strong>'+esc(statusLabel[r.status]||r.status)+' <span class="pill '+(statusTone[r.status]||"warn")+'">'+esc(r.status)+'</span></strong><div class="portal-meta">'+esc(dateLabel(r.starts_at))+'<br>Professor: '+esc(r.teachers?.name||"A definir")+'<br>'+esc(r.lesson_types?.name||"Aula")+' · '+esc(r.school_locations?.location_name||"Local")+'</div>'+(r.review_note?'<p>'+esc(r.review_note)+'</p>':'')+'</article>').join(""):'<div class="empty">Você ainda não enviou solicitações.</div>';
   }
   async function loadLessons(){
-    const {data,error}=await client.from("lessons").select("id,starts_at,ends_at,status,teachers(name),lesson_types(name),school_locations(location_name)").eq("school_id",account.school_id).eq("student_id",account.student_id).order("starts_at",{ascending:true});
+    const {data,error}=await client.from("lessons").select("id,starts_at,ends_at,status,teachers(name),lesson_types(name),school_locations(location_name)").eq("school_id",account.school_id).order("starts_at",{ascending:true}); // RLS: só as aulas do aluno (sozinho ou na turma)
     if(error)throw error;
     const rows=data||[], now=Date.now();
     const upcoming=rows.filter(x=>x.status==="scheduled"&&new Date(x.ends_at).getTime()>=now);

@@ -321,3 +321,10 @@ nav button.active small{font-weight:700}
 .rate-grid{margin:6px 0 12px}
 .teacher-card details{margin-top:8px}
 .teacher-card summary{cursor:pointer;color:var(--coral);font-size:13px}
+.group-box{border:1px solid var(--line-strong);border-radius:14px;padding:4px 14px 10px;margin:14px 0;background:#ffffff05}
+.group-pay{margin-top:10px;border-top:1px solid var(--line);}
+.group-pay-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.group-pay-row b{color:var(--ink)}
+.group-pay-row .request-actions{margin:0}
+[hidden]{display:none!important}
+.request-actions select{padding:9px 10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);font:inherit;font-size:13px;min-height:40px;color-scheme:dark}

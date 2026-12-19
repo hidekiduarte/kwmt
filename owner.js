@@ -195,13 +195,25 @@
     for (const r of [teachers, types, locations]) if (r.error) throw r.error;
     lessonTypesCache = types.data || [];
     const activeTypes = lessonTypesCache.filter(t => t.active);
-    if (window.KWMTStudents) window.KWMTStudents.fillGrouped($("privateStudent"), studentRows || [], ["", "＋ Novo aluno (digite o nome abaixo)"]);
-    else fill($("privateStudent"), "＋ Novo aluno (digite o nome abaixo)", studentRows, x => x.name);
+    if (window.KWMTStudents) {
+      window.KWMTStudents.fillGrouped($("privateStudent"), studentRows || [], ["", "＋ Novo aluno (digite o nome abaixo)"]);
+      window.KWMTStudents.fillGrouped($("privateStudent2"), studentRows || [], ["", "＋ Novo aluno (digite o nome abaixo)"]);
+      const s3 = $("privateStudent3");
+      if (s3) {
+        const keep3 = s3.value;
+        window.KWMTStudents.fillGrouped(s3, studentRows || [], ["none", "Sem 3º aluno (turma de 2)"]);
+        s3.options[0].after(new Option("＋ Novo aluno (digite o nome abaixo)", ""));
+        s3.value = [...s3.options].some(o => o.value === keep3) ? keep3 : "none";
+      }
+    } else fill($("privateStudent"), "＋ Novo aluno (digite o nome abaixo)", studentRows, x => x.name);
     fill($("privateTeacher"), teachers.data?.length ? "Selecione o professor" : "Cadastre um professor em Ajustes", teachers.data, x => x.name);
     const AUD = { adulto: "Adulto", crianca: "Criança" };
-    const avulsas = activeTypes.filter(t => t.kind === "avulsa" || !t.kind);
-    fill($("privateLessonType"), avulsas.length ? "Adulto ou criança?" : "Defina os preços em Ajustes", avulsas,
-      x => (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min · " + money(x.price));
+    const avulsas = activeTypes.filter(t => t.kind === "avulsa" || !t.kind)
+      .concat(activeTypes.filter(t => t.kind === "grupo"));
+    fill($("privateLessonType"), avulsas.length ? "Adulto ou criança? Individual ou em grupo?" : "Defina os preços em Ajustes", avulsas,
+      x => x.kind === "grupo"
+        ? "Em grupo · " + (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min · " + money(x.price) + " por aluno"
+        : (x.kind ? "Individual · " : "") + (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min · " + money(x.price));
     fill($("privateLocation"), locations.data?.length ? "Selecione o local" : "Cadastre um local em Ajustes", locations.data,
       x => x.location_name + " · " + x.city + "/" + x.state);
     // Mantém o formulário da Escolinha com as mesmas modalidades ativas.
@@ -209,6 +221,7 @@
     fill($("schoolLessonType"), pacotes.length ? "Adulto ou criança?" : "Defina os preços de aula de pacote em Ajustes", pacotes,
       x => (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min");
     syncPrivateStudentField();
+    syncPrivateGroup();
   }
 
   function syncPrivateStudentField() {
@@ -222,6 +235,42 @@
   $("privateStudent")?.addEventListener("change", syncPrivateStudentField);
   const privateLookup = window.KWMTStudents?.attachPhoneLookup({ selectId: "privateStudent", phoneId: "privateStudentPhone", hintId: "privatePhoneHint" });
 
+  const selectedPrivateType = () => lessonTypesCache.find(t => t.id === $("privateLessonType")?.value) || null;
+  function groupExtras() {
+    const out = [];
+    for (const n of [2, 3]) {
+      const sel = $("privateStudent" + n);
+      if (!sel || sel.value === "none") continue;
+      if (sel.value) out.push({ student_id: sel.value });
+      else out.push({ name: $("privateNew" + n).value.trim(), phone: $("privatePhone" + n).value.trim() || null });
+    }
+    return out;
+  }
+  function syncPrivateGroup() {
+    const type = selectedPrivateType();
+    const isGroup = !!type && type.kind === "grupo";
+    const wrap = $("privateGroupWrap"), payWrap = $("privatePayWrap");
+    if (wrap) wrap.hidden = !isGroup;
+    if (payWrap) payWrap.hidden = isGroup;
+    if (isGroup && $("privatePaid")) { $("privatePaid").value = "pending"; syncPrivatePayment(); }
+    for (const n of [2, 3]) {
+      const sel = $("privateStudent" + n);
+      if (!sel) continue;
+      const isNew = isGroup && sel.value === "";
+      $("privateNew" + n + "Wrap").hidden = !isNew;
+      $("privatePhone" + n + "Wrap").hidden = !isNew;
+      $("privateNew" + n).required = isNew;
+    }
+    const note = $("privateGroupNote");
+    if (note) {
+      const count = 1 + groupExtras().length;
+      note.hidden = !isGroup;
+      if (isGroup) note.textContent = "Cada aluno paga " + money(type.price) + ". Turma de " + count + ": " +
+        money(type.price * count) + " no total. Registre o pagamento de cada um no histórico abaixo.";
+    }
+  }
+  for (const id of ["privateLessonType", "privateStudent2", "privateStudent3"]) $(id)?.addEventListener("change", syncPrivateGroup);
+
   function syncPrivatePayment() {
     const paid = $("privatePaid"), method = $("privatePaymentMethod");
     if (paid && method) method.disabled = paid.value !== "paid";
@@ -234,26 +283,48 @@
   });
   $("privateLessonType")?.addEventListener("change", () => privatePay?.update());
 
+  const PRIVATE_AUD = { adulto: "Adulto", crianca: "Criança" };
+  function payControls(key, price) {
+    return '<select data-private-method="' + esc(key) + '" aria-label="Forma de pagamento">' +
+      (window.KWMTPayments ? window.KWMTPayments.optionsHTML() : Object.entries(PAYMENT_LABEL).map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join("")) + '</select>' +
+      '<select data-private-inst="' + esc(key) + '" aria-label="Parcelas" hidden>' + (window.KWMTPayments ? window.KWMTPayments.installmentsHTML() : '<option value="1">À vista</option>') + '</select>' +
+      '<button class="secondary" type="button" data-private-pay="' + esc(key) + '" data-price="' + esc(price) + '">Registrar pagamento</button>';
+  }
   function privateItem(l) {
     const started = new Date(l.starts_at).getTime() <= Date.now();
     const ended = new Date(l.ends_at).getTime() <= Date.now();
+    const group = !!l.group;
     const paid = l.paid_amount != null;
     const statusTone = l.status === "completed" ? "good" : l.status === "cancelled" ? "bad" : "warn";
+    const kindLabel = l.kind ? (group ? "Em grupo" : "Individual") + " · " + (PRIVATE_AUD[l.audience] || "") : (l.lesson_type || "Aula");
     const actions = [];
     if (l.status === "scheduled" && ended) actions.push('<button class="secondary" type="button" data-private-confirm="' + esc(l.lesson_id) + '">Confirmar presença</button>');
     if (l.status === "scheduled" && !started) actions.push('<button class="secondary" type="button" data-private-cancel="' + esc(l.lesson_id) + '">Cancelar aula</button>');
-    if (l.status !== "cancelled" && !paid) actions.push(
-      '<select data-private-method="' + esc(l.lesson_id) + '" aria-label="Forma de pagamento">' +
-      (window.KWMTPayments ? window.KWMTPayments.optionsHTML() : Object.entries(PAYMENT_LABEL).map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join("")) + '</select>' +
-      '<select data-private-inst="' + esc(l.lesson_id) + '" aria-label="Parcelas" hidden>' + (window.KWMTPayments ? window.KWMTPayments.installmentsHTML() : '<option value="1">À vista</option>') + '</select>' +
-      '<button class="secondary" type="button" data-private-pay="' + esc(l.lesson_id) + '" data-price="' + esc(l.price) + '">Registrar pagamento</button>');
-    if (paid) actions.push('<button class="secondary" type="button" data-private-void="' + esc(l.lesson_id) + '">Estornar pagamento</button>');
-    return '<div class="item"><strong>' + esc(l.student) + ' · ' + money(l.price) +
+    let payBlock = "";
+    if (group) {
+      payBlock = '<div class="group-pay">' + (l.students || []).map(s => {
+        const key = l.lesson_id + "|" + s.student_id;
+        const isPaid = s.paid_amount != null;
+        return '<div class="group-pay-row"><span><b>' + esc(s.name) + '</b> · ' +
+          (isPaid ? 'pagou ' + money(s.paid_amount) + ' (' + esc(PAYMENT_LABEL[s.payment_method] || s.payment_method) + ')' : 'pendente') + '</span>' +
+          '<div class="request-actions">' +
+          (l.status !== "cancelled" && !isPaid ? payControls(key, l.price) : "") +
+          (isPaid ? '<button class="secondary" type="button" data-private-void="' + esc(key) + '">Estornar</button>' : "") +
+          '</div></div>';
+      }).join("") + '</div>';
+    } else {
+      if (l.status !== "cancelled" && !paid) actions.push(payControls(l.lesson_id, l.price));
+      if (paid) actions.push('<button class="secondary" type="button" data-private-void="' + esc(l.lesson_id) + '">Estornar pagamento</button>');
+    }
+    const priceText = group ? money(l.price) + ' por aluno · ' + money(l.total) + ' a turma' : money(l.price);
+    const payText = group
+      ? (l.paid_count || 0) + ' de ' + (l.student_count || 0) + ' pagaram'
+      : (paid ? 'Pago: ' + money(l.paid_amount) + ' (' + esc(PAYMENT_LABEL[l.payment_method] || l.payment_method) + ')' : 'Pagamento pendente');
+    return '<div class="item"><strong>' + esc(l.student) + ' · ' + priceText +
       ' <span class="pill ' + statusTone + '">' + esc(STATUS_LABEL[l.status] || l.status) + '</span></strong>' +
-      '<div class="sub">' + dateTime(l.starts_at) + ' · ' + esc(l.lesson_type || "Modalidade") + ' · ' + esc(l.teacher) +
-      (l.location ? ' · ' + esc(l.location) : '') + '<br>' +
-      (paid ? 'Pago: ' + money(l.paid_amount) + ' (' + esc(PAYMENT_LABEL[l.payment_method] || l.payment_method) + ')' : 'Pagamento pendente') +
-      '</div><div class="request-actions">' + actions.join("") + '</div></div>';
+      '<div class="sub">' + dateTime(l.starts_at) + ' · ' + esc(kindLabel) + ' · ' + esc(l.teacher) +
+      (l.location ? ' · ' + esc(l.location) : '') + '<br>' + payText +
+      '</div>' + payBlock + '<div class="request-actions">' + actions.join("") + '</div></div>';
   }
 
   async function refreshPrivateHistory() {
@@ -283,7 +354,9 @@
         if (!date || !time) throw new Error("Informe a data e o horário da aula.");
         const startsAt = new Date(date + "T" + time + ":00");
         if (Number.isNaN(startsAt.getTime())) throw new Error("Data ou horário inválido.");
-        const paid = $("privatePaid").value === "paid";
+        const isGroup = selectedPrivateType()?.kind === "grupo";
+        if (isGroup && groupExtras().some(e => !e.student_id && !e.name)) throw new Error("Informe o nome dos alunos novos da turma.");
+        const paid = !isGroup && $("privatePaid").value === "paid";
         const pay = privatePay ? privatePay.values() : { method: $("privatePaymentMethod").value, channel: "direct", installments: 1 };
         const created = await rpc("create_private_lesson", {
           p_student_id: $("privateStudent").value || null,
@@ -296,7 +369,8 @@
           p_payment_method: paid ? pay.method : null,
           p_payment_channel: paid ? pay.channel : "direct",
           p_installments: paid ? pay.installments : 1,
-          p_student_phone: $("privateStudentPhone") && !$("privateStudentPhone").disabled ? ($("privateStudentPhone").value.trim() || null) : null
+          p_student_phone: $("privateStudentPhone") && !$("privateStudentPhone").disabled ? ($("privateStudentPhone").value.trim() || null) : null,
+          p_group_students: selectedPrivateType()?.kind === "grupo" ? groupExtras() : []
         });
         privateForm.reset();
         if ($("privateStudentPhone")) $("privateStudentPhone").disabled = false;
@@ -304,9 +378,13 @@
         document.dispatchEvent(new CustomEvent("kwmt:students-changed"));
         $("privateDate").value = todayKey();
         syncPrivatePayment();
-        toast(created?.quote && Number(created.quote.fee) > 0
-          ? "Aula registrada. Aluno pagou " + money(created.quote.charged) + " (taxa " + money(created.quote.fee) + ")."
-          : "Aula particular registrada.");
+        if ($("privateStudent3")) $("privateStudent3").value = "none";
+        syncPrivateGroup();
+        toast(created?.group
+          ? "Aula em grupo registrada: " + (created.students || []).length + " alunos, " + money(created.total) + " no total."
+          : created?.quote && Number(created.quote.fee) > 0
+            ? "Aula registrada. Aluno pagou " + money(created.quote.charged) + " (taxa " + money(created.quote.fee) + ")."
+            : "Aula particular registrada.");
         if ($("privateQuote")) $("privateQuote").hidden = true;
         await Promise.all([loadPrivateSelectors(), refreshPrivateHistory(), refreshDashboard()]);
       } catch (error) { toast(messageOf(error)); }
@@ -347,12 +425,14 @@
             button.disabled = false; return;
           }
         }
-        const result = await rpc("record_lesson_payment", { p_lesson_id: button.dataset.privatePay, p_payment_method: method, p_payment_channel: channel, p_installments: inst });
+        const [lessonId, studentId] = button.dataset.privatePay.split("|");
+        const result = await rpc("record_lesson_payment", { p_lesson_id: lessonId, p_payment_method: method, p_payment_channel: channel, p_installments: inst, p_student_id: studentId || null });
         toast(result?.quote && Number(result.quote.fee) > 0 ? "Pagamento registrado: aluno pagou " + money(result.quote.charged) + "." : "Pagamento registrado.");
       } else if (button.dataset.privateVoid) {
         const reason = prompt("Motivo do estorno (opcional):", "");
         if (reason === null) { button.disabled = false; return; }
-        await rpc("void_lesson_payment", { p_lesson_id: button.dataset.privateVoid, p_reason: reason });
+        const [lessonId, studentId] = button.dataset.privateVoid.split("|");
+        await rpc("void_lesson_payment", { p_lesson_id: lessonId, p_reason: reason, p_student_id: studentId || null });
         toast("Pagamento estornado.");
       }
       await Promise.all([refreshPrivateHistory(), refreshDashboard()]);
