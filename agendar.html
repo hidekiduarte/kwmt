@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A1628">
+<meta name="description" content="Agende sua aula de surf online, sem criar conta.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=e9">
+<title>Agendar aula de surf</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+</head>
+<body class="bk-body">
+<div class="app">
+<header class="scene-header compact" data-scene="drop" role="banner">
+  <div class="scene-brand"><span class="seal" aria-hidden="true">波</span><div><b id="bkSchool">Agendar aula</b><small id="bkRegion">AULA DE SURF</small></div></div>
+</header>
+<main class="bk-main">
+  <p id="bkHours" class="bk-hours" hidden></p>
+
+  <section id="bkIntro" class="panel bk-step" hidden>
+    <p class="eyebrow">AGENDAR AULA</p>
+    <h1>Quanto custa a aula</h1>
+    <p class="note">Sem cadastro: este é o valor da aula com prancha e lycra. Para agendar, é só seguir.</p>
+    <div id="bkPrices" class="bk-prices"></div>
+    <details class="bk-policy"><summary>Cancelamento e remarcação</summary><p id="bkPolicy"></p></details>
+    <button id="bkStart" class="primary bk-cta" type="button">Agendar aula</button>
+  </section>
+
+  <section id="bkWizard" class="panel" hidden>
+    <div class="bk-progress"><span id="bkStepLabel">Passo 1 de 6</span><button id="bkBack" class="bk-back" type="button">← Voltar</button></div>
+    <div class="bk-bar"><i id="bkBar"></i></div>
+
+    <div class="bk-step" data-step="1">
+      <h2>Para quem é a aula?</h2>
+      <div class="bk-options">
+        <button type="button" class="bk-option" data-for="self"><b>Pra mim</b><small>Eu vou para a água</small></button>
+        <button type="button" class="bk-option" data-for="other"><b>Para outra pessoa</b><small>Filho(a), cônjuge, amigo…</small></button>
+      </div>
+    </div>
+
+    <div class="bk-step" data-step="2">
+      <h2 id="bkAudTitle">Adulto ou criança?</h2>
+      <div id="bkAudOptions" class="bk-options"></div>
+    </div>
+
+    <div class="bk-step" data-step="3">
+      <h2 id="bkLevelTitle">Já surfou antes?</h2>
+      <div class="bk-options bk-col">
+        <button type="button" class="bk-option" data-level="nunca"><b>Nunca surfei</b><small>Primeira vez na prancha</small></button>
+        <button type="button" class="bk-option" data-level="poucas"><b>Já surfei algumas vezes</b><small>Ainda não fico em pé sempre</small></button>
+        <button type="button" class="bk-option" data-level="em_pe"><b>Já fico em pé</b><small>Pego espuma e algumas ondas</small></button>
+        <button type="button" class="bk-option" data-level="sozinho"><b>Surfo sozinho</b><small>Quero evoluir nas manobras</small></button>
+      </div>
+    </div>
+
+    <div class="bk-step form" data-step="4">
+      <h2>Para escolher a prancha certa</h2>
+      <div class="bk-two">
+        <label>Peso (kg)<input id="bkWeight" type="number" inputmode="decimal" min="10" max="200" step="1" placeholder="Ex.: 70"></label>
+        <label>Altura (cm)<input id="bkHeight" type="number" inputmode="numeric" min="80" max="230" step="1" placeholder="Ex.: 170"></label>
+      </div>
+      <p class="sub-title">Tem prancha própria?</p>
+      <div class="bk-options">
+        <button type="button" class="bk-option" data-board="false"><b>Não</b><small>Usa a da escola</small></button>
+        <button type="button" class="bk-option" data-board="true"><b>Sim</b><small>Vai levar a sua</small></button>
+      </div>
+    </div>
+
+    <div class="bk-step" data-step="5">
+      <h2>Escolha o dia e o horário</h2>
+      <div id="bkDays" class="bk-days" role="listbox" aria-label="Dias"></div>
+      <div id="bkSlots" class="bk-slots"><p class="note">Escolha um dia.</p></div>
+    </div>
+
+    <div class="bk-step form" data-step="6">
+      <h2>Seus dados</h2>
+      <label id="bkNameLabel">Seu nome<input id="bkName" autocomplete="name" placeholder="Nome completo"></label>
+      <label id="bkContactWrap" hidden>Seu nome (quem está agendando)<input id="bkContact" autocomplete="name" placeholder="Nome completo"></label>
+      <label>WhatsApp<input id="bkPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(12) 99999-1234"></label>
+      <label>E-mail (opcional)<input id="bkEmail" type="email" autocomplete="email" placeholder="voce@email.com"></label>
+      <div id="bkSummary" class="bk-summary"></div>
+      <label class="bk-check"><input id="bkAgree" type="checkbox"> Li e concordo com a política de cancelamento e remarcação.</label>
+    </div>
+
+    <p id="bkError" class="bk-error" role="alert" hidden></p>
+    <button id="bkNext" class="primary bk-cta" type="button" disabled>Continuar</button>
+  </section>
+
+  <section id="bkStatus" class="panel" hidden></section>
+  <p id="bkFatal" class="panel empty" hidden></p>
+  <p class="bk-foot">Agendamento feito pela KWMT · seus dados vão só para a escola.</p>
+</main>
+</div>
+<script src="./agendar.js?v=1"></script>
+</body>
+</html>
