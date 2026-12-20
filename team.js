@@ -1,7 +1,7 @@
 /* KWMT — preços das aulas (adulto/criança) e quanto cada professor recebe (migration 015).
  * Tipos fixos: aula avulsa, aula de pacote e aula em grupo (preço por aluno),
  * cada um para adulto e criança. Professor: valor fixo (R$) ou % para
- * avulsa, pacote e grupo (valor fixo = por aula, também na turma).
+ * avulsa, pacote e grupo (valor fixo = por aula de 1h, também na turma; 30 min = metade).
  */
 (() => {
   "use strict";
@@ -24,11 +24,12 @@
     return data;
   }
   const KINDS = [
-    ["avulsa", "Aula avulsa", "por aula"],
-    ["pacote", "Aula de pacote", "por aula"],
-    ["grupo", "Aula em grupo", "por aula"]
+    ["avulsa", "Aula avulsa", "por aula de 1h"],
+    ["pacote", "Aula de pacote", "por aula de 1h"],
+    ["grupo", "Aula em grupo", "por aula de 1h"]
   ];
   const AUD = { adulto: "Adulto", crianca: "Criança" };
+  const RATE_NOTE = '<p class="note rate-note">Valor em R$ é por aula de 1 hora: aula de 30 min paga a metade (ex.: R$ 70 → R$ 35). Em % acompanha o preço da aula.</p>';
 
   // ---------------------------------------------------------------- preços
   // Cada tipo (avulsa/pacote/grupo × adulto/criança) pode ter mais de uma
@@ -128,8 +129,8 @@
       target.innerHTML = teachers.length ? teachers.map(t =>
         '<div class="item teacher-card" data-teacher="' + esc(t.teacher_id) + '"><strong>' + esc(t.name) +
         (t.has_app ? ' <span class="pill good">no app</span>' : t.invite_pending ? ' <span class="pill warn">convite enviado</span>' : "") + "</strong>" +
-        '<div class="sub">Avulsa ' + rateText(t.rates.avulsa) + " · Pacote " + rateText(t.rates.pacote) + " · Grupo " + rateText(t.rates.grupo) + " por aula</div>" +
-        '<details><summary>Editar quanto recebe</summary><div class="rate-grid">' + ratesEditor(t.teacher_id, t.rates) + "</div>" +
+        '<div class="sub">Avulsa ' + rateText(t.rates.avulsa) + " · Pacote " + rateText(t.rates.pacote) + " · Grupo " + rateText(t.rates.grupo) + " por aula de 1h (30 min = metade)</div>" +
+        '<details><summary>Editar quanto recebe</summary><div class="rate-grid">' + ratesEditor(t.teacher_id, t.rates) + "</div>" + RATE_NOTE +
         '<button class="primary" type="button" data-save-rates="' + esc(t.teacher_id) + '">Salvar valores</button></details>' +
         (t.has_app ? "" :
           '<details class="teacher-invite"><summary>' + (t.invite_pending ? "Mandar novo convite" : "Convidar para o app") + '</summary>' +
