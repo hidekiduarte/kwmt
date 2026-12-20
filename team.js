@@ -34,11 +34,12 @@
   // ---------------------------------------------------------------- preços
   // Cada tipo (avulsa/pacote/grupo × adulto/criança) pode ter mais de uma
   // duração, cada uma com o seu preço (ex.: avulsa adulto 60 min R$200 e 30 min R$100).
-  const priceRow = (kind, audience, r) =>
+  const priceRow = (kind, audience, r, defDuration) =>
     '<div class="price-row" data-price-row="' + kind + "|" + audience + '" data-id="' + esc(r?.lesson_type_id || "") + '">' +
     "<span>" + AUD[audience] + "</span>" +
     '<label>R$<input type="number" min="0" step="0.01" inputmode="decimal" data-price value="' + (r && r.active ? Number(r.price) : "") + '" placeholder="—" aria-label="Preço ' + AUD[audience] + '"></label>' +
-    '<label><input type="number" min="15" max="600" step="5" inputmode="numeric" data-duration value="' + Number(r?.duration_minutes || 30) + '" aria-label="Duração em minutos"> min</label>' +
+    '<label><input type="number" min="15" max="600" step="5" inputmode="numeric" data-duration value="' + Number(r?.duration_minutes || defDuration || 30) + '" aria-label="Duração em minutos"> min</label>' +
+    '<button type="button" class="price-del" data-price-del title="Excluir este preço" aria-label="Excluir preço ' + AUD[audience] + (r ? " de " + Number(r.duration_minutes) + " min" : "") + '">✕</button>' +
     (kind === "grupo" ? '<small class="group-hint" data-group-hint>' + groupHint(r && r.active ? r.price : "") + "</small>" : "") + "</div>";
   // Aula em grupo: o preço é POR PESSOA. Mostra o total da turma para não haver dúvida.
   function groupHint(price) {
@@ -55,12 +56,12 @@
       target.innerHTML = KINDS.map(([kind, label]) =>
         '<div class="fee-group"><h3>' + label + (kind === "grupo" ? " <small>(preço por pessoa, turma de 2 a 10 — ex.: R$150 × 4 pessoas = R$600)</small>" : kind === "pacote" ? " <small>(preço por aula, sugerido no pacote)</small>" : "") + "</h3>" +
         Object.keys(AUD).map(audience => {
-          const list = rows.filter(r => r.kind === kind && r.audience === audience)
+          const list = rows.filter(r => r.kind === kind && r.audience === audience && r.active)
             .sort((a, b) => Number(a.duration_minutes) - Number(b.duration_minutes));
           return list.map(r => priceRow(kind, audience, r)).join("") +
             '<button class="link-button add-duration" type="button" data-add-duration="' + kind + "|" + audience + '">+ Outra duração · ' + AUD[audience] + "</button>";
         }).join("") + "</div>").join("") +
-        '<p class="note">Ex.: aula de 60 min por R$200 e outra de 30 min por R$100. Para tirar uma duração, apague o preço e salve.</p>';
+        '<p class="note">Ex.: aula de 60 min por R$200 e outra de 30 min por R$100. Para tirar um preço, toque no ✕ ao lado dele.</p>';
     } catch (error) {
       target.className = "empty";
       target.textContent = "Não foi possível carregar os preços: " + (error?.message || "");
@@ -71,11 +72,29 @@
     const hint = row?.querySelector("[data-group-hint]");
     if (hint && event.target.matches("[data-price]")) hint.textContent = groupHint(event.target.value);
   });
-  $("priceSettings")?.addEventListener("click", event => {
+  $("priceSettings")?.addEventListener("click", async event => {
+    const del = event.target.closest("[data-price-del]");
+    if (del) {
+      const row = del.closest("[data-price-row]");
+      const [kind, audience] = row.dataset.priceRow.split("|");
+      const minutes = Number(row.querySelector("[data-duration]").value || 60);
+      if (!row.dataset.id) { row.remove(); return; }  // linha nova, ainda não salva
+      const label = (KINDS.find(k => k[0] === kind) || [, "Aula"])[1] + " · " + AUD[audience] + " · " + minutes + " min";
+      if (!window.confirm("Excluir o preço de " + label + "?\nEle some das opções de aula e do agendamento online. As aulas já feitas continuam no histórico.")) return;
+      del.disabled = true;
+      try {
+        await rpc("set_lesson_prices", { p: [{ kind, audience, lesson_type_id: row.dataset.id, price: "", duration_minutes: minutes }] });
+        toast("Preço excluído.");
+        await renderPrices();
+        document.dispatchEvent(new CustomEvent("kwmt:lesson-types-changed"));
+      } catch (error) { toast(error?.message || "Não foi possível excluir o preço."); del.disabled = false; }
+      return;
+    }
     const add = event.target.closest("[data-add-duration]");
     if (!add) return;
     const [kind, audience] = add.dataset.addDuration.split("|");
-    add.insertAdjacentHTML("beforebegin", priceRow(kind, audience, null));
+    const hasRows = !!add.parentElement.querySelector('[data-price-row="' + kind + "|" + audience + '"]');
+    add.insertAdjacentHTML("beforebegin", priceRow(kind, audience, null, hasRows ? 30 : 60));
     add.previousElementSibling.querySelector("[data-price]").focus();
   });
   $("priceForm")?.addEventListener("submit", async event => {
@@ -125,7 +144,7 @@
     const target = $("team");
     if (!target) return;
     try {
-      const teachers = await rpc("get_teacher_rates");
+      const teachers = (await rpc("get_teacher_rates")).filter(t => t.active !== false);
       target.innerHTML = teachers.length ? teachers.map(t =>
         '<div class="item teacher-card" data-teacher="' + esc(t.teacher_id) + '"><strong>' + esc(t.name) +
         (t.has_app ? ' <span class="pill good">no app</span>' : t.invite_pending ? ' <span class="pill warn">convite enviado</span>' : "") + "</strong>" +
@@ -138,6 +157,7 @@
           '<label class="invite-email">E-mail do professor<input type="email" autocomplete="off" placeholder="professor@email.com" data-invite-email="' + esc(t.teacher_id) + '"></label>' +
           '<button class="primary" type="button" data-invite-teacher="' + esc(t.teacher_id) + '" data-name="' + esc(t.name) + '">Gerar convite</button>' +
           '<div class="invite-result" data-invite-result="' + esc(t.teacher_id) + '" hidden></div></details>') +
+        '<button class="link-button teacher-del" type="button" data-remove-teacher="' + esc(t.teacher_id) + '" data-name="' + esc(t.name) + '">Excluir professor</button>' +
         '</div>'
       ).join("") : '<div class="empty">Nenhum professor cadastrado.</div>';
     } catch (error) {
@@ -185,6 +205,19 @@
     if (copy) { copyText(copy.dataset.message, "Convite copiado. Cole na conversa com o professor."); return; }
     const invite = event.target.closest("[data-invite-teacher]");
     if (invite) { inviteTeacher(invite); return; }
+    const remove = event.target.closest("[data-remove-teacher]");
+    if (remove) {
+      const name = remove.dataset.name || "este professor";
+      if (!window.confirm("Excluir " + name + " da equipe?\nEle sai da lista de professores e perde o acesso ao app. Aulas e pagamentos antigos continuam guardados no histórico.")) return;
+      remove.disabled = true;
+      try {
+        const r = await rpc("remove_school_teacher", { p_teacher_id: remove.dataset.removeTeacher });
+        toast((r?.name || name) + " foi excluído da equipe.");
+        await renderTeam();
+        document.dispatchEvent(new CustomEvent("kwmt:lesson-types-changed"));
+      } catch (error) { toast(error?.message || "Não foi possível excluir o professor."); remove.disabled = false; }
+      return;
+    }
     const button = event.target.closest("[data-save-rates]");
     if (!button) return;
     button.disabled = true;

@@ -766,3 +766,12 @@ body[data-scene=settings] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .month-row .pill{margin:0;flex:0 0 auto;font-size:11px}
 .month-row.status-cancelled .month-who b{text-decoration:line-through;opacity:.75}
 #teacherMonthList .calendar-lesson.month-row{margin-bottom:0}
+
+/* Excluir preço (✕ ao lado da duração) e excluir professor */
+.price-row{grid-template-columns:1fr 104px 86px 36px}
+.rate-row{grid-template-columns:1fr 112px 92px}
+.price-del{width:36px;height:36px;border-radius:50%;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);color:var(--muted);font-size:14px;line-height:1;cursor:pointer;padding:0}
+.price-del:hover,.price-del:focus-visible{color:#FFB9A8;border-color:#B84A3499;background:rgba(184,74,52,.16);outline:none}
+.teacher-del{display:inline-block;margin-top:10px;background:none;border:0;color:#F59A7E;font:inherit;font-size:13px;text-decoration:underline;padding:6px 0;cursor:pointer}
+.teacher-del:disabled{opacity:.5}
+@media(max-width:380px){.price-row{grid-template-columns:1fr 92px 78px 34px}}
