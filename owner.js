@@ -352,13 +352,36 @@
       '</div>' + payBlock + '<div class="request-actions">' + actions.join("") + '</div></div>';
   }
 
+  // Histórico com abas por professor (Todos · Hideki · Allan …), com a quantidade de aulas.
+  let privateRows = [], privateTeacher = "";
+  function renderPrivateHistory() {
+    const target = $("privateHistory"), tabs = $("privateTeacherTabs");
+    if (!target) return;
+    const counts = new Map();
+    privateRows.forEach(r => { const k = r.teacher || "Sem professor"; counts.set(k, (counts.get(k) || 0) + 1); });
+    if (privateTeacher && !counts.has(privateTeacher)) privateTeacher = "";
+    if (tabs) {
+      const names = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b, "pt-BR"));
+      tabs.innerHTML = privateRows.length ? '<button type="button" role="tab" data-private-teacher="" class="' + (privateTeacher ? "" : "selected") + '">Todos <b>' + privateRows.length + "</b></button>" +
+        names.map(n => '<button type="button" role="tab" data-private-teacher="' + esc(n) + '" class="' + (privateTeacher === n ? "selected" : "") + '">' + esc(n.split(" ")[0]) + " <b>" + counts.get(n) + "</b></button>").join("") : "";
+    }
+    const rows = privateTeacher ? privateRows.filter(r => (r.teacher || "Sem professor") === privateTeacher) : privateRows;
+    target.className = rows.length ? "" : "empty";
+    target.innerHTML = rows.length ? rows.map(privateItem).join("") : "Nenhuma aula particular registrada.";
+  }
+  $("privateTeacherTabs")?.addEventListener("click", event => {
+    const tab = event.target.closest("[data-private-teacher]");
+    if (!tab) return;
+    privateTeacher = tab.dataset.privateTeacher;
+    renderPrivateHistory();
+  });
   async function refreshPrivateHistory() {
     const target = $("privateHistory");
     if (!target) return;
     try {
       const [rows] = await Promise.all([rpc("list_private_lessons", { p_limit: 100 }), window.KWMTPayments?.loadSettings().catch(() => null)]);
-      target.className = rows?.length ? "" : "empty";
-      target.innerHTML = rows?.length ? rows.map(privateItem).join("") : "Nenhuma aula particular registrada.";
+      privateRows = rows || [];
+      renderPrivateHistory();
     } catch (error) {
       target.className = "empty";
       target.textContent = "Não foi possível carregar as aulas: " + messageOf(error);

@@ -8,7 +8,7 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   const pad = n => String(n).padStart(2, "0");
-  const state = { year: new Date().getFullYear(), month: new Date().getMonth(), selected: localDateKey(new Date()), lessons: [] };
+  const state = { year: new Date().getFullYear(), month: new Date().getMonth(), selected: localDateKey(new Date()), lessons: [], teacher: "" };
   function localDateKey(date) { return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()); }
   function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]); }
   function monthLabel() { return new Date(state.year, state.month, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); }
@@ -28,7 +28,7 @@
     const start = new Date(state.year, state.month, 1);
     const end = new Date(state.year, state.month + 1, 1);
     const { data, error } = await client.from("lessons")
-      .select("id,starts_at,ends_at,status,students(name),teachers(name),lesson_types(name),school_locations(location_name)")
+      .select("id,starts_at,ends_at,status,teacher_id,students(name),teachers(id,name),lesson_types(name,kind),school_locations(location_name)")
       .eq("school_id", memberships[0].school_id)
       .gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
       .order("starts_at", { ascending: true });
@@ -36,7 +36,60 @@
     state.lessons = data || [];
     render();
   }
-  function lessonsOn(day) { return state.lessons.filter(item => localDateKey(new Date(item.starts_at)) === day); }
+  // Filtro por professor ("" = todos)
+  const visible = () => state.teacher ? state.lessons.filter(x => x.teacher_id === state.teacher) : state.lessons;
+  function lessonsOn(day) { return visible().filter(item => localDateKey(new Date(item.starts_at)) === day); }
+  const firstName = n => String(n || "Sem professor").trim().split(/\s+/)[0];
+  const statusLabels = { scheduled: "Agendada", completed: "Realizada", cancelled: "Cancelada" };
+  function teacherStats() {
+    const map = new Map();
+    for (const x of state.lessons) {
+      const id = x.teacher_id || "none";
+      if (!map.has(id)) map.set(id, { id, name: x.teachers?.name || "Sem professor", done: 0, scheduled: 0, cancelled: 0 });
+      const t = map.get(id);
+      if (x.status === "completed") t.done++; else if (x.status === "cancelled") t.cancelled++; else t.scheduled++;
+    }
+    return [...map.values()].map(t => ({ ...t, total: t.done + t.scheduled }))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "pt-BR"));
+  }
+  function renderTeachers() {
+    const tabs = $("teacherTabs"), board = $("teacherBoard");
+    if (!tabs || !board) return;
+    const stats = teacherStats();
+    if (state.teacher && !stats.some(t => t.id === state.teacher)) state.teacher = "";
+    const all = stats.reduce((n, t) => n + t.total, 0);
+    tabs.innerHTML = '<button type="button" role="tab" data-teacher-tab="" class="' + (state.teacher ? "" : "selected") + '" aria-selected="' + !state.teacher + '">Todos <b>' + all + "</b></button>" +
+      stats.map(t => '<button type="button" role="tab" data-teacher-tab="' + escapeHtml(t.id) + '" class="' + (state.teacher === t.id ? "selected" : "") + '" aria-selected="' + (state.teacher === t.id) + '">' +
+        escapeHtml(firstName(t.name)) + " <b>" + t.total + "</b></button>").join("");
+    if (!stats.length) { board.className = "empty"; board.textContent = "Nenhuma aula neste mês."; return; }
+    board.className = "";
+    const rows = state.teacher ? stats.filter(t => t.id === state.teacher) : stats;
+    const sum = k => rows.reduce((n, t) => n + t[k], 0);
+    board.innerHTML = '<table class="kw-table"><thead><tr><th>Professor</th><th>Realizadas</th><th>Agendadas</th><th>Total</th></tr></thead><tbody>' +
+      rows.map(t => '<tr><td>' + escapeHtml(t.name) + "</td><td>" + t.done + "</td><td>" + t.scheduled + "</td><td><b>" + t.total + "</b></td></tr>").join("") +
+      "</tbody>" + (state.teacher ? "" : "<tfoot><tr><td>Todos</td><td>" + sum("done") + "</td><td>" + sum("scheduled") + "</td><td><b>" + sum("total") + "</b></td></tr></tfoot>") +
+      "</table><p class=\"note\">" + monthLabel() + (stats.some(t => t.cancelled) ? " · canceladas não entram na conta" : "") + "</p>";
+  }
+  function lessonCard(item, withDate) {
+    const start = new Date(item.starts_at), end = new Date(item.ends_at);
+    const time = start.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "–" + end.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const when = withDate ? start.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }) + " · " + time : time;
+    const status = item.status || "scheduled";
+    const pill = status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn";
+    return '<article class="item calendar-lesson"><div class="calendar-lesson-top"><strong>' + escapeHtml(item.students?.name || "Aluno não identificado") + (item.lesson_types?.kind === "grupo" ? " · turma" : "") + '</strong><span class="pill ' + pill + '">' + escapeHtml(statusLabels[status] || status) + '</span></div>' +
+      '<div class="sub"><b>' + when + '</b><br>Professor: ' + escapeHtml(item.teachers?.name || "Não informado") +
+      '<br>Modalidade: ' + escapeHtml(item.lesson_types?.name || "Não informada") +
+      '<br>Local: ' + escapeHtml(item.school_locations?.location_name || "Não informado") + '</div></article>';
+  }
+  function renderMonthList() {
+    const box = $("teacherMonthList");
+    if (!box) return;
+    const t = state.lessons.find(x => x.teacher_id === state.teacher)?.teachers?.name;
+    if ($("teacherMonthTitle")) $("teacherMonthTitle").textContent = state.teacher ? "Aulas de " + (t || "professor") + " no mês" : "Todas as aulas do mês";
+    const rows = visible();
+    box.className = rows.length ? "" : "empty";
+    box.innerHTML = rows.length ? rows.map(x => lessonCard(x, true)).join("") : "Nenhuma aula neste mês.";
+  }
   function render() {
     $("calendarMonthLabel").textContent = monthLabel();
     $("calendarYearLabel").textContent = String(state.year);
@@ -60,19 +113,11 @@
     $("calendarSelectedLabel").textContent = selected.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const dayLessons = lessonsOn(state.selected);
     $("calendarDayCount").textContent = dayLessons.length + (dayLessons.length === 1 ? " aula" : " aulas");
-    const statusLabels = { scheduled: "Agendada", completed: "Realizada", cancelled: "Cancelada" };
-    $("calendarDayLessons").innerHTML = dayLessons.length ? dayLessons.map(item => {
-      const start = new Date(item.starts_at), end = new Date(item.ends_at);
-      const time = start.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "–" + end.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      const status = item.status || "scheduled";
-      const pill = status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn";
-      return '<article class="item calendar-lesson"><div class="calendar-lesson-top"><strong>' + escapeHtml(item.students?.name || "Aluno não identificado") + '</strong><span class="pill ' + pill + '">' + escapeHtml(statusLabels[status] || status) + '</span></div>' +
-        '<div class="sub"><b>' + time + '</b><br>Professor: ' + escapeHtml(item.teachers?.name || "Não informado") +
-        '<br>Modalidade: ' + escapeHtml(item.lesson_types?.name || "Não informada") +
-        '<br>Local: ' + escapeHtml(item.school_locations?.location_name || "Não informado") + '</div></article>';
-    }).join("") : '<div class="empty">Nenhuma aula agendada para este dia.</div>';
-    const monthTotal = state.lessons.filter(x => x.status !== "cancelled").length;
+    $("calendarDayLessons").innerHTML = dayLessons.length ? dayLessons.map(item => lessonCard(item, false)).join("") : '<div class="empty">Nenhuma aula agendada para este dia.</div>';
+    const monthTotal = visible().filter(x => x.status !== "cancelled").length;
     $("calendarMonthCount").textContent = monthTotal + (monthTotal === 1 ? " aula neste mês" : " aulas neste mês");
+    renderTeachers();
+    renderMonthList();
   }
   function changeMonth(amount) {
     const next = new Date(state.year, state.month + amount, 1);
@@ -97,6 +142,12 @@
     const [year, month] = event.target.value.split("-").map(Number);
     state.year = year; state.month = month - 1; state.selected = event.target.value;
     loadMonth().catch(showError);
+  });
+  $("teacherTabs")?.addEventListener("click", event => {
+    const tab = event.target.closest("[data-teacher-tab]");
+    if (!tab) return;
+    state.teacher = tab.dataset.teacherTab;
+    render();
   });
   $("calendarGrid").addEventListener("click", event => {
     const button = event.target.closest("[data-calendar-day]");

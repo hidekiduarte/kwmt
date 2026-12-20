@@ -532,3 +532,30 @@ a.secondary[data-payout-whats]{text-decoration:none;display:inline-flex;align-it
 .account-card .signout-button{flex:0 0 auto;white-space:nowrap}
 .scene-header .header-signout{position:absolute;top:16px;right:16px;z-index:3;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(10,22,40,.45);color:#fff;font:inherit;font-size:12px;font-weight:700;backdrop-filter:blur(6px)}
 @media(max-width:380px){.account-card{flex-direction:column;align-items:stretch}}
+
+/* 022 — abas por professor e tabela de pagamento */
+.teacher-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.teacher-tabs::-webkit-scrollbar{display:none}
+.teacher-tabs button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:38px}
+.teacher-tabs button b{margin-left:4px;color:var(--ink);font-weight:900}
+.teacher-tabs button.selected{background:var(--ink);color:var(--bg,#0A1628);border-color:var(--ink)}
+.teacher-tabs button.selected b{color:inherit}
+.kw-table{width:100%;border-collapse:collapse;font-size:13px}
+.kw-table th{text-align:left;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 6px 8px;border-bottom:1px solid var(--line)}
+.kw-table td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.kw-table th:not(:first-child),.kw-table td:not(:first-child){text-align:right;white-space:nowrap}
+.kw-table td small{display:block;font-size:11px;color:var(--muted);margin-top:2px;font-weight:400}
+.kw-table tfoot td{border-bottom:0;font-weight:700;color:var(--ink)}
+.pay-row{cursor:pointer}
+.pay-row:focus-visible{outline:2px solid var(--coral);outline-offset:-2px}
+.pay-row.open td{border-bottom:0}
+.pay-table td.paid{color:var(--muted)}
+.pay-table td.due b{color:var(--coral);font-size:14px}
+.pay-detail td{text-align:left!important;white-space:normal!important;padding-top:0}
+.pay-detail .primary{width:100%;margin:4px 0 8px}
+.pay-detail .payout-line{grid-template-columns:1fr auto auto auto}
+.payout-line .link-button{background:none;border:0;color:var(--coral);font:inherit;font-size:12px;padding:4px 0 4px 6px;cursor:pointer;text-decoration:underline}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:4px 0 10px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:7px 16px;border-radius:999px;cursor:pointer}
+.seg button.selected{background:var(--ink);color:var(--bg,#0A1628)}
+#teacherMonthList .calendar-lesson{margin-bottom:8px}

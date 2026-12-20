@@ -1,7 +1,7 @@
 /* KWMT — preços das aulas (adulto/criança) e quanto cada professor recebe (migration 015).
  * Tipos fixos: aula avulsa, aula de pacote e aula em grupo (preço por aluno),
  * cada um para adulto e criança. Professor: valor fixo (R$) ou % para
- * avulsa, pacote e grupo (grupo = por aluno).
+ * avulsa, pacote e grupo (valor fixo = por aula, também na turma).
  */
 (() => {
   "use strict";
@@ -26,7 +26,7 @@
   const KINDS = [
     ["avulsa", "Aula avulsa", "por aula"],
     ["pacote", "Aula de pacote", "por aula"],
-    ["grupo", "Aula em grupo", "por aluno"]
+    ["grupo", "Aula em grupo", "por aula"]
   ];
   const AUD = { adulto: "Adulto", crianca: "Criança" };
 
@@ -128,7 +128,7 @@
       target.innerHTML = teachers.length ? teachers.map(t =>
         '<div class="item teacher-card" data-teacher="' + esc(t.teacher_id) + '"><strong>' + esc(t.name) +
         (t.has_app ? ' <span class="pill good">no app</span>' : t.invite_pending ? ' <span class="pill warn">convite enviado</span>' : "") + "</strong>" +
-        '<div class="sub">Avulsa ' + rateText(t.rates.avulsa) + " · Pacote " + rateText(t.rates.pacote) + " · Grupo " + rateText(t.rates.grupo) + " por aluno</div>" +
+        '<div class="sub">Avulsa ' + rateText(t.rates.avulsa) + " · Pacote " + rateText(t.rates.pacote) + " · Grupo " + rateText(t.rates.grupo) + " por aula</div>" +
         '<details><summary>Editar quanto recebe</summary><div class="rate-grid">' + ratesEditor(t.teacher_id, t.rates) + "</div>" +
         '<button class="primary" type="button" data-save-rates="' + esc(t.teacher_id) + '">Salvar valores</button></details>' +
         (t.has_app ? "" :
