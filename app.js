@@ -19,10 +19,37 @@ try { localStorage.removeItem("kwmt_say_v1"); } catch (_) { /* navegador sem sto
 
 function go(tab) {
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("active", x.id === tab));
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  document.querySelectorAll("nav button[data-tab]").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  // Áreas que ficam no "Mais" acendem o botão Mais
+  const more = document.getElementById("navMore");
+  if (more) more.classList.toggle("active", !!document.querySelector('#moreSheet [data-tab="' + tab + '"]'));
+  document.querySelectorAll("#moreSheet [data-tab]").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  closeMore();
   window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent("kwmt:tab", { detail: tab }));
 }
+// Menu "Mais" (Aluguel, Pacotes, Vitrine, SAY, Ajustes): folha que sobe de baixo.
+function openMore() {
+  const sheet = document.getElementById("moreSheet");
+  if (!sheet) return;
+  sheet.hidden = false;
+  requestAnimationFrame(() => sheet.classList.add("open"));
+  document.getElementById("navMore")?.setAttribute("aria-expanded", "true");
+  sheet.querySelector(".more-grid button")?.focus();
+}
+function closeMore() {
+  const sheet = document.getElementById("moreSheet");
+  if (!sheet || sheet.hidden) return;
+  sheet.classList.remove("open");
+  sheet.hidden = true;
+  document.getElementById("navMore")?.setAttribute("aria-expanded", "false");
+}
+document.getElementById("navMore")?.addEventListener("click", () => {
+  const sheet = document.getElementById("moreSheet");
+  if (sheet && !sheet.hidden) closeMore(); else openMore();
+});
+document.querySelectorAll("[data-more-close]").forEach(b => b.addEventListener("click", () => { closeMore(); document.getElementById("navMore")?.focus(); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMore(); });
 document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
   go(b.dataset.tab);
   // Atalhos que levam a um bloco dos Ajustes já abrem o bloco.
