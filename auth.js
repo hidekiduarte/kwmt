@@ -358,18 +358,19 @@
             return;
           }
         }
+        // Rascunho de "escola nova" guardado neste aparelho. Só vale para o mesmo
+        // e-mail; rascunho velho ou de outro e-mail é descartado e nunca bloqueia o login.
+        let school = null;
         const pending = role === "owner" ? localStorage.getItem("kwmt_pending_school") : null;
         if (pending) {
-          let school;
-          try {
-            school = JSON.parse(pending);
-          } catch {
-            throw new Error("Os dados pendentes da escola estão inválidos. Volte a “Primeiro acesso” e informe o cadastro novamente.");
+          try { school = JSON.parse(pending); } catch (_) { school = null; }
+          const pendingEmail = String(school?.email || "").trim().toLowerCase();
+          if (!school || (pendingEmail && pendingEmail !== email)) {
+            localStorage.removeItem("kwmt_pending_school");
+            school = null;
           }
-          const pendingEmail = String(school.email || "").trim().toLowerCase();
-          if (pendingEmail && pendingEmail !== email) {
-            throw new Error("Há um cadastro de escola pendente para outro e-mail neste navegador. Entre com o e-mail usado no primeiro cadastro.");
-          }
+        }
+        if (school) {
           const result = await ensureOwnerSchool(data.user.id, school);
           localStorage.removeItem("kwmt_pending_school");
           status(result.created
