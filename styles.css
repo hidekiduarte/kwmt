@@ -526,3 +526,9 @@ nav button.active small{font-weight:700}
 .stat-split span{white-space:nowrap}
 a.secondary[data-payout-whats]{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .group-hint{grid-column:1/-1;margin-top:-2px;font-size:11px;color:var(--muted)}
+.account-card{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.account-card b{display:block;font-size:15px;word-break:break-all}
+.account-card small{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+.account-card .signout-button{flex:0 0 auto;white-space:nowrap}
+.scene-header .header-signout{position:absolute;top:16px;right:16px;z-index:3;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(10,22,40,.45);color:#fff;font:inherit;font-size:12px;font-weight:700;backdrop-filter:blur(6px)}
+@media(max-width:380px){.account-card{flex-direction:column;align-items:stretch}}

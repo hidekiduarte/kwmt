@@ -483,9 +483,9 @@
 
   $("signOut").addEventListener("click", async () => {
     if (!client) return;
-    const { error } = await client.auth.signOut();
+    const { error } = await client.auth.signOut({ scope: "local" });
     if (error) status(friendlyError(error), true);
-    else status("Você saiu da sua conta.");
+    else status("Você saiu desta conta neste aparelho. Para entrar de novo, use “Já tenho conta”.");
   });
 
   render();

@@ -108,7 +108,7 @@
     document.querySelectorAll("[data-portal-tab]").forEach(b=>{b.classList.toggle("primary",b===btn);b.classList.toggle("secondary",b!==btn);});
   }));
   $("refreshStudentSchedule").addEventListener("click",refresh);
-  $("studentSignOut").addEventListener("click",async()=>{await client.auth.signOut();location.replace("./login.html");});
+  $("studentSignOut").addEventListener("click",async()=>{await client.auth.signOut({ scope: "local" });location.replace("./login.html");});
   (async()=>{
     try{
       account=await requireStudent();if(!account)return;

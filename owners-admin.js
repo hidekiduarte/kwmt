@@ -97,7 +97,23 @@
     }
   });
 
+  // Sair desta conta (só neste aparelho; os outros aparelhos continuam conectados)
+  document.addEventListener("click", async event => {
+    const btn = event.target.closest("[data-signout]");
+    if (!btn) return;
+    if (!confirm("Sair desta conta neste aparelho? Para voltar, entre com o mesmo e-mail e senha.")) return;
+    btn.disabled = true;
+    try { await client.auth.signOut({ scope: "local" }); }
+    catch (_) { /* sai mesmo assim */ }
+    ["kwmt_pending_school", "kwmt_pending_owner_invite", "kwmt_pending_teacher_invite", "kwmt_pending_student_invite"].forEach(k => localStorage.removeItem(k));
+    window.location.replace("./login.html");
+  });
+
   document.addEventListener("kwmt:tab", e => { if (e.detail === "settings") render(); });
-  client.auth.getSession().then(({ data }) => { if (data.session) render(); });
+  client.auth.getSession().then(({ data }) => {
+    if (!data.session) return;
+    if ($("accountEmail")) $("accountEmail").textContent = data.session.user.email || "—";
+    render();
+  });
   window.KWMTOwners = Object.freeze({ render });
 })();

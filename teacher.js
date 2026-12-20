@@ -127,7 +127,7 @@
   });
   $("refreshTeacherRequests").addEventListener("click", refresh);
   $("refreshTeacherLessons").addEventListener("click", refresh);
-  $("teacherSignOut").addEventListener("click", async () => { await client.auth.signOut(); location.replace("./login.html"); });
+  $("teacherSignOut").addEventListener("click", async () => { await client.auth.signOut({ scope: "local" }); location.replace("./login.html"); });
   (async () => {
     try {
       teacher = await getTeacher(); if (!teacher) return;
