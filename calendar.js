@@ -87,8 +87,38 @@
     const t = state.lessons.find(x => x.teacher_id === state.teacher)?.teachers?.name;
     if ($("teacherMonthTitle")) $("teacherMonthTitle").textContent = state.teacher ? "Aulas de " + (t || "professor") + " no mês" : "Todas as aulas do mês";
     const rows = visible();
-    box.className = rows.length ? "" : "empty";
-    box.innerHTML = rows.length ? rows.map(x => lessonCard(x, true)).join("") : "Nenhuma aula neste mês.";
+    box.className = rows.length ? "month-list" : "empty month-list";
+    if (!rows.length) { box.textContent = "Nenhuma aula neste mês."; return; }
+    // Lista compacta, agrupada por dia, que rola dentro do quadro (a página não precisa descer)
+    const today = localDateKey(new Date());
+    const hm = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    let html = "", lastDay = "";
+    for (const x of rows) {
+      const start = new Date(x.starts_at), key = localDateKey(start), status = x.status || "scheduled";
+      if (key !== lastDay) {
+        lastDay = key;
+        html += '<div class="month-day' + (key === today ? " is-today" : "") + (key === state.selected ? " is-selected" : "") + '" data-month-day="' + key + '">' +
+          escapeHtml(start.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })) + (key === today ? " <em>hoje</em>" : "") + "</div>";
+      }
+      const pill = status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn";
+      html += '<button type="button" class="calendar-lesson month-row status-' + status + '" data-month-day="' + key + '">' +
+        '<span class="month-time">' + hm(start) + "</span>" +
+        '<span class="month-who"><b>' + escapeHtml(x.students?.name || "Aluno não identificado") + (x.lesson_types?.kind === "grupo" ? " · turma" : "") + "</b>" +
+        "<small>" + escapeHtml(x.teachers?.name || "Professor não informado") + " · " + escapeHtml(x.lesson_types?.name || "Modalidade não informada") + "</small></span>" +
+        '<span class="pill ' + pill + '">' + escapeHtml(statusLabels[status] || status) + "</span></button>";
+    }
+    box.innerHTML = html;
+    // abre o quadro já no dia escolhido (ou na próxima aula, se o dia não tiver aula)
+    const target = box.querySelector('.month-day[data-month-day="' + state.selected + '"]') ||
+      [...box.querySelectorAll(".month-day")].find(d => d.dataset.monthDay >= today) || null;
+    box.scrollTop = target ? Math.max(0, target.offsetTop - box.offsetTop) : 0;
+  }
+  // Mostra a programação do dia sem precisar descer a página: só rola se ela estiver fora da tela
+  function showDayPanel() {
+    const panel = $("calendarDayPanel");
+    if (!panel?.getBoundingClientRect) return;
+    const r = panel.getBoundingClientRect(), vh = window.innerHeight || 0;
+    if (vh && (r.top > vh - 120 || r.top < 0)) panel.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function render() {
     $("calendarMonthLabel").textContent = monthLabel();
@@ -154,6 +184,15 @@
     if (!button) return;
     state.selected = button.dataset.calendarDay;
     render();
+    showDayPanel();
+  });
+  // tocar numa aula (ou no dia) da lista do mês abre a programação daquele dia
+  $("teacherMonthList")?.addEventListener("click", event => {
+    const row = event.target.closest("[data-month-day]");
+    if (!row) return;
+    state.selected = row.dataset.monthDay;
+    render();
+    showDayPanel();
   });
   document.querySelectorAll('[data-tab="calendar"]').forEach(button => button.addEventListener("click", () => {
     if (!state.loaded) { state.loaded = true; loadMonth().catch(showError); }

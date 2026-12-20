@@ -741,3 +741,28 @@ body[data-scene=settings] .scene-shade{background:linear-gradient(180deg,rgba(4,
   .scene-shade{background:linear-gradient(90deg,rgba(4,8,20,.5) 0%,rgba(4,8,20,.22) 45%,rgba(4,8,20,0) 70%),
     linear-gradient(180deg,rgba(4,8,20,.4) 0%,rgba(4,8,20,.12) 22%,rgba(4,8,20,.12) 42%,rgba(5,10,24,.45) 70%,rgba(5,10,24,.65) 100%)}
 }
+
+/* ---- Agenda: programação do dia logo abaixo do calendário; aulas do mês num quadro que rola por dentro ---- */
+.day-panel{scroll-margin-top:14px}
+.month-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.month-head h2{margin-bottom:8px}
+.month-hint{margin:0 0 10px;font-size:12px}
+.month-list{position:relative;max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  margin:0 -6px;padding:0 6px 6px;border-radius:14px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)}
+.month-list.empty{max-height:none;-webkit-mask-image:none;mask-image:none}
+.month-day{position:sticky;top:0;z-index:1;margin:8px 0 4px;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:capitalize;
+  color:var(--ink);background:rgba(16,28,54,.94);border:1px solid var(--line);cursor:pointer}
+.month-day:first-child{margin-top:0}
+.month-day em{font-style:normal;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--coral);color:#1b0f0b;font-size:11px;text-transform:none}
+.month-day.is-selected{border-color:var(--coral)}
+.month-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;margin:0;border:0;border-bottom:1px solid rgba(255,255,255,.07);
+  background:none;color:var(--ink);font:inherit;cursor:pointer;border-radius:10px}
+.month-row:hover,.month-row:focus-visible{background:rgba(255,255,255,.06);outline:none}
+.month-time{flex:0 0 46px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.month-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.month-who b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.month-who small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.month-row .pill{margin:0;flex:0 0 auto;font-size:11px}
+.month-row.status-cancelled .month-who b{text-decoration:line-through;opacity:.75}
+#teacherMonthList .calendar-lesson.month-row{margin-bottom:0}
