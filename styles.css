@@ -559,3 +559,21 @@ a.secondary[data-payout-whats]{text-decoration:none;display:inline-flex;align-it
 .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:7px 16px;border-radius:999px;cursor:pointer}
 .seg button.selected{background:var(--ink);color:var(--bg,#0A1628)}
 #teacherMonthList .calendar-lesson{margin-bottom:8px}
+
+/* 023 — aluguel */
+.rt-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:4px 0 12px}
+.rt-item{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:12px;text-align:left;font:inherit;cursor:pointer;min-height:64px}
+.rt-item b{display:block;font-size:15px}
+.rt-item small{display:block;color:var(--muted);font-size:12px;margin-top:4px;line-height:1.35}
+.rt-item.selected{border-color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral);background:rgba(255,120,90,.08)}
+.rt-card.overdue{border-color:var(--coral)}
+.rt-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.rt-actions .primary,.rt-actions .secondary{min-height:40px}
+.rt-pay{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rt-pay select{max-width:170px}
+.rt-price-row{display:grid;grid-template-columns:1.4fr 1fr 1fr .9fr;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.rt-price-row .check-row{grid-column:1/-1;margin:0}
+@media(max-width:520px){.rt-price-row{grid-template-columns:1fr 1fr}.rt-price-row .rt-name{grid-column:1/-1}}
+.rt-prices>summary{cursor:pointer}
+.rt-pay select{background:var(--surface-2,#171a20);color:var(--ink);border:1px solid var(--line-strong,#3a404a);border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;min-height:40px}
+.rt-actions .link-button{background:none;border:0;color:var(--coral);font:inherit;font-size:13px;text-decoration:underline;padding:6px 2px;cursor:pointer}

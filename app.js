@@ -31,7 +31,7 @@ document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click",
 }));
 
 // Cada aba mostra um momento da mesma onda no topo (imagens em scenes/).
-const SCENE_BY_TAB = { home: "trim", calendar: "enter", school: "drop", private: "inside", finance: "exit" };
+const SCENE_BY_TAB = { home: "trim", calendar: "enter", school: "drop", private: "inside", rental: "drop", finance: "exit" };
 document.addEventListener("kwmt:tab", e => {
   const header = $("sceneHeader");
   if (!header) return;
