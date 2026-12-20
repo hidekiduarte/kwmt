@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0A1628">
   <meta name="description" content="Acesso seguro à plataforma KWMT">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=e11">
+  <link rel="stylesheet" href="styles.css?v=e12">
   <title>Entrar — KWMT</title>
 </head>
 <body>
@@ -18,8 +18,8 @@
       <section class="login-card">
         <style>.login-roles{grid-template-columns:repeat(3,minmax(0,1fr))}.login-role{min-width:0}.login-role strong{font-size:13px}.login-role small{font-size:11px}@media(max-width:420px){.login-roles{gap:6px}.login-role{padding:9px 5px}}</style>
         <p class="eyebrow">ようこそ · BEM-VINDO</p>
-        <h1 id="authTitle">Vamos criar seu acesso.</h1>
-        <p class="login-intro" id="authDescription">Cadastre sua conta de proprietário em poucos passos.</p>
+        <h1 id="authTitle">Bem-vindo de volta.</h1>
+        <p class="login-intro" id="authDescription">Entre com o e-mail e a senha da sua conta.</p>
         <p class="eyebrow">QUEM VAI ACESSAR?</p>
         <div class="login-roles">
           <button class="login-role selected" type="button" data-role="owner" aria-pressed="true">
@@ -36,15 +36,15 @@
           </button>
         </div>
         <div class="login-flow" aria-label="Tipo de acesso">
-          <button type="button" class="flow-choice selected" data-flow="signup" aria-pressed="true">Primeiro acesso</button>
-          <button type="button" class="flow-choice" data-flow="login" aria-pressed="false">Já tenho conta</button>
+          <button type="button" class="flow-choice selected" data-flow="login" aria-pressed="true">Já tenho conta</button>
+          <button type="button" class="flow-choice" data-flow="signup" aria-pressed="false">Primeiro acesso</button>
         </div>
         <form id="authForm">
-          <div id="ownerFields">
+          <div id="ownerFields" hidden>
             <label class="login-field">Seu nome
               <input id="ownerName" type="text" placeholder="Nome completo" autocomplete="name">
             </label>
-            <label class="login-field">Nome da escola
+            <label class="login-field" id="schoolNameField">Nome da escola
               <input id="schoolName" type="text" placeholder="Ex.: Escola de Surf Maré">
             </label>
             <p class="note" id="signupOnlyNote">Informe seu nome e o nome da escola. Depois, confirme seu e-mail para ativar a conta.</p>
@@ -59,7 +59,7 @@
             <input id="email" type="email" placeholder="seuemail@exemplo.com" autocomplete="username" required>
           </label>
           <label class="login-field">Senha
-            <input id="password" type="password" placeholder="Crie uma senha com 8 caracteres ou mais" autocomplete="new-password" minlength="8" required>
+            <input id="password" type="password" placeholder="Sua senha" autocomplete="current-password" minlength="8" required>
           </label>
           <button id="forgotPassword" class="login-signout" type="button" hidden>Esqueci minha senha</button>
           <button class="login-submit" id="authSubmit" type="submit">Entrar / criar conta</button>
@@ -73,17 +73,17 @@
           </label>
           <button class="login-submit" type="submit">Salvar nova senha</button>
         </form>
-        <p class="note" id="loginOnlyNote" hidden>Use o e-mail e a senha que você cadastrou anteriormente.</p>
+        <p class="note" id="loginOnlyNote">A mesma conta funciona em qualquer aparelho — celular, tablet ou computador: é só entrar com o mesmo e-mail e senha. O app abre a área certa sozinho.</p>
         <p id="authStatus" class="auth-status" role="status" aria-live="polite" hidden></p>
         <button id="resendConfirmation" class="login-signout" type="button">Reenviar link de confirmação</button>
         <button id="signOut" class="login-signout" type="button">Sair da conta neste aparelho</button>
-        <p class="login-foot">O cadastro inicial é feito pelo proprietário. Professores e alunos ativam o acesso usando um convite da escola.</p>
+        <p class="login-foot">Escola nova: o proprietário faz o primeiro acesso. Sócios, professores e alunos entram pelo convite que a escola manda (link no WhatsApp).</p>
       </section>
       <a class="login-back" href="./index.html">← Voltar ao painel atual</a>
     </div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./auth.js?v=9"></script>
+  <script src="./auth.js?v=10"></script>
 </body>
 </html>

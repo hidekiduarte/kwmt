@@ -56,6 +56,8 @@
     $("bkRegion").textContent = (page.region || "Aula de surf").toUpperCase();
     $("bkHours").textContent = hoursText(page); $("bkHours").hidden = false;
     $("bkPolicy").textContent = page.policy;
+    // adulto antes de criança; dentro de cada um, a aula mais curta primeiro
+    page.prices = (page.prices || []).slice().sort((x, y) => (x.audience === y.audience ? 0 : x.audience === "adulto" ? -1 : 1) || Number(x.duration_minutes) - Number(y.duration_minutes));
     $("bkPrices").innerHTML = page.prices.length ? page.prices.map(p =>
       '<div class="bk-price"><b>' + esc((AUD[p.audience] || [p.audience])[0]) + "</b><small>" + esc((AUD[p.audience] || ["", ""])[1]) + "</small>" +
       "<strong>" + money(p.price) + "</strong><small>aula de " + esc(p.duration_minutes) + " min</small></div>").join("")
@@ -106,7 +108,7 @@
   function renderAudiences() {
     $("bkAudOptions").innerHTML = page.prices.map(p =>
       '<button type="button" class="bk-option" data-type="' + esc(p.lesson_type_id) + '" data-aud="' + esc(p.audience) + '"><b>' +
-      esc((AUD[p.audience] || [p.audience])[0]) + "</b><small>" + esc((AUD[p.audience] || ["", ""])[1]) + " · " + money(p.price) + "</small></button>").join("");
+      esc((AUD[p.audience] || [p.audience])[0]) + " · " + esc(p.duration_minutes) + " min</b><small>" + esc((AUD[p.audience] || ["", ""])[1]) + " · " + money(p.price) + "</small></button>").join("");
   }
   function renderDays() {
     const today = spToday(), out = [];

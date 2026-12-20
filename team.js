@@ -31,6 +31,20 @@
   const AUD = { adulto: "Adulto", crianca: "Criança" };
 
   // ---------------------------------------------------------------- preços
+  // Cada tipo (avulsa/pacote/grupo × adulto/criança) pode ter mais de uma
+  // duração, cada uma com o seu preço (ex.: avulsa adulto 60 min R$200 e 30 min R$100).
+  const priceRow = (kind, audience, r) =>
+    '<div class="price-row" data-price-row="' + kind + "|" + audience + '" data-id="' + esc(r?.lesson_type_id || "") + '">' +
+    "<span>" + AUD[audience] + "</span>" +
+    '<label>R$<input type="number" min="0" step="0.01" inputmode="decimal" data-price value="' + (r && r.active ? Number(r.price) : "") + '" placeholder="—" aria-label="Preço ' + AUD[audience] + '"></label>' +
+    '<label><input type="number" min="15" max="600" step="5" inputmode="numeric" data-duration value="' + Number(r?.duration_minutes || 30) + '" aria-label="Duração em minutos"> min</label>' +
+    (kind === "grupo" ? '<small class="group-hint" data-group-hint>' + groupHint(r && r.active ? r.price : "") + "</small>" : "") + "</div>";
+  // Aula em grupo: o preço é POR PESSOA. Mostra o total da turma para não haver dúvida.
+  function groupHint(price) {
+    const v = Number(String(price).replace(",", "."));
+    if (!v) return "por pessoa · ex.: R$150 → turma de 2 = R$300";
+    return "por pessoa → turma de 2 = " + money(v * 2) + " · de 4 = " + money(v * 4);
+  }
   async function renderPrices() {
     const target = $("priceSettings");
     if (!target) return;
@@ -38,27 +52,51 @@
       const rows = await rpc("get_lesson_prices");
       target.className = "";
       target.innerHTML = KINDS.map(([kind, label]) =>
-        '<div class="fee-group"><h3>' + label + (kind === "grupo" ? " <small>(preço por aluno, turma de 2 a 3)</small>" : kind === "pacote" ? " <small>(preço por aula, sugerido no pacote)</small>" : "") + "</h3>" +
-        rows.filter(r => r.kind === kind).map(r =>
-          '<div class="price-row"><span>' + AUD[r.audience] + "</span>" +
-          '<label>R$<input type="number" min="0" step="0.01" inputmode="decimal" data-price="' + kind + "|" + r.audience + '" value="' + (r.active ? Number(r.price) : "") + '" placeholder="—"></label>' +
-          '<label><input type="number" min="15" max="600" step="5" data-duration="' + kind + "|" + r.audience + '" value="' + Number(r.duration_minutes || 60) + '"> min</label></div>'
-        ).join("") + "</div>").join("");
+        '<div class="fee-group"><h3>' + label + (kind === "grupo" ? " <small>(preço por pessoa, turma de 2 a 10 — ex.: R$150 × 4 pessoas = R$600)</small>" : kind === "pacote" ? " <small>(preço por aula, sugerido no pacote)</small>" : "") + "</h3>" +
+        Object.keys(AUD).map(audience => {
+          const list = rows.filter(r => r.kind === kind && r.audience === audience)
+            .sort((a, b) => Number(a.duration_minutes) - Number(b.duration_minutes));
+          return list.map(r => priceRow(kind, audience, r)).join("") +
+            '<button class="link-button add-duration" type="button" data-add-duration="' + kind + "|" + audience + '">+ Outra duração · ' + AUD[audience] + "</button>";
+        }).join("") + "</div>").join("") +
+        '<p class="note">Ex.: aula de 60 min por R$200 e outra de 30 min por R$100. Para tirar uma duração, apague o preço e salve.</p>';
     } catch (error) {
       target.className = "empty";
       target.textContent = "Não foi possível carregar os preços: " + (error?.message || "");
     }
   }
+  $("priceSettings")?.addEventListener("input", event => {
+    const row = event.target.closest('[data-price-row^="grupo|"]');
+    const hint = row?.querySelector("[data-group-hint]");
+    if (hint && event.target.matches("[data-price]")) hint.textContent = groupHint(event.target.value);
+  });
+  $("priceSettings")?.addEventListener("click", event => {
+    const add = event.target.closest("[data-add-duration]");
+    if (!add) return;
+    const [kind, audience] = add.dataset.addDuration.split("|");
+    add.insertAdjacentHTML("beforebegin", priceRow(kind, audience, null));
+    add.previousElementSibling.querySelector("[data-price]").focus();
+  });
   $("priceForm")?.addEventListener("submit", async event => {
     event.preventDefault();
     const button = $("priceForm").querySelector('button[type="submit"]');
     button.disabled = true;
     try {
-      const payload = [...$("priceSettings").querySelectorAll("[data-price]")].map(input => {
-        const [kind, audience] = input.dataset.price.split("|");
-        const duration = $("priceSettings").querySelector('[data-duration="' + input.dataset.price + '"]');
-        return { kind, audience, price: input.value === "" ? "" : Number(String(input.value).replace(",", ".")), duration_minutes: Number(duration?.value || 60) };
+      const rowsEls = [...$("priceSettings").querySelectorAll("[data-price-row]")];
+      const payload = rowsEls.map(row => {
+        const [kind, audience] = row.dataset.priceRow.split("|");
+        const price = row.querySelector("[data-price]").value;
+        return { kind, audience, lesson_type_id: row.dataset.id || null,
+          price: price === "" ? "" : Number(String(price).replace(",", ".")),
+          duration_minutes: Number(row.querySelector("[data-duration]").value || 60) };
       });
+      const seen = new Set();
+      for (const p of payload) {
+        if (p.price === "" && !p.lesson_type_id) continue;
+        const key = p.kind + "|" + p.audience + "|" + p.duration_minutes;
+        if (seen.has(key)) throw new Error("Há duas linhas de " + p.duration_minutes + " min no mesmo tipo de aula. Use durações diferentes.");
+        seen.add(key);
+      }
       await rpc("set_lesson_prices", { p: payload });
       toast("Preços salvos.");
       await renderPrices();

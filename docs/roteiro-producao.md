@@ -6,7 +6,7 @@
 
 | Ambiente | Banco (Supabase) | Site (Vercel) | Situação |
 |---|---|---|---|
-| Testes | `kwmt-sistema-staging` (`lttjqhnwaerwaqxuhgyh`) | preview da branch `feature/integracao-supabase` | Migrations 001–020 aplicadas e testadas |
+| Testes | `kwmt-sistema-staging` (`lttjqhnwaerwaqxuhgyh`) | preview da branch `feature/integracao-supabase` | Migrations 001–020 aplicadas e testadas (021 preparada, aguardando sua confirmação para aplicar) |
 | Produção | `kfcldvumrqxnypxuwlbl` | branch `main` (`kwmt.vercel.app`) | Intocada |
 
 ## Antes de começar (sem mexer em nada)
@@ -17,7 +17,7 @@
 
 ## Passo a passo 🔒
 
-1. **Banco de produção:** aplicar, na ordem, as migrations que faltarem (as do repositório vão de 001 até 020). Todas só acrescentam: nenhuma apaga tabela nem dado real. Depois de cada uma, conferir que as funções ficaram idênticas às do Staging.
+1. **Banco de produção:** aplicar, na ordem, as migrations que faltarem (as do repositório vão de 001 até 021). Nenhuma apaga tabela nem dado real (a 021 troca um índice e um limite por versões mais largas). Depois de cada uma, conferir que as funções ficaram idênticas às do Staging.
 2. **Fotos:** a 019 cria o espaço de fotos `school-media` (público, até 5 MB, jpg/png/webp) e as regras de envio. Conferir no painel do Storage.
 3. **Configuração do site para produção** (num commit separado, revisado antes):
    - `supabase-config.js`: trocar para a URL e a chave **publishable** da produção (nunca a service_role).

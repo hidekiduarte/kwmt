@@ -496,3 +496,33 @@ nav button.active small{font-weight:700}
 .settings-group>summary b{display:block;font-size:17px;color:var(--ink)}.settings-group>summary small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .settings-group>.panel,.settings-group>form.panel{margin:0 10px 10px}
 .bk-notify{width:100%;margin:6px 0 4px}
+
+/* 021 — turma 2 a 10, sócios, repasse por professor, durações */
+.group-row{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.group-row-title{display:block;font-size:13px;color:var(--coral);margin-bottom:4px}
+.add-duration{display:block;background:none;border:0;color:var(--coral);font:inherit;font-size:13px;padding:8px 0;cursor:pointer;text-align:left}
+.stat-link{cursor:pointer}
+.stat-split{display:block;margin-top:6px;font-size:11px;line-height:1.35;color:var(--ink);opacity:.85}
+.pay-month{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 12px}
+.pay-month b{font-size:15px}
+.pay-month button{min-width:44px;min-height:40px;padding:6px 12px}
+.payout-total{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted);margin-bottom:8px}
+.payout-total b{color:var(--ink)}
+.payout-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.payout-head b{font-size:18px;color:var(--ink)}
+.payout-card details{margin:8px 0}
+.payout-card summary{cursor:pointer;color:var(--coral);font-size:13px}
+.payout-items{margin-top:6px}
+.payout-line{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.payout-line small{font-size:11px;color:var(--coral)}
+.payout-line small.ok{color:var(--muted)}
+.warn-text{color:var(--coral)}
+.payout-card .primary{margin-top:8px}
+.finance-history>summary{cursor:pointer;list-style:none}
+.finance-history>summary::-webkit-details-marker{display:none}
+.finance-history>summary h2{display:inline}
+.finance-history>summary::after{content:" ▾";color:var(--muted)}
+.owner-row .secondary{margin-top:8px}
+.stat-split span{white-space:nowrap}
+a.secondary[data-payout-whats]{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.group-hint{grid-column:1/-1;margin-top:-2px;font-size:11px;color:var(--muted)}

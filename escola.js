@@ -76,7 +76,7 @@
     show("scLessonSec", lesson.length || p.policy);
 
     // preços
-    const prices = p.prices || [];
+    const prices = (p.prices || []).slice().sort((x, y) => (x.audience === y.audience ? 0 : x.audience === "adulto" ? -1 : 1) || Number(x.duration_minutes) - Number(y.duration_minutes));
     $("scPrices").innerHTML = prices.map(pr => '<div class="sc-price"><b>' + esc((AUD[pr.audience] || [pr.audience])[0]) + "</b><small>" + esc((AUD[pr.audience] || ["", ""])[1]) +
       "</small><strong>" + money(pr.price) + "</strong><small>aula de " + esc(pr.duration_minutes) + " min, com prancha e lycra</small>" +
       (book ? '<a class="sc-btn" href="' + esc(book) + '">Agendar</a>' : "") + "</div>").join("");
