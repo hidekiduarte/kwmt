@@ -58,12 +58,13 @@ document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click",
 }));
 
 // Cada aba mostra um momento da mesma onda no topo (imagens em scenes/).
-const SCENE_BY_TAB = { home: "trim", calendar: "enter", school: "drop", private: "inside", rental: "drop", finance: "exit" };
+// Cada aba tem a sua paisagem de fundo (scene.js + scenes/v2).
+const SCENE_BY_TAB = { home: "home", calendar: "agenda", school: "school", private: "private", rental: "booking",
+  finance: "finance", say: "say", settings: "settings", showcase: "showcase" };
 document.addEventListener("kwmt:tab", e => {
+  window.KWMTScene?.set(SCENE_BY_TAB[e.detail] || "home");
   const header = $("sceneHeader");
-  if (!header) return;
-  header.dataset.scene = SCENE_BY_TAB[e.detail] || "trim";
-  header.classList.toggle("compact", e.detail !== "home");
+  if (header) header.classList.toggle("compact", e.detail !== "home");
 });
 
 // ---------------------------------------------------------------- SAY

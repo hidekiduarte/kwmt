@@ -596,3 +596,148 @@ nav button svg{width:23px;height:23px}
 .more-grid button.active{border-color:var(--coral)}
 .more-close{width:100%}
 @media(prefers-reduced-motion:reduce){.more-panel,.more-backdrop{transition:none}}
+
+
+/* ================================================================
+   Visual F — paisagens em tela cheia + vidro (japonês costeiro).
+   Só aparência: ids, classes e comportamento continuam iguais.
+   Imagens em scenes/v2 (vertical -p no celular, horizontal -l no computador).
+   ================================================================ */
+:root{
+  --glass:rgba(11,20,42,.7);--muted:#C3CBD9;--coral:#F7A58B;--glass-strong:rgba(8,15,32,.8);--glass-soft:rgba(255,255,255,.06);
+  --glass-line:rgba(255,255,255,.14);--glass-blur:blur(14px) saturate(1.35);
+  --lav:#B9A7E6;--sakura:#F4B6C8;--indigo:#2A2A5E;
+  /* fundos de campo e de cartões internos ficam translúcidos */
+  --bg:rgba(6,12,26,.72);--surface:rgba(11,20,42,.7);--surface-2:rgba(16,30,56,.78);--surface-3:rgba(26,48,80,.7);
+  --line:rgba(255,255,255,.12);--line-strong:rgba(255,255,255,.2);
+}
+html{background:#070E1E}
+body.has-scene,.sc-body.has-scene,.bk-body.has-scene{background:transparent}
+
+/* Fundo */
+.scene-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#070E1E;pointer-events:none}
+.scene-layer{position:absolute;inset:-3%;background:#070E1E center/cover no-repeat;opacity:0;transition:opacity .9s ease}
+.scene-layer.show{opacity:1;animation:kwmt-drift 38s ease-in-out infinite alternate}
+@keyframes kwmt-drift{from{transform:scale(1)}to{transform:scale(1.05) translate3d(0,-1%,0)}}
+.scene-shade{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(4,8,20,.42) 0%,rgba(4,8,20,0) 16%,rgba(4,8,20,0) 34%,rgba(5,10,24,.38) 62%,rgba(5,10,24,.62) 100%)}
+.scene-layer[data-scene=home]{background-image:url(scenes/v2/home-p.webp);background-position:center 45%}
+.scene-layer[data-scene=agenda]{background-image:url(scenes/v2/agenda-p.webp);background-position:65% center}
+.scene-layer[data-scene=school]{background-image:url(scenes/v2/school-p.webp);background-position:60% center}
+.scene-layer[data-scene=private]{background-image:url(scenes/v2/private-p.webp);background-position:center 60%}
+.scene-layer[data-scene=finance]{background-image:url(scenes/v2/finance-p.webp);background-position:center}
+.scene-layer[data-scene=say]{background-image:url(scenes/v2/say-p.webp);background-position:40% center}
+.scene-layer[data-scene=settings]{background-image:url(scenes/v2/settings-p.webp);background-position:center 40%}
+.scene-layer[data-scene=login]{background-image:url(scenes/v2/login-p.webp);background-position:45% center}
+.scene-layer[data-scene=booking]{background-image:url(scenes/v2/booking-p.webp);background-position:center 60%}
+.scene-layer[data-scene=showcase]{background-image:url(scenes/v2/showcase-p.webp);background-position:center 55%}
+@media (min-aspect-ratio:1/1){
+  .scene-layer[data-scene=home]{background-image:url(scenes/v2/home-l.webp);background-position:center}
+  .scene-layer[data-scene=agenda]{background-image:url(scenes/v2/agenda-l.webp);background-position:center}
+  .scene-layer[data-scene=school]{background-image:url(scenes/v2/school-l.webp);background-position:center}
+  .scene-layer[data-scene=private]{background-image:url(scenes/v2/private-l.webp);background-position:center}
+  .scene-layer[data-scene=finance]{background-image:url(scenes/v2/finance-l.webp);background-position:center}
+  .scene-layer[data-scene=say]{background-image:url(scenes/v2/say-l.webp);background-position:center}
+  .scene-layer[data-scene=settings]{background-image:url(scenes/v2/settings-l.webp);background-position:center}
+  .scene-layer[data-scene=login]{background-image:url(scenes/v2/login-l.webp);background-position:center}
+  .scene-layer[data-scene=booking]{background-image:url(scenes/v2/booking-l.webp);background-position:center}
+  .scene-layer[data-scene=showcase]{background-image:url(scenes/v2/showcase-l.webp);background-position:center}
+}
+@media (prefers-reduced-motion:reduce){.scene-layer{transition:none}.scene-layer.show{animation:none}.view{animation:none!important}}
+
+/* Cabeçalho transparente: a paisagem aparece inteira no topo */
+.scene-header,.scene-header[data-scene]{background:none!important;height:min(34vh,330px);min-height:190px;transition:height .35s ease}
+.scene-header:after{background:linear-gradient(180deg,rgba(4,8,20,.35) 0%,rgba(4,8,20,0) 40%)}
+.scene-header.compact{height:min(20vh,190px);min-height:120px}
+.scene-brand b,.scene-brand small{text-shadow:0 2px 14px rgba(0,0,0,.55)}
+@media(min-width:700px){.scene-header{height:min(36vh,360px)}.scene-header.compact{height:min(22vh,220px)}}
+.header-signout{background:rgba(8,15,32,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+/* Títulos sobre a paisagem */
+.hero h1,.heading h1,.portal-hero h1,.hero p,.heading p,.portal-hero p,.hero .eyebrow,.heading .eyebrow,.portal-hero .eyebrow{text-shadow:0 2px 16px rgba(0,0,0,.65),0 1px 3px rgba(0,0,0,.5)}
+.hero p,.heading p:last-child,.portal-hero p{color:#E7E1F2}
+
+/* Vidro */
+.stat,.panel,.saybox,.login-card,details.settings-group,.bk-main .panel,.pv-main{
+  background:var(--glass)!important;border:1px solid var(--glass-line)!important;border-radius:22px;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+.panel .panel,details.settings-group .panel,.panel .stat{background:rgba(255,255,255,.035)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.form.panel,form.panel{background:var(--glass-strong)!important}
+.stat.dark{background:linear-gradient(150deg,rgba(32,60,98,.72),rgba(11,20,42,.66) 70%)!important}
+.item{border-bottom-color:rgba(255,255,255,.09)}
+.pricing-service,.calendar-cell,.bk-option,.bk-day,.bk-slot,.bk-price,.login-role,.rt-item,.more-grid button{background:rgba(255,255,255,.05)}
+.calendar-cell.selected{background:var(--ink)}
+.form input,.form select,.form textarea,.saycontrols input,.filelabel input,.login-field input,.calendar-actions input,.rt-pay select,.request-actions select,.bk-admin-actions select{background:rgba(5,11,24,.72)}
+.pay-quote{background:rgba(47,110,128,.22)}
+#toast{background:rgba(14,26,50,.9)!important;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-color:var(--glass-line)!important}
+
+/* Menu inferior de vidro */
+nav,.portal-nav{background:rgba(12,24,46,.62)!important;border:1px solid var(--glass-line)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+nav button.active{background:rgba(255,255,255,.08)!important}
+.more-panel{background:rgba(12,24,46,.82)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4)}
+
+/* Transição das abas */
+.view.active{animation:kwmt-rise .38s cubic-bezier(.2,.7,.2,1) both}
+@keyframes kwmt-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Login: a cena é o fundo da tela */
+.login-page{background:transparent!important}
+.login-scene{background:none!important;height:min(38vh,360px)!important;min-height:220px}
+.login-scene:after{background:linear-gradient(180deg,rgba(4,8,20,.45) 0%,rgba(4,8,20,0) 45%)!important}
+.login-shell{margin-top:0!important}
+.login-card{background:var(--glass-strong)!important}
+.login-flow{background:rgba(5,11,24,.6)}
+
+/* Agendamento público */
+.bk-body .scene-header{height:min(26vh,240px)}
+.bk-summary{background:rgba(255,255,255,.04)}
+
+/* Vitrine pública */
+.sc-body{background:transparent!important}
+.sc-hero-bg.sc-hero-default{background-image:url(scenes/v2/showcase-p.webp)!important;background-position:center 55%!important}
+@media (min-aspect-ratio:1/1){.sc-hero-bg.sc-hero-default{background-image:url(scenes/v2/showcase-l.webp)!important;background-position:center!important}}
+.sc-section.sc-dark{background:rgba(9,17,36,.72)!important;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-color:var(--glass-line)!important}
+.sc-section:not(.sc-dark){background:rgba(7,14,30,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:0}
+.sc-top.solid{background:rgba(9,17,36,.72)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.pv-main{margin-top:24px;margin-bottom:24px}
+
+/* Computador: aproveita a largura (cartões em duas colunas) */
+@media (min-width:1100px){
+  .app{max-width:1180px}
+  main{padding:28px 32px}
+  #home.view.active,#calendar.view.active,#private.view.active,#rental.view.active,#finance.view.active,#settings.view.active,#school.view.active{column-count:2;column-gap:22px}
+  .view.active>*{break-inside:avoid;-webkit-column-break-inside:avoid}
+  .view.active>.panel,.view.active>details,.view.active>form,.view.active>p.note{display:inline-block;width:100%;vertical-align:top}
+  .view.active>.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .view.active>.stats>*{grid-column:auto!important}
+  .view.active>.heading,.view.active>.hero,.view.active>.stats{column-span:all;-webkit-column-span:all}
+  nav{width:min(760px,calc(100% - 40px))}
+}
+
+/* Gradiente escuro suave atrás dos títulos (legibilidade sobre qualquer paisagem) */
+.hero,.heading,.portal-hero{position:relative;isolation:isolate}
+.hero:before,.heading:before,.portal-hero:before{content:"";position:absolute;inset:-6px -8px -2px -8px;z-index:-1;pointer-events:none;
+  background:rgba(4,8,20,.42);border-radius:60px;filter:blur(34px)}
+@media(min-width:900px){.hero:before,.heading:before{display:none}.hero h1,.heading h1,.hero p,.heading p{text-shadow:0 0 22px rgba(4,8,20,.75),0 2px 6px rgba(0,0,0,.6)}}
+.heading .eyebrow,.hero .eyebrow,.portal-hero .eyebrow{color:#FFB39C}
+/* Configurações: a sala de madeira é clara, escurece um pouco mais */
+body[data-scene=settings] .scene-shade{background:linear-gradient(180deg,rgba(4,8,20,.5) 0%,rgba(4,8,20,.3) 30%,rgba(5,10,24,.5) 62%,rgba(5,10,24,.7) 100%)}
+
+/* Login: o surfista aparece acima do cartão (celular) e ao lado dele (computador) */
+@media (max-aspect-ratio:1/1){
+  .scene-layer[data-scene=login]{inset:-38% -3% 20% -3%}
+  .login-scene{height:max(44vh,250px)!important}
+}
+@media (min-width:1000px) and (min-aspect-ratio:1/1){
+  .login-page{display:flex!important;align-items:center;min-height:100vh;padding:90px 6vw 40px!important}
+  .login-scene{position:absolute!important;top:0;left:0;right:0;height:120px!important;min-height:0}
+  .login-scene .login-brand{left:6vw;right:auto;flex-direction:row;gap:12px;text-align:left;top:30px}
+  .login-shell{margin:0 0 0 auto!important;width:470px}
+}
+/* Computador: o céu das paisagens horizontais é mais claro — sombra suave à esquerda, onde ficam os títulos */
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  .scene-shade{background:linear-gradient(90deg,rgba(4,8,20,.5) 0%,rgba(4,8,20,.22) 45%,rgba(4,8,20,0) 70%),
+    linear-gradient(180deg,rgba(4,8,20,.4) 0%,rgba(4,8,20,.12) 22%,rgba(4,8,20,.12) 42%,rgba(5,10,24,.45) 70%,rgba(5,10,24,.65) 100%)}
+}
