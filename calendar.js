@@ -89,6 +89,114 @@
     const rows = visible();
     box.className = rows.length ? "" : "empty";
     box.innerHTML = rows.length ? rows.map(x => lessonCard(x, true)).join("") : "Nenhuma aula neste mês.";
+    renderCube(rows);
+  }
+
+  // ---- Cubo de notas: uma aula por face, gira no lugar (só visual; usa as mesmas aulas da lista) ----
+  const cube = { rows: [], step: 0, base: 0, view: "cube", key: "" };  // aula mostrada = (step + base) mod n
+  const mod = (a, n) => ((a % n) + n) % n;
+  function noteFace(item) {
+    const start = new Date(item.starts_at), end = new Date(item.ends_at);
+    const hm = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const status = item.status || "scheduled";
+    const wd = start.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+    return '<div class="note note-' + status + '"><div class="note-date"><small>' + escapeHtml(wd) + "</small><b>" + pad(start.getDate()) +
+      "</b><small>" + escapeHtml(start.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")) + "</small></div>" +
+      '<div class="note-body"><div class="note-top"><span class="note-time">' + hm(start) + "–" + hm(end) + '</span><span class="note-status">' + escapeHtml(statusLabels[status] || status) + "</span></div>" +
+      "<strong>" + escapeHtml(item.students?.name || "Aluno não identificado") + (item.lesson_types?.kind === "grupo" ? " · turma" : "") + "</strong>" +
+      "<p>" + escapeHtml(item.teachers?.name || "Professor não informado") + "</p>" +
+      "<p>" + escapeHtml(item.lesson_types?.name || "Modalidade não informada") + " · " + escapeHtml(item.school_locations?.location_name || "Local não informado") + "</p></div></div>";
+  }
+  function nextIndex(rows) {
+    const now = Date.now();
+    const i = rows.findIndex(x => x.status !== "cancelled" && new Date(x.ends_at || x.starts_at).getTime() >= now);
+    return i >= 0 ? i : Math.max(0, rows.length - 1);
+  }
+  function cubeSize() {
+    const stage = $("monthCubeStage");
+    const w = stage?.offsetWidth || 320;
+    $("monthCubeBody")?.style.setProperty("--half", (w / 2) + "px");
+  }
+  function placeCube(animate, keepFace) {
+    const body = $("monthCubeBody"), n = cube.rows.length;
+    if (!body || !n) return;
+    const faces = body.children;
+    // frente = aula atual; lados = anterior e próxima; fundo = a seguinte.
+    // A face que está saindo (keepFace) não muda enquanto gira.
+    const i = mod(cube.step + cube.base, n);
+    for (const off of [0, 1, -1, 2]) {
+      const f = mod(cube.step + off, 4);
+      if (f !== keepFace) faces[f].innerHTML = n > 1 || off === 0 ? noteFace(cube.rows[mod(i + off, n)]) : "";
+    }
+    body.classList.toggle("no-anim", !animate);
+    body.style.setProperty("--turn", (-cube.step * 90) + "deg");
+    for (let k = 0; k < 4; k++) faces[k].classList.toggle("front", k === mod(cube.step, 4));
+    $("monthCubeCount").textContent = (i + 1) + " de " + n;
+    $("monthCubeBar").style.width = ((i + 1) / n * 100) + "%";
+    $("monthCubeStage").setAttribute("aria-label", "Aula " + (i + 1) + " de " + n + ". Use as setas para girar.");
+    document.querySelectorAll("[data-cube-step]").forEach(b => { b.disabled = n < 2; });
+  }
+  function renderCube(rows) {
+    const wrap = $("monthCube");
+    if (!wrap) return;
+    cube.rows = rows;
+    const key = state.year + "-" + state.month + "-" + state.teacher + "-" + rows.length;
+    wrap.hidden = cube.view !== "cube";
+    $("teacherMonthList").hidden = cube.view === "cube" && rows.length > 0;
+    if (!rows.length) { wrap.hidden = true; return; }
+    if (key !== cube.key) { cube.key = key; cube.step = 0; cube.base = nextIndex(rows); }  // mês/professor novo: começa na próxima aula
+    cubeSize();
+    placeCube(false);
+  }
+  function turn(delta) {
+    if (cube.rows.length < 2) return;
+    const leaving = mod(cube.step, 4);
+    cube.step += delta;
+    placeCube(true, leaving);
+  }
+  function setView(view) {
+    cube.view = view;
+    document.querySelectorAll("[data-month-view]").forEach(b => { const on = b.dataset.monthView === view; b.classList.toggle("selected", on); b.setAttribute("aria-pressed", on); });
+    renderCube(visible());
+  }
+  document.querySelectorAll("[data-month-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.monthView)));
+  document.querySelectorAll("[data-cube-step]").forEach(b => b.addEventListener("click", () => turn(Number(b.dataset.cubeStep))));
+  $("monthCubeNext")?.addEventListener("click", () => {
+    const n = cube.rows.length; if (!n) return;
+    const target = nextIndex(cube.rows), cur = mod(cube.step + cube.base, n);
+    let d = target - cur; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+    if (!d) return;
+    cube.base += d - Math.sign(d);  // pula direto: gira uma face só e ela já mostra a próxima aula
+    turn(Math.sign(d));
+  });
+  const stage = $("monthCubeStage");
+  if (stage) {
+    stage.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") { e.preventDefault(); turn(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); turn(-1); }
+    });
+    // arrastar para o lado gira; arrastar para cima/baixo continua rolando a página
+    // enquanto arrasta, o cubo acompanha o dedo; ao soltar, completa o giro ou volta
+    let sx = null, sy = 0, dragging = false;
+    const body = $("monthCubeBody");
+    stage.addEventListener("pointerdown", e => { if (cube.rows.length < 2) return; sx = e.clientX; sy = e.clientY; dragging = false; });
+    stage.addEventListener("pointermove", e => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { dragging = true; stage.setPointerCapture?.(e.pointerId); body.classList.add("no-anim"); }
+      if (dragging) body.style.setProperty("--turn", (-cube.step * 90 + Math.max(-80, Math.min(80, dx * 0.4))) + "deg");
+    });
+    const release = e => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+      const was = dragging; dragging = false;
+      body.classList.remove("no-anim");
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+      else if (was) body.style.setProperty("--turn", (-cube.step * 90) + "deg");
+    };
+    stage.addEventListener("pointerup", release);
+    stage.addEventListener("pointercancel", () => { sx = null; dragging = false; body.classList.remove("no-anim"); body.style.setProperty("--turn", (-cube.step * 90) + "deg"); });
+    window.addEventListener("resize", cubeSize);
   }
   function render() {
     $("calendarMonthLabel").textContent = monthLabel();
