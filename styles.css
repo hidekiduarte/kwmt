@@ -775,3 +775,19 @@ body[data-scene=settings] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .teacher-del{display:inline-block;margin-top:10px;background:none;border:0;color:#F59A7E;font:inherit;font-size:13px;text-decoration:underline;padding:6px 0;cursor:pointer}
 .teacher-del:disabled{opacity:.5}
 @media(max-width:380px){.price-row{grid-template-columns:1fr 92px 78px 34px}}
+
+/* ---- Marcar aula: tipo em botões (Individual / Em grupo → Adulto / Criança → duração) ---- */
+.lesson-pick{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.pick-label{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.pick-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.pick-row button{min-height:48px;padding:10px 12px;border-radius:14px;border:1px solid var(--line-strong);background:rgba(255,255,255,.05);color:var(--ink);
+  font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:background .15s,border-color .15s,transform .1s}
+.pick-row button small{font-size:12px;font-weight:600;color:var(--muted)}
+.pick-row button[aria-pressed="true"]{background:linear-gradient(150deg,rgba(245,154,126,.28),rgba(184,74,52,.22));border-color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral)}
+.pick-row button[aria-pressed="true"] small{color:#FFD9CC}
+.pick-row button:active{transform:scale(.98)}
+.pick-row button:disabled{opacity:.38;cursor:not-allowed}
+.pick-row button:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.pick-kind button{min-height:58px}
+.pick-kind button b{font-size:16px}
+.pick-summary{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(47,110,128,.2);font-size:14px;color:var(--ink)}

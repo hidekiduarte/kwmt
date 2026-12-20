@@ -236,6 +236,7 @@
       x => x.kind === "grupo"
         ? "Em grupo · " + (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min · " + money(x.price) + " por aluno"
         : (x.kind ? "Individual · " : "") + (AUD[x.audience] || x.name) + " · " + x.duration_minutes + " min · " + money(x.price));
+    renderTypePick(avulsas);
     fill($("privateLocation"), locations.data?.length ? "Selecione o local" : "Cadastre um local em Ajustes", locations.data,
       x => x.location_name + " · " + x.city + "/" + x.state);
     // Mantém o formulário da Escolinha com as mesmas modalidades ativas.
@@ -245,6 +246,68 @@
     syncPrivateStudentField();
     syncPrivateGroup();
   }
+
+  // ---- Escolha do tipo de aula em botões: Individual/Em grupo → Adulto/Criança → duração (se houver mais de uma)
+  // O <select id="privateLessonType"> continua guardando o valor escolhido (é ele que vai para o banco).
+  const pick = { kind: "avulsa", audience: "adulto", duration: 60 };
+  let pickTypes = [];
+  const kindOf = t => (t.kind === "grupo" ? "grupo" : "avulsa");
+  function pickChoose(avoidChange) {
+    const sel = $("privateLessonType");
+    if (!sel) return;
+    const kinds = ["avulsa", "grupo"].filter(k => pickTypes.some(t => kindOf(t) === k));
+    if (!kinds.includes(pick.kind)) pick.kind = kinds[0] || "avulsa";
+    const ofKind = pickTypes.filter(t => kindOf(t) === pick.kind);
+    const auds = ["adulto", "crianca"].filter(a => ofKind.some(t => t.audience === a));
+    if (!auds.includes(pick.audience)) pick.audience = auds[0] || "adulto";
+    const durs = ofKind.filter(t => t.audience === pick.audience).sort((a, b) => b.duration_minutes - a.duration_minutes);
+    let type = durs.find(t => t.duration_minutes === pick.duration) || durs.find(t => t.duration_minutes === 60) || durs[0] || null;
+    if (!type && ofKind.length) type = ofKind[0];
+    if (type) pick.duration = type.duration_minutes;
+    const root = $("privateTypePick");
+    root.querySelectorAll('[data-pick="kind"] button').forEach(b => {
+      const has = kinds.includes(b.dataset.v); b.disabled = !has; b.hidden = !has && kinds.length > 0;
+      b.setAttribute("aria-pressed", String(b.dataset.v === pick.kind));
+    });
+    root.querySelectorAll('[data-pick="audience"] button').forEach(b => {
+      b.disabled = !auds.includes(b.dataset.v); b.title = b.disabled ? "Sem preço para " + b.textContent.toLowerCase() + " (Ajustes → Preços)" : "";
+      b.setAttribute("aria-pressed", String(b.dataset.v === pick.audience));
+    });
+    const durWrap = $("privateDurWrap"), durRow = root.querySelector('[data-pick="duration"]');
+    durWrap.hidden = durs.length < 2;
+    durRow.innerHTML = durs.map(t => '<button type="button" data-v="' + t.duration_minutes + '" aria-pressed="' + (type && t.id === type.id) + '"><b>' + t.duration_minutes + " min</b><small>" +
+      money(t.price) + (t.kind === "grupo" ? " /pessoa" : "") + "</small></button>").join("");
+    const summary = $("privateTypeSummary");
+    summary.innerHTML = type
+      ? "<b>" + (pick.kind === "grupo" ? "Em grupo" : "Individual") + " · " + (pick.audience === "crianca" ? "Criança" : "Adulto") + " · " + type.duration_minutes + " min</b> — " +
+        money(type.price) + (pick.kind === "grupo" ? " por pessoa" : "")
+      : 'Defina os preços das aulas em <b>Ajustes → Preços das aulas</b>.';
+    const value = type ? type.id : "";
+    if (sel.value !== value) {
+      sel.value = value;
+      if (!avoidChange) sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+  function renderTypePick(types) {
+    pickTypes = types || [];
+    pickChoose(false);
+    syncPrivateGroup();
+    try { privatePay?.update?.(); } catch { /* ainda carregando */ }
+  }
+  $("privateTypePick")?.addEventListener("click", event => {
+    const b = event.target.closest("[data-pick] button");
+    if (!b || b.disabled) return;
+    const kind = b.parentElement.dataset.pick;
+    if (kind === "duration") pick.duration = Number(b.dataset.v); else pick[kind] = b.dataset.v;
+    pickChoose(false);
+  });
+  // se alguém trocar o select direto (ou o formulário for limpo), os botões acompanham
+  $("privateLessonType")?.addEventListener("change", () => {
+    const t = lessonTypesCache.find(x => x.id === $("privateLessonType").value);
+    if (t) { pick.kind = kindOf(t); pick.audience = t.audience || pick.audience; pick.duration = t.duration_minutes; }
+    if ($("privateTypePick")) pickChoose(true);
+  });
+  $("privateForm")?.addEventListener("reset", () => setTimeout(() => { if ($("privateTypePick")) { pickChoose(false); } }, 0));
 
   function syncPrivateStudentField() {
     const select = $("privateStudent"), wrap = $("privateNewStudentWrap"), input = $("privateNewStudent");
@@ -402,6 +465,7 @@
         if (!date || !time) throw new Error("Informe a data e o horário da aula.");
         const startsAt = new Date(date + "T" + time + ":00");
         if (Number.isNaN(startsAt.getTime())) throw new Error("Data ou horário inválido.");
+        if (!$("privateLessonType").value) throw new Error("Escolha o tipo de aula (individual ou em grupo, adulto ou criança).");
         const isGroup = selectedPrivateType()?.kind === "grupo";
         if (isGroup && groupExtras().some(e => !e.student_id && !e.name)) throw new Error("Digite o nome de cada pessoa nova da turma.");
         const paid = !isGroup && $("privatePaid").value === "paid";
