@@ -92,33 +92,8 @@ async function say(question) {
   }
   return "Posso consultar alertas de pacotes, receita recebida, despesas e valores a pagar aos professores.";
 }
-async function answer() {
-  const input = $("sayInput");
-  const q = input ? input.value.trim() : "";
-  if (!q) return;
-  $("sayStatus").textContent = "SAY está consultando...";
-  const reply = await say(q);
-  $("sayReply").textContent = reply;
-  $("sayStatus").textContent = "SAY respondeu";
-  if ("speechSynthesis" in window) {
-    const u = new SpeechSynthesisUtterance(reply);
-    u.lang = "pt-BR";
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-  }
-}
-if ($("sendSay")) $("sendSay").onclick = answer;
-if ($("sayInput")) $("sayInput").addEventListener("keydown", e => { if (e.key === "Enter") answer(); });
-document.querySelectorAll("[data-question]").forEach(b => { b.onclick = () => { $("sayInput").value = b.dataset.question; answer(); }; });
-if ($("mic")) $("mic").onclick = () => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { toast("Ditado por voz não disponível neste navegador."); return; }
-  const rec = new SR();
-  rec.lang = "pt-BR";
-  rec.onresult = e => { $("sayInput").value = e.results[0][0].transcript; answer(); };
-  rec.onerror = () => toast("Não consegui ouvir. Tente novamente.");
-  rec.start();
-};
+// Respostas básicas sem IA: usadas pela SAY (say.js) quando a IA ainda não está ligada ou fora do ar.
+window.KWMTSayLocal = say;
 
 // ---------------------------------------------------------------- calculadora Mercado Pago
 function updateRentalPricing() {

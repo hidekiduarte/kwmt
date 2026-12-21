@@ -791,3 +791,69 @@ body[data-scene=settings] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .pick-kind button{min-height:58px}
 .pick-kind button b{font-size:16px}
 .pick-summary{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(47,110,128,.2);font-size:14px;color:var(--ink)}
+
+/* ---- SAY: chat com a assistente ---- */
+.say-chat{position:relative;display:flex;flex-direction:column;min-height:min(68vh,620px);max-height:calc(100dvh - 250px);border-radius:24px;overflow:hidden;
+  background:var(--glass)!important;border:1px solid var(--glass-line)!important;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.say-top{display:flex;align-items:center;gap:10px;padding:12px 12px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.say-title{flex:1;min-width:0;display:flex;flex-direction:column}
+.say-title b{font-family:var(--serif);font-weight:400;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.say-title small{font-size:12px;color:var(--muted)}
+.say-icon-btn{flex:0 0 44px;height:44px;border-radius:14px;border:1px solid var(--line-strong);background:rgba(255,255,255,.05);color:var(--ink);font-size:18px;cursor:pointer}
+.say-icon-btn.listening{border-color:var(--coral);background:rgba(245,154,126,.2);animation:kwmt-pulse 1.2s ease-in-out infinite}
+@keyframes kwmt-pulse{50%{box-shadow:0 0 0 6px rgba(245,154,126,.15)}}
+.say-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px 6px;display:flex;flex-direction:column;gap:12px}
+.say-msg{display:flex;gap:8px;align-items:flex-end;max-width:100%}
+.say-msg .sayorb{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:900;letter-spacing:.06em;
+  color:#1b0f0b;background:radial-gradient(circle at 35% 30%,#FFD4C4,#F59A7E 55%,#B84A34);box-shadow:0 4px 14px rgba(245,154,126,.35)}
+.say-bubble{max-width:86%;padding:10px 13px;border-radius:18px 18px 18px 6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);font-size:15px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.say-bubble p{margin:0 0 6px}.say-bubble p:last-child{margin-bottom:0}
+.say-bubble ul,.say-bubble ol{margin:4px 0 6px;padding-left:20px}.say-bubble li{margin:2px 0}
+.say-me{justify-content:flex-end}
+.say-me .say-bubble{border-radius:18px 18px 6px 18px;background:linear-gradient(150deg,rgba(245,154,126,.32),rgba(184,74,52,.28));border-color:rgba(245,154,126,.4)}
+.say-error .say-bubble{border-color:#B84A3499;background:rgba(184,74,52,.14)}
+.say-tag{display:inline-block;margin-top:6px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.say-listen{display:block;margin-top:6px;background:none;border:0;color:var(--coral);font:inherit;font-size:12px;padding:2px 0;cursor:pointer}
+.dots{display:inline-flex;gap:4px;padding:4px 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--coral);opacity:.4;animation:kwmt-dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes kwmt-dot{50%{opacity:1;transform:translateY(-3px)}}
+.say-suggest{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:none}
+.say-suggest::-webkit-scrollbar{display:none}
+.say-suggest button{flex:0 0 auto;min-height:38px;padding:8px 13px;border-radius:99px;border:1px solid var(--line-strong);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.say-mode{margin:4px 12px 0!important;font-size:12px}
+.say-input{display:flex;align-items:flex-end;gap:8px;padding:10px 12px 8px;margin:0}
+.say-input textarea{flex:1;min-height:44px;max-height:140px;resize:none;padding:11px 13px;border-radius:16px;border:1px solid var(--line-strong);background:rgba(5,11,24,.72);color:var(--ink);font:inherit;font-size:15px;line-height:1.35}
+.say-send{flex:0 0 48px;height:48px;border-radius:50%;border:0;background:linear-gradient(150deg,#F59A7E,#B84A34);color:#fff;font-size:18px;cursor:pointer;box-shadow:0 6px 16px rgba(184,74,52,.35)}
+.say-stop{background:rgba(255,255,255,.12);box-shadow:none}
+.say-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 14px 12px;font-size:12px;color:var(--muted)}
+.say-voice{display:flex!important;align-items:center;gap:6px;margin:0!important;font-size:12px!important;color:var(--muted)!important}
+.say-voice input{width:18px;height:18px;margin:0}
+.say-card{margin-top:10px;padding:12px;border-radius:14px;background:rgba(5,11,24,.55);border:1px solid rgba(255,255,255,.1)}
+.say-card-title{display:block;font-size:14px;margin-bottom:4px}
+.say-card p{font-size:13px;color:var(--muted)}
+.say-card-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0 0}
+.say-card-items div{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+.say-card-items dt{font-size:11px;color:var(--muted)}.say-card-items dd{margin:2px 0 0;font-weight:800;font-size:15px}
+.say-chart{width:100%;height:auto;margin-top:10px}
+.say-chart text{font-size:9px;fill:var(--ink)}.say-chart text.lbl{fill:var(--muted)}
+.say-drawer{position:absolute;inset:62px 10px 10px;z-index:3;display:flex;flex-direction:column;border-radius:18px;background:rgba(10,18,38,.96);border:1px solid var(--glass-line);box-shadow:0 18px 40px rgba(0,0,0,.45);overflow:hidden}
+.say-drawer[hidden]{display:none}
+.say-drawer-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.say-drawer-head .link-button{background:none;border:0;color:var(--coral);font:inherit;cursor:pointer}
+.say-conv-list{overflow-y:auto;padding:6px}
+.say-conv{display:flex;align-items:center;gap:6px;border-bottom:1px solid rgba(255,255,255,.06)}
+.say-conv-open{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--ink);font:inherit;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.say-conv-open b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.say-conv-open small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.say-conv-del{flex:0 0 36px;height:36px;border-radius:50%;border:1px solid var(--line-strong);background:none;color:var(--muted);cursor:pointer}
+.say-privacy{margin-top:10px;font-size:12px}
+@media(min-width:900px){.say-chat{min-height:min(72vh,720px)}}
+#say.view.active{column-count:1!important}
+@media (prefers-reduced-motion:reduce){.dots i,.say-icon-btn.listening{animation:none}}
+.say-msg .sayorb{margin:0}
+/* SAY cabe inteira na tela (a conversa rola por dentro; o campo de escrever fica acima do menu) */
+.say-chat{height:calc(100dvh - 350px);min-height:380px;max-height:none}
+@media(max-width:699px){#say .heading p:last-child{display:none}#say .heading h1{margin-bottom:4px}}
+@media(min-width:700px){.say-chat{height:calc(100dvh - 470px);min-height:420px}}
+@media(min-width:1100px){.say-chat{height:calc(100dvh - 440px);max-width:860px;margin:0 auto}.say-privacy{max-width:860px;margin-left:auto;margin-right:auto}}
