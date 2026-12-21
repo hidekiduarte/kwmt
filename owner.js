@@ -372,10 +372,13 @@
 
   const PRIVATE_AUD = { adulto: "Adulto", crianca: "Criança" };
   function payControls(key, price) {
+    return '<details class="pay-open"><summary>💳 Registrar pagamento</summary><div class="pay-open-body">' + payControlsInner(key, price) + '</div></details>';
+  }
+  function payControlsInner(key, price) {
     return '<select data-private-method="' + esc(key) + '" aria-label="Forma de pagamento">' +
       (window.KWMTPayments ? window.KWMTPayments.optionsHTML() : Object.entries(PAYMENT_LABEL).map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join("")) + '</select>' +
       '<select data-private-inst="' + esc(key) + '" aria-label="Parcelas" hidden>' + (window.KWMTPayments ? window.KWMTPayments.installmentsHTML() : '<option value="1">À vista</option>') + '</select>' +
-      '<button class="secondary" type="button" data-private-pay="' + esc(key) + '" data-price="' + esc(price) + '">Registrar pagamento</button>';
+      '<button class="secondary" type="button" data-private-pay="' + esc(key) + '" data-price="' + esc(price) + '">Confirmar pagamento</button>';
   }
   function privateItem(l) {
     const started = new Date(l.starts_at).getTime() <= Date.now();
@@ -408,17 +411,61 @@
     const payText = group
       ? (l.paid_count || 0) + ' de ' + (l.student_count || 0) + ' pagaram'
       : (paid ? 'Pago: ' + money(l.paid_amount) + ' (' + esc(PAYMENT_LABEL[l.payment_method] || l.payment_method) + ')' : 'Pagamento pendente');
-    return '<div class="item"><strong>' + esc(l.student) + ' · ' + priceText +
+    const hm = new Date(l.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const payTone = l.status === "cancelled" ? "" : l.student_package_id ? "good" : group ? ((l.paid_count || 0) >= (l.student_count || 0) ? "good" : "warn") : (paid ? "good" : "warn");
+    return '<div class="item lesson-row status-' + esc(l.status) + '"><div class="lr-time">' + hm + '</div><div class="lr-body"><strong>' + esc(l.student) + ' · ' + priceText +
       ' <span class="pill ' + statusTone + '">' + esc(STATUS_LABEL[l.status] || l.status) + '</span></strong>' +
-      '<div class="sub">' + dateTime(l.starts_at) + ' · ' + esc(kindLabel) + ' · ' + esc(l.teacher) +
-      (l.location ? ' · ' + esc(l.location) : '') + '<br>' + payText +
-      '</div>' + payBlock + '<div class="request-actions">' + actions.join("") + '</div></div>';
+      '<div class="sub">' + esc(kindLabel) + ' · ' + esc(l.teacher) + (l.location ? ' · ' + esc(l.location) : '') +
+      (l.status === "cancelled" ? '' : '<br><span class="pay-tag ' + payTone + '">' + payText + '</span>') +
+      '</div>' + payBlock + (actions.length ? '<div class="request-actions">' + actions.join("") + '</div>' : '') + '</div></div>';
   }
 
-  // Histórico com abas por professor (Todos · Hideki · Allan …), com a quantidade de aulas.
-  let privateRows = [], privateTeacher = "";
+  // Histórico organizado em partes: Próximas · Confirmar presença · Aulas dadas (por mês e dia) · Canceladas.
+  // Abas por professor, filtros rápidos (com contagem) e busca por aluno.
+  let privateRows = [], privateTeacher = "", privateFilter = "all", privateQuery = "";
+  const openMonths = new Set();
+  const monthKey = iso => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  const dayKey = iso => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const monthLabel = key => { const [y, m] = key.split("-").map(Number); return cap(new Date(y, m - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })); };
+  const dayLabel = key => { const [y, m, d] = key.split("-").map(Number); return cap(new Date(y, m - 1, d).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")); };
+  const lessonValue = l => Number(l.group ? l.total : l.price) || 0;
+  const lessonPaidValue = l => l.group ? (l.students || []).reduce((t, s) => t + (Number(s.paid_amount) || 0), 0) : (Number(l.paid_amount) || 0);
+  const isUnpaid = l => l.status !== "cancelled" && !l.student_package_id && (l.group ? (l.paid_count || 0) < (l.student_count || (l.students || []).length) : l.paid_amount == null);
+  function bucketOf(l) {
+    if (l.status === "cancelled") return "cancelled";
+    if (l.status === "completed") return "done";
+    return new Date(l.ends_at).getTime() <= Date.now() ? "confirm" : "next";
+  }
+  function byDay(list, asc) {
+    const days = new Map();
+    list.slice().sort((a, b) => asc ? new Date(a.starts_at) - new Date(b.starts_at) : new Date(b.starts_at) - new Date(a.starts_at))
+      .forEach(l => { const k = dayKey(l.starts_at); if (!days.has(k)) days.set(k, []); days.get(k).push(l); });
+    return [...days].map(([k, items]) => '<div class="hist-day"><div class="hist-day-label">' + esc(dayLabel(k)) + "<span>" + items.length + (items.length === 1 ? " aula" : " aulas") + "</span></div>" + items.map(privateItem).join("") + "</div>").join("");
+  }
+  function section(key, title, hint, list, opts = {}) {
+    if (!list.length) return "";
+    const open = opts.open !== false;
+    return '<details class="hist-section hist-' + key + '"' + (open ? " open" : "") + ' data-hist-section="' + key + '"><summary><span class="hist-title">' + esc(title) + '</span><span class="hist-count">' + list.length + "</span>" +
+      (hint ? '<small>' + hint + "</small>" : "") + "</summary>" + (opts.body || byDay(list, opts.asc)) + "</details>";
+  }
+  function doneByMonth(list) {
+    const months = new Map();
+    list.slice().sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at)).forEach(l => { const k = monthKey(l.starts_at); if (!months.has(k)) months.set(k, []); months.get(k).push(l); });
+    const keys = [...months.keys()];
+    if (!openMonths.size && keys.length) openMonths.add(keys[0]);
+    return keys.map(k => {
+      const items = months.get(k);
+      const total = items.reduce((t, l) => t + lessonValue(l), 0), recebido = items.reduce((t, l) => t + lessonPaidValue(l), 0);
+      const pend = items.filter(isUnpaid).length;
+      return '<details class="hist-month" data-hist-month="' + k + '"' + (openMonths.has(k) || privateQuery || privateFilter === "unpaid" ? " open" : "") + "><summary><b>" + esc(monthLabel(k)) + "</b>" +
+        '<span class="hist-month-stats"><span>' + items.length + (items.length === 1 ? " aula" : " aulas") + "</span><span>" + money(total) + "</span>" +
+        (recebido ? '<span class="ok">recebido ' + money(recebido) + "</span>" : "") + (pend ? '<span class="warn">' + pend + " sem pagamento</span>" : "") + "</span></summary>" +
+        byDay(items, false) + "</details>";
+    }).join("");
+  }
   function renderPrivateHistory() {
-    const target = $("privateHistory"), tabs = $("privateTeacherTabs");
+    const target = $("privateHistory"), tabs = $("privateTeacherTabs"), filters = $("privateFilters");
     if (!target) return;
     const counts = new Map();
     privateRows.forEach(r => { const k = r.teacher || "Sem professor"; counts.set(k, (counts.get(k) || 0) + 1); });
@@ -428,10 +475,43 @@
       tabs.innerHTML = privateRows.length ? '<button type="button" role="tab" data-private-teacher="" class="' + (privateTeacher ? "" : "selected") + '">Todos <b>' + privateRows.length + "</b></button>" +
         names.map(n => '<button type="button" role="tab" data-private-teacher="' + esc(n) + '" class="' + (privateTeacher === n ? "selected" : "") + '">' + esc(n.split(" ")[0]) + " <b>" + counts.get(n) + "</b></button>").join("") : "";
     }
-    const rows = privateTeacher ? privateRows.filter(r => (r.teacher || "Sem professor") === privateTeacher) : privateRows;
-    target.className = rows.length ? "" : "empty";
-    target.innerHTML = rows.length ? rows.map(privateItem).join("") : "Nenhuma aula particular registrada.";
+    const q = privateQuery.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const base = privateRows.filter(r => (!privateTeacher || (r.teacher || "Sem professor") === privateTeacher) &&
+      (!q || String(r.student || "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)));
+    const groups = { next: [], confirm: [], done: [], cancelled: [] };
+    base.forEach(l => groups[bucketOf(l)].push(l));
+    const unpaid = base.filter(l => l.status === "completed" && isUnpaid(l));
+    const FILTERS = [["all", "Tudo", base.length], ["done", "Dadas", groups.done.length], ["next", "Próximas", groups.next.length],
+      ["unpaid", "A resolver", unpaid.length + groups.confirm.length], ["cancelled", "Canceladas", groups.cancelled.length]];
+    if (filters) filters.innerHTML = privateRows.length ? FILTERS.map(([k, t, n]) =>
+      '<button type="button" role="tab" data-private-filter="' + k + '" class="' + (privateFilter === k ? "selected" : "") + (k === "unpaid" && n ? " attention" : "") + '"' + (n || k === "all" ? "" : " disabled") + ">" + t + " <b>" + n + "</b></button>").join("") : "";
+    let html = "";
+    const f = privateFilter;
+    if (f === "all" || f === "unpaid") html += section("confirm", "Confirmar presença", "aulas que já passaram e ainda não foram confirmadas", groups.confirm);
+    if (f === "all" || f === "next") html += section("next", "Próximas aulas", "", groups.next, { asc: true });
+    if (f === "all" || f === "done") html += section("done", "Aulas dadas", "por mês e dia — toque no mês para abrir", groups.done, { body: doneByMonth(groups.done) });
+    if (f === "unpaid") html += section("done", "Aulas dadas sem pagamento", "registre o pagamento em cada aula", unpaid, { body: doneByMonth(unpaid) });
+    if (f === "all" || f === "cancelled") html += section("cancelled", "Canceladas", "", groups.cancelled, { open: f === "cancelled" });
+    target.className = html ? "" : "empty";
+    target.innerHTML = html || (privateRows.length ? (q ? "Nenhuma aula de “" + esc(privateQuery.trim()) + "”." : "Nenhuma aula aqui.") : "Nenhuma aula particular registrada.");
   }
+  $("privateFilters")?.addEventListener("click", event => {
+    const b = event.target.closest("[data-private-filter]");
+    if (!b || b.disabled) return;
+    privateFilter = b.dataset.privateFilter;
+    renderPrivateHistory();
+  });
+  let searchTimer = null;
+  $("privateSearch")?.addEventListener("input", event => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { privateQuery = event.target.value; renderPrivateHistory(); }, 150);
+  });
+  // lembra quais meses ficaram abertos
+  $("privateHistory")?.addEventListener("toggle", event => {
+    const m = event.target.closest?.("[data-hist-month]");
+    if (!m || privateQuery) return;
+    if (m.open) openMonths.add(m.dataset.histMonth); else openMonths.delete(m.dataset.histMonth);
+  }, true);
   $("privateTeacherTabs")?.addEventListener("click", event => {
     const tab = event.target.closest("[data-private-teacher]");
     if (!tab) return;
@@ -442,7 +522,7 @@
     const target = $("privateHistory");
     if (!target) return;
     try {
-      const [rows] = await Promise.all([rpc("list_private_lessons", { p_limit: 100 }), window.KWMTPayments?.loadSettings().catch(() => null)]);
+      const [rows] = await Promise.all([rpc("list_private_lessons", { p_limit: 300 }), window.KWMTPayments?.loadSettings().catch(() => null)]);
       privateRows = rows || [];
       renderPrivateHistory();
     } catch (error) {
