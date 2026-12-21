@@ -11,7 +11,7 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   const FN_URL = cfg.url.replace(/\/$/, "") + "/functions/v1/say-chat";
-  const state = { conversation: null, busy: false, ctrl: null, mode: "unknown", checked: false, voice: false };
+  const state = { conversation: null, busy: false, ctrl: null, mode: "unknown", checked: false, voice: true };
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const toast = t => (window.toast ? window.toast(t) : null);
   const money = n => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(n) || 0);
@@ -82,7 +82,12 @@
         (extra.local ? '<small class="say-tag">modo básico</small>' : "") +
         (text && !extra.error && "speechSynthesis" in window ? '<button type="button" class="say-listen" aria-label="Ouvir resposta">🔊 Ouvir</button>' : "") + "</div>";
     wrap.innerHTML = inner;
-    if (role !== "user") wrap.querySelector(".say-listen")?.addEventListener("click", () => speak(text, true));
+    if (role !== "user") wrap.querySelector(".say-listen")?.addEventListener("click", e => {
+      const btn = e.currentTarget;
+      if (speakingBtn === btn) { stopVoice(); return; }
+      unlockVoice();
+      speak(text, true, btn);
+    });
     log.appendChild(wrap);
     scrollDown();
     return wrap;
@@ -107,13 +112,51 @@
     $("sayStatus").textContent = on ? "SAY está consultando os dados…" : (state.mode === "ai" ? "Pronta — com inteligência artificial" : "Pronta — modo básico");
     typing(on);
   }
-  function speak(text, force) {
-    if (!("speechSynthesis" in window) || (!state.voice && !force)) return;
-    const plain = String(text).replace(/\*\*/g, "").replace(/^[-•*]\s+/gm, "").slice(0, 1200);
-    const u = new SpeechSynthesisUtterance(plain);
-    u.lang = "pt-BR";
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+  // ---------------------------------------------------------------- voz
+  // Celular (principalmente iPhone) só deixa o site falar depois de um toque da pessoa:
+  // no primeiro toque "destravamos" a voz com uma fala vazia; depois a resposta pode ser lida sozinha.
+  const canSpeak = () => "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+  let voiceUnlocked = false, ptVoice = null, speakingBtn = null;
+  function pickVoice() {
+    if (!canSpeak()) return null;
+    const voices = speechSynthesis.getVoices?.() || [];
+    ptVoice = voices.find(v => /^pt[-_]BR/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang)) || null;
+    return ptVoice;
+  }
+  if (canSpeak()) { pickVoice(); speechSynthesis.addEventListener?.("voiceschanged", pickVoice); }
+  function unlockVoice() {
+    if (voiceUnlocked || !canSpeak()) return;
+    voiceUnlocked = true;
+    try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "pt-BR"; speechSynthesis.speak(u); speechSynthesis.resume?.(); } catch { /* sem voz */ }
+  }
+  function plainForVoice(text) {
+    return String(text || "")
+      .replace(/\*\*/g, "").replace(/^#+\s*/gm, "").replace(/^\s*[-•*]\s+/gm, "").replace(/^\s*\d+[.)]\s+/gm, "")
+      .replace(/R\$\s?/g, "R$ ").replace(/\s+\n/g, "\n").trim().slice(0, 1500);
+  }
+  function stopVoice() {
+    if (canSpeak()) speechSynthesis.cancel();
+    if (speakingBtn) { speakingBtn.textContent = "🔊 Ouvir"; speakingBtn = null; }
+  }
+  function speak(text, force, btn) {
+    if (!state.voice && !force) return;
+    if (!canSpeak()) { if (force) toast("Este navegador não consegue ler em voz alta."); return; }
+    stopVoice();
+    // frases curtas: o Chrome corta falas longas no meio
+    const parts = plainForVoice(text).split(/(?<=[.!?;:\n])\s+/).map(t => t.trim()).filter(Boolean);
+    if (!parts.length) return;
+    if (btn) { speakingBtn = btn; btn.textContent = "⏹ Parar"; }
+    setTimeout(() => {
+      parts.forEach((part, i) => {
+        const u = new SpeechSynthesisUtterance(part);
+        u.lang = "pt-BR";
+        if (ptVoice || pickVoice()) u.voice = ptVoice;
+        u.rate = 1.05;
+        if (i === parts.length - 1) u.onend = u.onerror = () => { if (speakingBtn === btn && btn) { btn.textContent = "🔊 Ouvir"; speakingBtn = null; } };
+        speechSynthesis.speak(u);
+      });
+      speechSynthesis.resume?.();
+    }, 80);
   }
 
   // ---------------------------------------------------------------- servidor
@@ -151,6 +194,7 @@
   async function ask(question) {
     const q = String(question || "").trim();
     if (!q || state.busy) return;
+    unlockVoice();
     log.querySelector(".say-welcome").hidden = true;
     addMessage("user", q);
     $("sayInput").value = ""; autosize();
@@ -240,7 +284,7 @@
   $("sayForm").addEventListener("submit", e => { e.preventDefault(); ask($("sayInput").value); });
   $("sayInput").addEventListener("input", autosize);
   $("sayInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask($("sayInput").value); } });
-  $("sayStop").addEventListener("click", () => { state.ctrl?.abort(); if ("speechSynthesis" in window) speechSynthesis.cancel(); });
+  $("sayStop").addEventListener("click", () => { state.ctrl?.abort(); stopVoice(); });
   $("saySuggest").addEventListener("click", e => { const b = e.target.closest("[data-question]"); if (b) ask(b.dataset.question); });
   $("sayNew").addEventListener("click", newConversation);
   $("sayHistoryBtn").addEventListener("click", () => openDrawer($("sayDrawer").hidden));
@@ -256,8 +300,14 @@
     const open = e.target.closest("[data-conv]");
     if (open) loadConversation(open.dataset.conv);
   });
-  $("sayVoice").addEventListener("change", e => { state.voice = e.target.checked; if (!state.voice && "speechSynthesis" in window) speechSynthesis.cancel(); });
+  $("sayVoice").checked = state.voice;
+  $("sayVoice").addEventListener("change", e => {
+    state.voice = e.target.checked;
+    if (state.voice) { unlockVoice(); speak("Pronto, vou ler as respostas em voz alta.", true); } else stopVoice();
+  });
+  if (!canSpeak()) { $("sayVoice").checked = false; $("sayVoice").disabled = true; $("sayVoice").parentElement.title = "Este navegador não tem leitura em voz alta."; }
   $("mic").addEventListener("click", () => {
+    unlockVoice();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast("Ditado por voz não disponível neste navegador."); return; }
     const rec = new SR();
