@@ -306,19 +306,78 @@
     if (state.voice) { unlockVoice(); speak("Pronto, vou ler as respostas em voz alta.", true); } else stopVoice();
   });
   if (!canSpeak()) { $("sayVoice").checked = false; $("sayVoice").disabled = true; $("sayVoice").parentElement.title = "Este navegador não tem leitura em voz alta."; }
+  // ---------------------------------------------------------------- microfone (ditado)
+  // O microfone e a voz da SAY disputam o áudio do celular: antes de ouvir, a SAY se cala,
+  // e a voz é destravada em outro toque (abrir a SAY ou tocar na conversa), nunca no do microfone.
+  const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  const MIC_ERRORS = {
+    "not-allowed": () => isIOS()
+      ? "O microfone está bloqueado. No iPhone: Ajustes → Safari → Microfone → Permitir (ou toque em “aA” na barra do endereço → Ajustes do site → Microfone)."
+      : "O microfone está bloqueado. Toque no cadeado ao lado do endereço → Permissões → Microfone → Permitir, e tente de novo.",
+    "service-not-allowed": () => isIOS() && isStandalone()
+      ? "No iPhone, o ditado não funciona com o app aberto pela tela inicial. Use o microfone do teclado (ao lado da barra de espaço) ou abra o KWMT pelo Safari."
+      : "O ditado por voz não está liberado neste navegador. Use o microfone do teclado para ditar.",
+    "no-speech": () => "Não ouvi nada. Toque no microfone e fale logo em seguida.",
+    "audio-capture": () => "Não encontrei o microfone do aparelho. Confira se outro app não está usando.",
+    "network": () => "O ditado precisa de internet. Confira a conexão e tente de novo.",
+    "language-not-supported": () => "Este navegador não entende português no ditado. Use o microfone do teclado.",
+  };
+  let rec = null, heard = "";
+  function micDone() {
+    $("mic").classList.remove("listening");
+    $("mic").setAttribute("aria-label", "Falar a pergunta");
+    $("sayInput").placeholder = "Pergunte para a SAY…";
+    rec = null;
+  }
   $("mic").addEventListener("click", () => {
-    unlockVoice();
+    if (rec) { try { rec.stop(); } catch { /* já parou */ } return; }  // tocar de novo = terminei de falar
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { toast("Ditado por voz não disponível neste navegador."); return; }
-    const rec = new SR();
-    rec.lang = "pt-BR";
-    rec.interimResults = false;
-    $("mic").classList.add("listening");
-    rec.onresult = e => { const t = e.results[0][0].transcript; $("sayInput").value = t; autosize(); ask(t); };
-    rec.onerror = () => toast("Não consegui ouvir. Tente novamente.");
-    rec.onend = () => $("mic").classList.remove("listening");
-    rec.start();
+    if (!SR) {
+      toast("Este navegador não faz ditado aqui. Use o microfone do teclado para falar a pergunta.");
+      $("sayInput").focus();
+      return;
+    }
+    stopVoice();
+    heard = "";
+    try {
+      rec = new SR();
+      rec.lang = "pt-BR";
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.onstart = () => {
+        $("mic").classList.add("listening");
+        $("mic").setAttribute("aria-label", "Parar de ouvir");
+        $("sayInput").value = ""; $("sayInput").placeholder = "Ouvindo… pode falar";
+      };
+      rec.onresult = e => {
+        let text = "";
+        for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+        heard = text.trim();
+        $("sayInput").value = heard; autosize();
+      };
+      rec.onerror = e => {
+        const code = e?.error || "";
+        if (code === "aborted") return;
+        const msg = (MIC_ERRORS[code] || (() => "Não consegui ouvir (" + (code || "erro") + "). Tente de novo ou use o microfone do teclado."))();
+        toast(msg);
+        $("sayStatus").textContent = msg.length > 70 ? "Microfone indisponível — veja o aviso" : msg;
+      };
+      rec.onend = () => {
+        const text = heard;
+        micDone();
+        if (text) ask(text);
+      };
+      rec.start();
+    } catch (err) {
+      micDone();
+      toast("Não consegui ligar o microfone. Tente de novo ou use o microfone do teclado.");
+    }
   });
+  // destrava a voz num toque que não seja o do microfone
+  $("sayChat").addEventListener("pointerdown", e => { if (!e.target.closest("#mic")) unlockVoice(); });
+  document.addEventListener("click", e => { if (e.target.closest('[data-tab="say"]')) unlockVoice(); }, true);
   document.addEventListener("kwmt:tab", e => { if (e.detail === "say") checkMode(); });
 
   window.KWMTSay = { ask, newConversation, loadConversation, state, format };
