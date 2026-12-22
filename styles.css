@@ -913,3 +913,27 @@ body[data-scene=settings] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .pay-open-body{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .pay-open-body select{flex:1 1 180px}
 .lesson-row .request-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---- Aulas de agora × Histórico completo (tela própria) ---- */
+.recent-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.recent-head h2{margin:0}
+.history-open-btn{min-height:42px}
+.history-open-btn b{margin-left:4px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.12);font-size:12px}
+.lesson-recent .note{margin:6px 0 10px}
+.history-sheet{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;align-items:flex-end}
+.history-sheet[hidden]{display:none}
+.history-backdrop{position:absolute;inset:0;background:rgba(3,6,16,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.history-panel{position:relative;width:min(860px,100%);height:min(94dvh,100%);overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 28px;border-radius:24px 24px 0 0;
+  background:rgba(10,18,38,.97);border:1px solid var(--glass-line);box-shadow:0 -10px 40px rgba(0,0,0,.5);animation:kwmt-sheet .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes kwmt-sheet{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.history-top{position:sticky;top:-16px;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:-16px -14px 10px;padding:16px 14px 10px;background:rgba(10,18,38,.97);border-bottom:1px solid rgba(255,255,255,.07)}
+.history-top h2{margin:0}
+body.sheet-open{overflow:hidden}
+@media(min-width:900px){.history-sheet{align-items:center}.history-panel{border-radius:24px;height:min(88vh,900px)}}
+@media (prefers-reduced-motion:reduce){.history-panel{animation:none}}
+.undo-open{display:inline-block;width:100%}
+.undo-open>summary{display:inline-flex;align-items:center;min-height:38px;padding:7px 12px;border-radius:12px;border:1px dashed rgba(255,255,255,.25);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+.undo-open>summary::-webkit-details-marker{display:none}
+.undo-open[open]>summary{border-color:#E0A84A;color:#F5C77A}
+.undo-body{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:10px;border-radius:12px;background:rgba(224,168,74,.08);border:1px solid rgba(224,168,74,.3)}
+.undo-body p{flex-basis:100%;margin:0;font-size:13px;color:var(--ink)}

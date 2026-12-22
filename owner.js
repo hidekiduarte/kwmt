@@ -407,6 +407,9 @@
       if (paid) actions.push('<button class="secondary" type="button" data-private-void="' + esc(l.lesson_id) + '">Estornar pagamento</button>');
     }
     const priceText = group ? 'turma de ' + (l.student_count || (l.students || []).length) + ' · ' + money(l.total) + ' no total (' + money(l.price) + ' cada)' : money(l.price);
+    if (l.status === "completed") actions.push('<details class="undo-open"><summary>↩ Desfazer realizada</summary><div class="undo-body"><p>Marcou como realizada sem querer?</p>' +
+      '<button class="secondary" type="button" data-private-undo="' + esc(l.lesson_id) + '" data-target="cancelled">A aula foi cancelada</button>' +
+      '<button class="secondary" type="button" data-private-undo="' + esc(l.lesson_id) + '" data-target="scheduled">Voltar para agendada</button></div></details>');
     if (l.status === "completed" && !l.student_package_id) actions.push('<button class="secondary" type="button" data-private-fix="' + esc(l.lesson_id) + '" data-total="' + Number(group ? l.total : l.price) + '" data-count="' + Number(group ? (l.student_count || 1) : 1) + '">Corrigir valor</button>');
     const payText = group
       ? (l.paid_count || 0) + ' de ' + (l.student_count || 0) + ' pagaram'
@@ -464,7 +467,30 @@
         byDay(items, false) + "</details>";
     }).join("");
   }
+  // Tela da aba Aulas: só o que está acontecendo agora (confirmar presença, próximos 7 dias, dadas nos últimos 7 dias).
+  // O resto fica no "Histórico completo", que abre numa tela própria.
+  const DAY_MS = 864e5;
+  function renderPrivateRecent() {
+    const box = $("privateRecent");
+    if (!box) return;
+    const now = Date.now();
+    const groups = { confirm: [], next: [], done: [] };
+    privateRows.forEach(l => {
+      const b = bucketOf(l), t = new Date(l.starts_at).getTime();
+      if (b === "confirm") groups.confirm.push(l);
+      else if (b === "next" && t - now <= 7 * DAY_MS) groups.next.push(l);
+      else if (b === "done" && now - t <= 7 * DAY_MS) groups.done.push(l);
+    });
+    const html = section("confirm", "Confirmar presença", "já passaram e ainda não foram confirmadas", groups.confirm) +
+      section("next", "Próximos 7 dias", "", groups.next, { asc: true }) +
+      section("done", "Dadas nos últimos 7 dias", "", groups.done);
+    box.className = html ? "" : "empty";
+    box.innerHTML = html || (privateRows.length ? "Nada nos últimos 7 dias nem nos próximos. Veja tudo em Histórico completo." : "Nenhuma aula particular registrada.");
+    const btn = $("openHistory");
+    if (btn) btn.innerHTML = "📚 Histórico completo <b>" + privateRows.length + "</b>";
+  }
   function renderPrivateHistory() {
+    renderPrivateRecent();
     const target = $("privateHistory"), tabs = $("privateTeacherTabs"), filters = $("privateFilters");
     if (!target) return;
     const counts = new Map();
@@ -518,6 +544,42 @@
     privateTeacher = tab.dataset.privateTeacher;
     renderPrivateHistory();
   });
+  function onHist(type, fn) {
+    for (const id of ["privateHistory", "privateRecent"]) $(id)?.addEventListener(type, fn);
+  }
+  function openHistory(open) {
+    const sheet = $("historySheet");
+    if (!sheet) return;
+    sheet.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+    if (open) { renderPrivateHistory(); setTimeout(() => $("privateSearch")?.focus({ preventScroll: true }), 50); }
+  }
+  $("openHistory")?.addEventListener("click", () => openHistory(true));
+  document.querySelectorAll("[data-history-close]").forEach(b => b.addEventListener("click", () => openHistory(false)));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("historySheet") && !$("historySheet").hidden) openHistory(false); });
+
+  // Desfazer "realizada": cancelada ou de volta para agendada
+  onHist("click", async event => {
+    const b = event.target.closest("[data-private-undo]");
+    if (!b) return;
+    const toCancel = b.dataset.target === "cancelled";
+    const lesson = privateRows.find(r => r.lesson_id === b.dataset.privateUndo);
+    const who = lesson ? lesson.student + " (" + dateTime(lesson.starts_at) + ")" : "esta aula";
+    const msg = toCancel
+      ? "Marcar " + who + " como CANCELADA?\n\nO valor do professor por esta aula sai do relatório" + (lesson?.student_package_id ? " e o crédito volta para o pacote" : "") + "."
+      : "Voltar " + who + " para AGENDADA?\n\nO valor do professor sai do relatório até você confirmar a presença de novo" + (lesson?.student_package_id ? "; o crédito volta para o pacote" : "") + ". Pagamentos do aluno ficam como estão.";
+    if (!confirm(msg)) return;
+    b.disabled = true;
+    try {
+      const r = await rpc("undo_lesson_completion", { p_lesson_id: b.dataset.privateUndo, p_target: b.dataset.target });
+      toast((toCancel ? "Aula cancelada." : "Aula voltou para agendada.") +
+        (Number(r?.teacher_payout_removed) > 0 ? " Saiu " + money(r.teacher_payout_removed) + " do professor." : "") +
+        (r?.package_credit_returned ? " Crédito devolvido ao pacote." : ""));
+      document.dispatchEvent(new CustomEvent("kwmt:payouts-changed"));
+      await Promise.all([refreshPrivateHistory(), refreshDashboard()]);
+    } catch (error) { toast(messageOf(error)); b.disabled = false; }
+  });
+
   async function refreshPrivateHistory() {
     const target = $("privateHistory");
     if (!target) return;
@@ -586,7 +648,7 @@
   }
 
   // Corrigir o valor de uma aula concluída (ex.: turma de 2 lançada como R$300 por aluno).
-  $("privateHistory")?.addEventListener("click", async event => {
+  onHist("click", async event => {
     const fix = event.target.closest("[data-private-fix]");
     if (!fix) return;
     const count = Number(fix.dataset.count) || 1;
@@ -605,13 +667,13 @@
   });
 
   document.addEventListener("kwmt:payment-settings", () => { if ($("privateHistory")?.querySelector("[data-private-method]")) refreshPrivateHistory(); });
-  $("privateHistory")?.addEventListener("change", event => {
+  onHist("change", event => {
     const sel = event.target.closest("[data-private-method]");
     if (!sel) return;
-    const inst = document.querySelector('[data-private-inst="' + sel.dataset.privateMethod + '"]');
+    const inst = (sel.closest(".item") || document).querySelector('[data-private-inst="' + sel.dataset.privateMethod + '"]');
     if (inst) inst.hidden = sel.value !== "credit_card|mp_tap";
   });
-  $("privateHistory")?.addEventListener("click", async event => {
+  onHist("click", async event => {
     const button = event.target.closest("[data-private-confirm],[data-private-cancel],[data-private-pay],[data-private-void]");
     if (!button) return;
     button.disabled = true;
@@ -624,11 +686,12 @@
         await rpc("cancel_lesson", { p_lesson_id: button.dataset.privateCancel });
         toast("Aula cancelada.");
       } else if (button.dataset.privatePay) {
-        const raw = document.querySelector('[data-private-method="' + button.dataset.privatePay + '"]')?.value || "pix|direct";
+        const scope = button.closest(".item") || document;
+        const raw = scope.querySelector('[data-private-method="' + button.dataset.privatePay + '"]')?.value || "pix|direct";
         const P = window.KWMTPayments;
         const { method, channel } = P ? P.parse(raw) : { method: raw, channel: "direct" };
         const inst = channel === "mp_tap" && method === "credit_card"
-          ? Number(document.querySelector('[data-private-inst="' + button.dataset.privatePay + '"]')?.value || 1) : 1;
+          ? Number(scope.querySelector('[data-private-inst="' + button.dataset.privatePay + '"]')?.value || 1) : 1;
         if (P && channel !== "direct") {
           await P.loadRates();
           const q = P.quote(Number(button.dataset.price), raw, inst);
