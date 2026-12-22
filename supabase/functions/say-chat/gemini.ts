@@ -68,27 +68,40 @@ export function fromChatResponse(data: Record<string, unknown>): ModelResponse {
   };
 }
 
-/** Chamada real ao Gemini. Se o modelo configurado não existir, tenta os de reserva. */
-export function geminiCaller(apiKey: string, models: string[], maxTokens: number, fetcher: typeof fetch = fetch): CallModel {
+/** Chamada real ao Gemini. Se o modelo não existir ou estiver sobrecarregado, tenta de novo e passa para os de reserva. */
+export function geminiCaller(apiKey: string, models: string[], maxTokens: number, fetcher: typeof fetch = fetch, retryDelayMs = 900): CallModel {
   let working: string | null = null;
+  const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res, rej) => {
+    const t = setTimeout(res, ms);
+    signal.addEventListener("abort", () => { clearTimeout(t); rej(new ModelError("Pergunta interrompida.")); }, { once: true });
+  });
   return async (body, signal) => {
-    const list = working ? [working] : models;
-    let lastStatus = 0;
+    const list = working ? [working, ...models.filter(m => m !== working)] : models;
+    let lastStatus = 0, busy = false;
     for (const model of list) {
-      const r = await fetcher(BASE, {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify(toChatBody(body, model, maxTokens)),
-        signal,
-      });
-      if (r.ok) { working = model; return fromChatResponse(await r.json()); }
-      const text = await r.text().catch(() => "");
-      lastStatus = r.status;
-      if (r.status === 404 || (r.status === 400 && /model/i.test(text) && /not found|not supported|unknown|invalid/i.test(text))) continue;
-      if (r.status === 401 || r.status === 403 || /api key not valid|API_KEY_INVALID|permission/i.test(text)) throw new ModelError("Chave do Gemini inválida no servidor.");
-      if (r.status === 429) throw new ModelError("O Gemini está limitando as chamadas agora (limite grátis do dia ou por minuto). Tente em instantes.");
-      throw new ModelError("Gemini respondeu " + r.status + ": " + text.slice(0, 200));
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const r = await fetcher(BASE, {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify(toChatBody(body, model, maxTokens)),
+          signal,
+        });
+        if (r.ok) { working = model; return fromChatResponse(await r.json()); }
+        const text = await r.text().catch(() => "");
+        lastStatus = r.status;
+        // sobrecarga passageira do Google: espera um pouco e tenta de novo; na 2ª vez, vai para o próximo modelo
+        if (r.status === 503 || r.status === 500 || r.status === 502 || r.status === 504 || /UNAVAILABLE|overloaded|high demand/i.test(text)) {
+          busy = true;
+          if (attempt === 0) { await sleep(retryDelayMs, signal); continue; }
+          break;
+        }
+        if (r.status === 404 || (r.status === 400 && /model/i.test(text) && /not found|not supported|unknown|invalid/i.test(text))) break;
+        if (r.status === 401 || r.status === 403 || /api key not valid|API_KEY_INVALID|permission/i.test(text)) throw new ModelError("Chave do Gemini inválida no servidor.");
+        if (r.status === 429) throw new ModelError("O Gemini está limitando as chamadas agora (limite grátis do dia ou por minuto). Tente em instantes.");
+        throw new ModelError("Gemini respondeu " + r.status + ": " + text.slice(0, 200));
+      }
     }
+    if (busy) throw new ModelError("O Gemini está sobrecarregado agora (muita gente usando ao mesmo tempo). Tente de novo em instantes.");
     throw new ModelError("Nenhum modelo do Gemini disponível (" + lastStatus + ").");
   };
 }

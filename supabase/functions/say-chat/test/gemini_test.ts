@@ -105,6 +105,25 @@ Deno.test("gemini: modelo inexistente → tenta o de reserva e guarda o que func
   assertEquals(sent.map(s => s.body.model), ["gemini-x", "gemini-flash-latest", "gemini-flash-latest"]);
 });
 
+Deno.test("gemini: sobrecarga (503) tenta de novo e depois troca de modelo", async () => {
+  const busy = { status: 503, text: '{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}' };
+  const { f, sent } = fakeFetch(busy, busy, { json: chatText("Agora foi!") });
+  const call = geminiCaller("K", ["gemini-a", "gemini-b"], 1000, f, 5);
+  const r = await runTurn({ history: [{ role: "user", content: "oi" }], schoolId: SCHOOL, schoolName: "E", userName: "H", now: NOW }, { callModel: call, db, config: cfg });
+  assertEquals(r.reply, "Agora foi!");
+  assertEquals(sent.map(s => s.body.model), ["gemini-a", "gemini-a", "gemini-b"]);
+});
+
+Deno.test("gemini: sobrecarga em todos vira mensagem clara", async () => {
+  const busy = { status: 503, text: "UNAVAILABLE" };
+  const { f, sent } = fakeFetch(busy, busy, busy, busy);
+  const call = geminiCaller("K", ["gemini-a", "gemini-b"], 1000, f, 5);
+  const r = await runTurn({ history: [{ role: "user", content: "oi" }], schoolId: SCHOOL, schoolName: "E", userName: "H", now: NOW }, { callModel: call, db, config: cfg });
+  assertEquals(r.status, "error");
+  assertStringIncludes(r.error ?? "", "sobrecarregado");
+  assertEquals(sent.length, 4);
+});
+
 Deno.test("gemini: chave errada e limite viram mensagens claras", async () => {
   const bad = await turn([{ role: "user", content: "oi" }], fakeFetch({ status: 400, text: "API key not valid. Please pass a valid API key." }).f);
   assertEquals(bad.status, "error");
