@@ -937,3 +937,26 @@ body.sheet-open{overflow:hidden}
 .undo-open[open]>summary{border-color:#E0A84A;color:#F5C77A}
 .undo-body{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:10px;border-radius:12px;background:rgba(224,168,74,.08);border:1px solid rgba(224,168,74,.3)}
 .undo-body p{flex-basis:100%;margin:0;font-size:13px;color:var(--ink)}
+
+/* ---- Aba Histórico: pagamentos e aulas feitas ---- */
+.hist-shortcut{margin-top:10px}
+.hist-views b{margin-left:4px;font-size:12px;opacity:.75}
+.hist-views b:empty{display:none}
+#histSearch{flex:1 1 100%;min-height:42px;padding:9px 12px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(5,11,24,.72);color:var(--ink);font:inherit}
+@media(min-width:700px){#histSearch{flex:0 1 260px}}
+.hist-list .hist-day{margin-bottom:10px;border-radius:14px;background:rgba(5,11,24,.35);border:1px solid rgba(255,255,255,.07);padding:0 6px 4px}
+.hist-day-label .pos{color:#9EE0C2;font-weight:800}
+.hist-day-label .neg{color:#F5A38F;font-weight:800}
+.hist-pay .lr-body strong{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.hist-pay .lr-body strong .pill{margin-top:0;font-size:11px;padding:1px 8px}
+.pill.type-aula,.pill.type-pacote,.pill.type-aluguel{background:rgba(47,143,107,.22);border-color:rgba(47,143,107,.45);color:#9EE0C2}
+.pill.type-professor,.pill.type-despesa,.pill.type-reembolso{background:rgba(184,74,52,.18);border-color:rgba(184,74,52,.45);color:#F5A38F}
+.hist-amount{margin-left:auto;padding-left:8px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hist-amount.in{color:#9EE0C2}
+.hist-amount.out{color:#F5A38F}
+.hist-amount.void{text-decoration:line-through;color:var(--muted)}
+.hist-pay.is-void .lr-body strong{opacity:.7}
+.hist-tags{display:flex;flex-wrap:wrap;gap:6px}
+.pay-tag.muted{background:rgba(255,255,255,.08);color:var(--muted)}
+.stat strong.neg{color:#F5A38F}
+.hist-copy{margin-top:8px}
