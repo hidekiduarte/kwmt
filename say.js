@@ -117,10 +117,24 @@
   // no primeiro toque "destravamos" a voz com uma fala vazia; depois a resposta pode ser lida sozinha.
   const canSpeak = () => "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
   let voiceUnlocked = false, ptVoice = null, speakingBtn = null;
+  // Voz FEMININA e o mais natural possível entre as vozes que o aparelho tem.
+  // Nomes conhecidos de vozes femininas em português (Apple, Google, Microsoft, Samsung, Android).
+  const FEMALE = /luciana|francisca|fernanda|vit[oó]ria|thalita|leila|raquel|helena|maria|joana|catarina|camila|leticia|let[ií]cia|brenda|manuela|giovanna|yara|elza|female|feminin|mulher|google portugu[eê]s do brasil/i;
+  const MALE = /daniel|felipe|ant[oô]nio|ricardo|diego|fabio|f[aá]bio|julio|j[uú]lio|humberto|donato|nicolau|valerio|macerio|male\b|masculin|homem/i;
+  const NATURAL = /natural|neural|online|enhanced|premium|aprimorad|siri|wavenet/i;
+  function voiceScore(v) {
+    let score = 0;
+    if (/^pt[-_]BR/i.test(v.lang)) score += 100; else if (/^pt/i.test(v.lang)) score += 40; else return -1;
+    if (FEMALE.test(v.name)) score += 50;
+    if (MALE.test(v.name)) score -= 80;
+    if (NATURAL.test(v.name)) score += 25;
+    if (v.localService === false) score += 5;  // vozes da nuvem costumam soar melhor
+    return score;
+  }
   function pickVoice() {
     if (!canSpeak()) return null;
-    const voices = speechSynthesis.getVoices?.() || [];
-    ptVoice = voices.find(v => /^pt[-_]BR/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang)) || null;
+    const voices = (speechSynthesis.getVoices?.() || []).map(v => ({ v, s: voiceScore(v) })).filter(x => x.s >= 0).sort((a, b) => b.s - a.s);
+    ptVoice = voices.length ? voices[0].v : null;
     return ptVoice;
   }
   if (canSpeak()) { pickVoice(); speechSynthesis.addEventListener?.("voiceschanged", pickVoice); }
@@ -129,10 +143,22 @@
     voiceUnlocked = true;
     try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "pt-BR"; speechSynthesis.speak(u); speechSynthesis.resume?.(); } catch { /* sem voz */ }
   }
+  // Texto pensado para ouvir: dinheiro, datas e horas do jeito que a gente fala.
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   function plainForVoice(text) {
     return String(text || "")
-      .replace(/\*\*/g, "").replace(/^#+\s*/gm, "").replace(/^\s*[-•*]\s+/gm, "").replace(/^\s*\d+[.)]\s+/gm, "")
-      .replace(/R\$\s?/g, "R$ ").replace(/\s+\n/g, "\n").trim().slice(0, 1500);
+      .replace(/\*\*|__|`/g, "").replace(/^#+\s*/gm, "").replace(/^\s*[-•*]\s+/gm, "").replace(/^\s*\d+[.)]\s+/gm, "")
+      .replace(/R\$\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?/g, (_, reais, cents) => {
+        const r = reais.replace(/\./g, ""), c = cents && cents !== "00" ? Number(cents) : 0;
+        return (r === "1" ? "1 real" : reais + " reais") + (c ? " e " + c + " centavos" : "");
+      })
+      .replace(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g, (m, d, mo, y) => {
+        const mi = Number(mo) - 1;
+        return mi >= 0 && mi < 12 && Number(d) >= 1 && Number(d) <= 31 ? Number(d) + " de " + MESES[mi] + (y ? " de " + y : "") : m;
+      })
+      .replace(/\b(\d{1,2})[:h](\d{2})\b/g, (_, h, mi) => Number(h) + (mi === "00" ? (Number(h) === 1 ? " hora" : " horas") : " e " + Number(mi)))
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+      .replace(/\s*·\s*/g, ", ").replace(/\s+\n/g, "\n").trim().slice(0, 1500);
   }
   function stopVoice() {
     if (canSpeak()) speechSynthesis.cancel();
@@ -151,7 +177,8 @@
         const u = new SpeechSynthesisUtterance(part);
         u.lang = "pt-BR";
         if (ptVoice || pickVoice()) u.voice = ptVoice;
-        u.rate = 1.05;
+        u.rate = 1;
+        u.pitch = ptVoice && MALE.test(ptVoice.name) ? 1.25 : 1.05;  // se o aparelho só tem voz masculina, deixa mais aguda
         if (i === parts.length - 1) u.onend = u.onerror = () => { if (speakingBtn === btn && btn) { btn.textContent = "🔊 Ouvir"; speakingBtn = null; } };
         speechSynthesis.speak(u);
       });
@@ -209,7 +236,7 @@
         return;
       }
       state.ctrl = new AbortController();
-      const r = await callFn({ message: q, conversation_id: state.conversation }, state.ctrl.signal);
+      const r = await callFn({ message: q, conversation_id: state.conversation, voice: state.voice }, state.ctrl.signal);
       state.conversation = r.conversation_id || state.conversation;
       if (!$("sayTitle").dataset.fixed) { $("sayTitle").textContent = q.length > 42 ? q.slice(0, 40) + "…" : q; $("sayTitle").dataset.fixed = "1"; }
       typing(false);

@@ -62,6 +62,12 @@ Os limites por escola só mudam pelo SQL (o dono não consegue aumentar o própr
 - `say_usage`: uma linha por pergunta (situação, modelo, tokens de entrada/saída, ferramentas, duração, erro). O dono consulta pelo `say_usage_summary()`.
 - Logs da função (Supabase → Edge Functions → say-chat → Logs): uma linha JSON por pergunta com usuário, escola, ferramentas, tokens, custo estimado em US$ e erro — **sem o texto da conversa**.
 
+### Voz e jeito de conversar (dez/2026)
+- A SAY conversa sobre qualquer assunto, com jeito natural e feminino. Os dados da escola continuam vindo só das ferramentas.
+- Quando "Ler respostas em voz alta" está ligado, o app avisa o servidor (`voice: true`) e a SAY responde como quem fala: frases curtas, sem listas, valores arredondados.
+- A voz usada é a melhor voz **feminina em português** que o aparelho tem. A preferência vai para as vozes "naturais", como Francisca (Microsoft), Luciana (Apple) ou Google português do Brasil. Dinheiro, datas e horas são lidos do jeito falado ("1.500 reais", "21 de dezembro", "9 e 30").
+- Voz de IA da OpenAI: o endpoint de texto-para-fala (`tts-1`, `gpt-4o-mini-tts`) foi descontinuado e desliga em 06/01/2027. O caminho indicado é a Realtime API (`gpt-realtime-2.1-mini`), que serve para uma conversa por voz em tempo real. Essa é a próxima etapa e precisa da chave da OpenAI ligada.
+
 ## 2. Como ligar (passo a passo)
 
 1. Crie uma chave em https://platform.openai.com → API keys (de preferência num projeto só do KWMT, com limite de gasto mensal).

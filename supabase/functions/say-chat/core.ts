@@ -21,6 +21,7 @@ export type TurnInput = {
   schoolName: string;
   userName: string;
   now?: Date;
+  voice?: boolean;  // a resposta vai ser lida em voz alta
 };
 export type TurnResult = {
   reply: string;
@@ -60,7 +61,7 @@ export async function runTurn(input: TurnInput, deps: { callModel: CallModel; db
   const instructions = buildInstructions({
     schoolName: input.schoolName, userName: input.userName,
     today: today.split("-").reverse().join("/"), weekday: WEEKDAYS[sp.getUTCDay()],
-    nowTime: sp.toISOString().slice(11, 16),
+    nowTime: sp.toISOString().slice(11, 16), voice: input.voice === true,
   });
 
   const cards: Card[] = [];

@@ -61,7 +61,7 @@ Deno.serve(async req => {
   if (!url || !anon) return json(500, { error: "Servidor sem configuração do Supabase." });
   if (!jwt) return json(401, { error: "Entre na sua conta para usar a SAY." });
 
-  let body: { message?: unknown; conversation_id?: unknown; check?: unknown };
+  let body: { message?: unknown; conversation_id?: unknown; check?: unknown; voice?: unknown };
   try { body = await req.json(); } catch { return json(400, { error: "Pedido inválido." }); }
 
   const client = createClient(url, anon, {
@@ -91,7 +91,7 @@ Deno.serve(async req => {
 
   // 2) conversa com o modelo e ferramentas
   const result = await runTurn(
-    { history: b.history, schoolId: b.school_id, schoolName: b.school_name, userName: b.user_name },
+    { history: b.history, schoolId: b.school_id, schoolName: b.school_name, userName: b.user_name, voice: body.voice === true },
     { callModel: openAiCaller(apiKey), db: supabaseDb(client), signal: req.signal },
   );
   const duration = Date.now() - started;

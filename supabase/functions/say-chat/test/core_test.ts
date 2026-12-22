@@ -63,6 +63,20 @@ Deno.test("conversa simples: responde sem ferramentas e manda o pedido certo à 
   assertStringIncludes(String(b.instructions), "Escola HD");
   assertStringIncludes(String(b.instructions), "domingo, 20/12/2026, 12:30");
   assertStringIncludes(String(b.instructions), "Nunca invente");
+  assertStringIncludes(String(b.instructions), "qualquer assunto");
+  assert(!String(b.instructions).includes("RESPOSTA FALADA"), "sem voz, sem regras de fala");
+});
+
+Deno.test("modo voz: instruções pedem fala natural, curta e sem listas", async () => {
+  const { db } = fakeDb();
+  const m = script(text("Hoje você tem duas aulas, às nove e às onze."));
+  await runTurn({ history: [{ role: "user", content: "agenda?" }], schoolId: SCHOOL, schoolName: "Escola HD", userName: "Hideki Duarte", now: NOW, voice: true },
+    { callModel: m.call, db, config: cfg });
+  const ins = String(m.bodies[0].instructions);
+  assertStringIncludes(ins, "RESPOSTA FALADA");
+  assertStringIncludes(ins, "Nada de listas");
+  assertStringIncludes(ins, "(Hideki)");
+  assertStringIncludes(ins, "no feminino");
 });
 
 Deno.test("pergunta financeira: chama a ferramenta, devolve o resultado ao modelo e soma tokens", async () => {
