@@ -1,12 +1,13 @@
 // KWMT · SAY — Edge Function `say-chat`.
 // POST { message: string, conversation_id?: uuid }  (cabeçalho Authorization: Bearer <JWT do Supabase>)
 // 1) confere o JWT e a pessoa; 2) say_begin_turn confere dono/escola/cota e grava a pergunta;
-// 3) conversa com a OpenAI usando ferramentas de leitura (sempre com o token da pessoa, nunca service_role);
-// 4) say_finish_turn grava a resposta e o consumo. A chave da OpenAI só existe aqui (segredo OPENAI_API_KEY).
+// 3) conversa com a IA (Gemini ou OpenAI) usando ferramentas de leitura (sempre com o token da pessoa, nunca service_role);
+// 4) say_finish_turn grava a resposta e o consumo. As chaves só existem aqui (segredos GEMINI_API_KEY / OPENAI_API_KEY).
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { SAY_CONFIG } from "./config.ts";
+import { GEMINI_CONFIG, SAY_CONFIG, pickProvider } from "./config.ts";
 import { openAiCaller, runTurn } from "./core.ts";
+import { geminiCaller } from "./gemini.ts";
 import type { Db, Query } from "./tools.ts";
 
 const CORS = {
@@ -71,10 +72,11 @@ Deno.serve(async req => {
   const { data: who, error: authError } = await client.auth.getUser(jwt);
   if (authError || !who?.user) return json(401, { error: "Sessão expirada. Entre de novo." });
 
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
+  const brain = pickProvider();
+  const modelName = brain?.provider === "gemini" ? GEMINI_CONFIG.models[0] : SAY_CONFIG.model;
   // "check": o app pergunta se a IA está ligada, sem gastar cota
-  if (body.check === true) return json(200, { ready: !!apiKey, model: SAY_CONFIG.model });
-  if (!apiKey) return json(503, { error: "A SAY com IA ainda não foi ligada: falta configurar a chave da OpenAI no servidor.", code: "not_configured" });
+  if (body.check === true) return json(200, { ready: !!brain, provider: brain?.provider ?? null, model: brain ? modelName : null });
+  if (!brain) return json(503, { error: "A SAY com IA ainda não foi ligada: falta configurar a chave da IA (Gemini ou OpenAI) no servidor.", code: "not_configured" });
 
   const message = typeof body.message === "string" ? body.message : "";
   const conversationId = typeof body.conversation_id === "string" && /^[0-9a-f-]{36}$/i.test(body.conversation_id) ? body.conversation_id : null;
@@ -92,10 +94,15 @@ Deno.serve(async req => {
   // 2) conversa com o modelo e ferramentas
   const result = await runTurn(
     { history: b.history, schoolId: b.school_id, schoolName: b.school_name, userName: b.user_name, voice: body.voice === true },
-    { callModel: openAiCaller(apiKey), db: supabaseDb(client), signal: req.signal },
+    {
+      callModel: brain.provider === "gemini" ? geminiCaller(brain.key, GEMINI_CONFIG.models, GEMINI_CONFIG.maxOutputTokens) : openAiCaller(brain.key),
+      db: supabaseDb(client), signal: req.signal,
+      config: { ...SAY_CONFIG, model: modelName },
+    },
   );
   const duration = Date.now() - started;
-  const cost = (result.inputTokens * SAY_CONFIG.priceInputPerM + result.outputTokens * SAY_CONFIG.priceOutputPerM) / 1e6;
+  // Gemini no nível grátis não cobra; o custo estimado só vale para a OpenAI
+  const cost = brain.provider === "gemini" ? 0 : (result.inputTokens * SAY_CONFIG.priceInputPerM + result.outputTokens * SAY_CONFIG.priceOutputPerM) / 1e6;
 
   // 3) grava resposta e consumo
   const { error: finishError } = await client.rpc("say_finish_turn", {
@@ -105,7 +112,7 @@ Deno.serve(async req => {
     p_duration_ms: duration, p_status: req.signal.aborted ? "stopped" : result.status, p_error: result.error ?? null,
   });
   log(result.status, {
-    user: who.user.id, school: b.school_id, usage: b.usage_id, model: result.model, rounds: result.rounds,
+    user: who.user.id, school: b.school_id, usage: b.usage_id, provider: brain.provider, model: result.model, rounds: result.rounds,
     tools: result.tools, tool_calls: result.toolCalls, in: result.inputTokens, out: result.outputTokens,
     usd: Number(cost.toFixed(5)), ms: duration, error: result.error ?? null, finish_error: finishError ? friendly(finishError) : null,
   });

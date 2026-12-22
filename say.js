@@ -1,5 +1,5 @@
 /* KWMT — SAY: chat com a assistente (IA na Edge Function `say-chat`).
- * A chave da OpenAI fica só no servidor; aqui vai apenas o token da sessão do Supabase.
+ * A chave da IA (Gemini ou OpenAI) fica só no servidor; aqui vai apenas o token da sessão do Supabase.
  * Sem IA ligada (ou fora do ar), a SAY responde no modo básico (window.KWMTSayLocal, em app.js).
  */
 (() => {

@@ -15,7 +15,7 @@ App (say.js)  ──POST + token da sessão──►  Edge Function say-chat (Su
 App  ◄── resposta + cartões ────────────────┘
 ```
 
-- **A chave da OpenAI só existe no servidor** (segredo `OPENAI_API_KEY` da Edge Function). O app nunca vê a chave nem usa `service_role`.
+- **A chave da IA só existe no servidor** (segredo `GEMINI_API_KEY` ou `OPENAI_API_KEY` da Edge Function). O app nunca vê a chave nem usa `service_role`.
 - **A IA não acessa o banco diretamente.** Ela só pode pedir as ferramentas abaixo, e cada uma roda com o token de quem perguntou — as mesmas regras (RLS e funções) do app. Toda consulta ainda filtra pela escola da pessoa.
 - **Separação entre escolas:** a escola vem do banco (`current_owner_school`), nunca do que a IA ou o app mandam.
 - **Privacidade:** `store: false` — a OpenAI não guarda as conversas. Telefones e e-mails não são enviados ao modelo.
@@ -70,16 +70,26 @@ Os limites por escola só mudam pelo SQL (o dono não consegue aumentar o própr
 
 ## 2. Como ligar (passo a passo)
 
+A SAY funciona com **Gemini (Google)** ou **OpenAI**. Ela usa a chave que existir no servidor; se houver as duas, usa o Gemini (ou o que estiver em `SAY_PROVIDER`).
+
+**Gemini (tem nível grátis, sem cartão)**
+1. Entre em https://aistudio.google.com/apikey com a conta Google e clique em **Criar chave de API**.
+2. No Supabase **do ambiente de teste** (`kwmt-sistema-staging`): Edge Functions → **Secrets** → adicione `GEMINI_API_KEY` com a chave. **Não mande a chave em conversa.**
+3. Atenção: no nível grátis o Google pode usar o conteúdo das conversas para melhorar os produtos dele. Para dados reais de alunos, o ideal é ligar o faturamento no AI Studio (nível pago não usa os dados).
+4. Modelo padrão `gemini-3.5-flash` (troque com o segredo `GEMINI_MODEL`); se não existir, a SAY tenta `gemini-flash-latest` e `gemini-2.5-flash`.
+
+**OpenAI (paga por uso)**
 1. Crie uma chave em https://platform.openai.com → API keys (de preferência num projeto só do KWMT, com limite de gasto mensal).
-2. No Supabase **do ambiente de teste** (`kwmt-sistema-staging`): Edge Functions → **Secrets** → adicione `OPENAI_API_KEY` com a chave. **Não mande a chave em conversa.**
-3. Pronto: ao abrir a aba SAY, o app pergunta ao servidor se a IA está ligada. Sem a chave, a SAY continua no **modo básico** (respostas simples, como antes).
+2. Adicione o segredo `OPENAI_API_KEY` no mesmo lugar.
+
+Pronto: ao abrir a aba SAY, o app pergunta ao servidor se a IA está ligada. Sem chave, a SAY continua no **modo básico** (respostas simples, como antes).
 
 Opcionais (mesmo lugar, sem novo deploy):
 - `SAY_MODEL` — padrão `gpt-6.1-terra`. Mais barato: `gpt-6-luna`. Mais forte: `gpt-6.2-sol`.
 - `SAY_REASONING` — `low` (padrão), `medium` ou `none`.
 - `SAY_MAX_OUTPUT_TOKENS`, `SAY_TIMEOUT_MS`, `SAY_PRICE_INPUT`, `SAY_PRICE_OUTPUT` (só para o custo estimado nos logs).
 
-Produção: quando aprovado, aplicar a migration `026_say_assistant.sql`, publicar a função `say-chat` e criar o segredo no projeto de produção.
+Produção: quando aprovado, aplicar a migration `026_say_assistant.sql`, publicar a função `say-chat` e criar o segredo (`GEMINI_API_KEY` ou `OPENAI_API_KEY`) no projeto de produção.
 
 ## 3. Estimativa de custo
 

@@ -1,6 +1,9 @@
 // KWMT · SAY — configuração central do cérebro (modelo, limites, preços).
-// Para trocar o modelo, mude o segredo SAY_MODEL no Supabase (sem novo deploy).
-// Nada aqui é segredo; a chave da OpenAI fica só no segredo OPENAI_API_KEY.
+// Dois "cérebros" possíveis, escolhidos pela chave que existir no servidor:
+//   GEMINI_API_KEY → Gemini (Google), tem nível grátis;  OPENAI_API_KEY → OpenAI.
+// Se as duas existirem, vale o segredo SAY_PROVIDER ("gemini" ou "openai"); sem ele, usa o Gemini.
+// Para trocar o modelo, mude GEMINI_MODEL ou SAY_MODEL no Supabase (sem novo deploy).
+// Nada aqui é segredo; as chaves ficam só nos segredos do Supabase.
 
 const env = (name: string): string | undefined => {
   try { return Deno.env.get(name) ?? undefined; } catch { return undefined; }
@@ -8,6 +11,24 @@ const env = (name: string): string | undefined => {
 const num = (name: string, fallback: number): number => {
   const v = Number(env(name));
   return Number.isFinite(v) && v > 0 ? v : fallback;
+};
+
+export type Provider = "gemini" | "openai";
+
+/** Qual IA usar, pela chave que existe. null = nenhuma ligada. */
+export function pickProvider(get: (n: string) => string | undefined = env): { provider: Provider; key: string } | null {
+  const g = get("GEMINI_API_KEY")?.trim(), o = get("OPENAI_API_KEY")?.trim();
+  const pref = (get("SAY_PROVIDER") ?? "").toLowerCase();
+  if (g && o) return pref === "openai" ? { provider: "openai", key: o } : { provider: "gemini", key: g };
+  if (g) return { provider: "gemini", key: g };
+  if (o) return { provider: "openai", key: o };
+  return null;
+}
+
+export const GEMINI_CONFIG = {
+  // Gemini Flash: rápido, bom com ferramentas, tem nível gratuito. Os de reserva entram se o primeiro não existir.
+  models: [env("GEMINI_MODEL") ?? "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash"],
+  maxOutputTokens: num("GEMINI_MAX_OUTPUT_TOKENS", 4000), // o "pensamento" do Gemini conta aqui
 };
 
 export const SAY_CONFIG = {
