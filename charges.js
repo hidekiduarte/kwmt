@@ -80,7 +80,8 @@
       return '<article class="item ch-card" data-ch="' + esc(s.student_id) + '">' +
         '<div class="ch-top"><div><strong>' + esc(s.name) + '</strong><div class="hist-tags">' + tags + '</div></div><span class="ch-total">' + money(it.total) + "</span></div>" +
         '<ul class="ch-items">' + lines + "</ul>" +
-        '<div class="request-actions"><button class="primary" type="button" data-ch-whats="' + esc(s.student_id) + '">Cobrar no WhatsApp</button>' +
+        '<div class="request-actions"><button class="primary" type="button" data-ch-stmt="' + esc(s.student_id) + '">Enviar demonstrativo</button>' +
+        '<button class="secondary" type="button" data-ch-whats="' + esc(s.student_id) + '">Só mensagem no WhatsApp</button>' +
         '<button class="secondary" type="button" data-ch-copy="' + esc(s.student_id) + '">Copiar mensagem</button>' +
         '<button class="secondary" type="button" data-ch-pay="' + esc(s.student_id) + '">Recebi</button></div>' +
         (openPay === s.student_id ? payForm(s, it) : "") + "</article>";
@@ -110,6 +111,115 @@
       s.last_charge_at = new Date().toISOString(); s.charges = Number(s.charges || 0) + 1;
       render();
     } catch (e) { console.warn("[KWMT cobranças]", e); }
+  }
+
+  // ------------------------------------------------------------------ demonstrativo (modelo Gustavo Lucas Surf Coach)
+  // Fundo: cobranca/demonstrativo.jpg (página 1300×1008 pt desenhada em 1,5×). Posições = campos do PDF original.
+  const TPL = { src: "cobranca/demonstrativo.jpg", w: 1950, h: 1512, scale: 1.5, pageH: 1008, rows: 8 };
+  const COLS = [[52, 206], [212, 366], [372, 738], [744, 1008], [1014, 1248]];
+  const rowY = i => [605 - 44 * i, 643 - 44 * i];
+  const box = (x1, y1, x2, y2) => ({ x: x1 * TPL.scale, y: (TPL.pageH - y2) * TPL.scale, w: (x2 - x1) * TPL.scale, h: (y2 - y1) * TPL.scale });
+  const hm = iso => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+  const dm = iso => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+  // Linhas do demonstrativo: cada aula (data, horário, aluno, professor, valor) e cada pacote em aberto
+  function statementRows(s) {
+    const it = itemsOf(s), first = String(s.name || "").trim();
+    return it.lessons.map(l => [dm(l.starts_at), hm(l.starts_at), first + (l.group ? " (turma)" : "") + (l.status === "scheduled" ? " · marcada" : ""), l.teacher || "—", money(l.amount)])
+      .concat(it.packages.map(p => [p.purchased_at ? dm(p.purchased_at) : "—", "—", first + " · pacote " + p.lessons_purchased + " aulas (falta)", "—", money(p.outstanding)]));
+  }
+  function fitText(ctx, text, maxW, size, weight) {
+    let t = String(text ?? ""), sz = size;
+    const font = () => (weight || "500") + " " + sz + "px Helvetica, Arial, sans-serif";
+    ctx.font = font();
+    while (ctx.measureText(t).width > maxW && sz > size * 0.72) { sz -= 1; ctx.font = font(); }
+    if (ctx.measureText(t).width > maxW) { while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1); t += "…"; }
+    return t;
+  }
+  function cellText(ctx, b, text, opts = {}) {
+    const pad = 12, t = fitText(ctx, text, b.w - pad * 2, opts.size || 27, opts.weight);
+    ctx.fillStyle = opts.color || "#111"; ctx.textBaseline = "middle";
+    ctx.textAlign = opts.align || "center";
+    const x = opts.align === "left" ? b.x + pad : opts.align === "right" ? b.x + b.w - pad : b.x + b.w / 2;
+    ctx.fillText(t, x, b.y + b.h / 2 + 1);
+  }
+  // Desenha uma folha (pode ser chamada por testes com um contexto de canvas qualquer)
+  function drawStatement(ctx, img, data) {
+    ctx.drawImage(img, 0, 0, TPL.w, TPL.h);
+    cellText(ctx, box(255, 710, 1245, 740), data.responsible, { align: "left", size: 30, weight: "600" });
+    data.rows.forEach((r, i) => {
+      const [y1, y2] = rowY(i);
+      r.forEach((v, c) => cellText(ctx, box(COLS[c][0], y1, COLS[c][1], y2), v, { align: c === 4 ? "right" : c === 2 || c === 3 ? "left" : "center", weight: c === 4 ? "700" : "500" }));
+    });
+    const tb = box(339, 227, 1239, 269);
+    if (data.last) cellText(ctx, tb, data.total, { align: "left", size: 36, weight: "800" });
+    else cellText(ctx, tb, "continua na folha " + (data.page + 1) + " de " + data.pages, { align: "left", size: 27, weight: "600", color: "#555" });
+    if (data.pages > 1) cellText(ctx, box(1060, 227, 1239, 269), "folha " + data.page + "/" + data.pages, { align: "right", size: 22, color: "#777" });
+  }
+  let tplImg = null;
+  const loadTemplate = () => tplImg ? Promise.resolve(tplImg) : new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => { tplImg = img; resolve(img); };
+    img.onerror = () => reject(new Error("modelo do demonstrativo não carregou"));
+    setTimeout(() => { if (!tplImg) reject(new Error("modelo do demonstrativo demorou para carregar")); }, 15000);
+    img.src = TPL.src;
+  });
+  async function buildStatement(s) {
+    const rows = statementRows(s), pages = Math.max(1, Math.ceil(rows.length / TPL.rows));
+    const probe = document.createElement("canvas");
+    if (typeof probe.toBlob !== "function" || !probe.getContext?.("2d")) throw new Error("este navegador não gera imagens");
+    const img = await loadTemplate();
+    const total = money(itemsOf(s).total), files = [];
+    const safe = String(s.name || "aluno").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "aluno";
+    for (let p = 0; p < pages; p++) {
+      const canvas = document.createElement("canvas"); canvas.width = TPL.w; canvas.height = TPL.h;
+      const ctx = canvas.getContext("2d"); if (!ctx || typeof canvas.toBlob !== "function") throw new Error("este navegador não gera imagens");
+      drawStatement(ctx, img, { responsible: s.name, rows: rows.slice(p * TPL.rows, (p + 1) * TPL.rows), total, page: p + 1, pages, last: p === pages - 1 });
+      const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error("falhou")), "image/jpeg", 0.9));
+      files.push(new File([blob], "Demonstrativo-" + safe + (pages > 1 ? "-" + (p + 1) : "") + ".jpg", { type: "image/jpeg" }));
+    }
+    return files;
+  }
+  function shortMessage(s) {
+    const it = itemsOf(s), first = String(s.name || "").trim().split(/\s+/)[0] || "";
+    const ps = paySettings;
+    const pix = ps?.pix_key ? "\nPix: " + ps.pix_key + (PIX_TYPE[ps.pix_key_type] ? " (" + PIX_TYPE[ps.pix_key_type] + ")" : "") + (ps.pix_holder ? " — " + ps.pix_holder : "") : "";
+    return "Oi, " + first + "! Tudo bem? 🤙\nSegue o demonstrativo " + (it.lessons.length + it.packages.length === 1 ? "do valor em aberto" : "das aulas em aberto") + ".\n*Total: " + money(it.total) + "*" + pix + "\n\nQuando pagar, me manda o comprovante, por favor. Obrigado!";
+  }
+  async function openStatement(s) {
+    await ensureSettings();
+    let files;
+    try { files = await buildStatement(s); }
+    catch (e) { toast("Não foi possível montar o demonstrativo: " + messageOf(e) + ". Use “Só mensagem no WhatsApp”."); return; }
+    document.getElementById("stmtSheet")?.remove();
+    const urls = files.map(f => URL.createObjectURL(f));
+    const canShareFiles = !!(navigator.canShare && navigator.share && navigator.canShare({ files }));
+    const phone = String(s.phone || "").replace(/\D/g, "");
+    const wrap = document.createElement("div");
+    wrap.id = "stmtSheet"; wrap.className = "rename-sheet"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "Demonstrativo de " + s.name);
+    wrap.innerHTML = '<div class="rename-backdrop" data-stmt-close></div><div class="rename-box stmt-box"><h2>Demonstrativo · ' + esc(s.name) + "</h2>" +
+      '<div class="stmt-pages">' + urls.map((u, i) => '<img src="' + u + '" alt="Demonstrativo folha ' + (i + 1) + '">').join("") + "</div>" +
+      '<div class="rename-actions stmt-actions">' +
+      (canShareFiles ? '<button type="button" class="primary" data-stmt-share>Enviar pelo WhatsApp</button>' : "") +
+      '<button type="button" class="' + (canShareFiles ? "secondary" : "primary") + '" data-stmt-download>Baixar imagem' + (files.length > 1 ? "ns" : "") + "</button>" +
+      (canShareFiles ? "" : '<a class="button secondary" target="_blank" rel="noopener" data-stmt-wa href="https://wa.me/' + phone + "?text=" + encodeURIComponent(shortMessage(s)) + '">Abrir WhatsApp</a>') +
+      '<button type="button" class="secondary" data-stmt-close>Fechar</button></div>' +
+      '<p class="note">' + (canShareFiles ? "Escolha o WhatsApp e a conversa do aluno. A mensagem com o total e o Pix vai junto." : "Baixe a imagem, abra o WhatsApp e anexe na conversa do aluno (a mensagem já vai escrita).") + "</p></div>";
+    document.body.appendChild(wrap);
+    const close = () => { urls.forEach(u => URL.revokeObjectURL(u)); wrap.remove(); };
+    wrap.addEventListener("click", async e => {
+      if (e.target.closest("[data-stmt-close]")) return close();
+      if (e.target.closest("[data-stmt-share]")) {
+        try { await navigator.share({ files, text: shortMessage(s), title: "Demonstrativo" }); logCharge(s, "whatsapp"); close(); }
+        catch (err) { if (err?.name !== "AbortError") toast("Não deu para compartilhar: baixe a imagem e envie pelo WhatsApp."); }
+        return;
+      }
+      if (e.target.closest("[data-stmt-download]")) {
+        files.forEach((f, i) => { const a = document.createElement("a"); a.href = urls[i]; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
+        logCharge(s, "copy");
+        return;
+      }
+      if (e.target.closest("[data-stmt-wa]")) logCharge(s, "whatsapp");
+    });
   }
 
   // ------------------------------------------------------------------ "Recebi"
@@ -164,6 +274,12 @@
   // ------------------------------------------------------------------ eventos
   document.addEventListener("click", async e => {
     const t = e.target;
+    const st = t.closest("[data-ch-stmt]");
+    if (st) {
+      const s = rows.find(x => x.student_id === st.dataset.chStmt); if (!s) return;
+      st.disabled = true; try { await openStatement(s); } finally { st.disabled = false; }
+      return;
+    }
     const wa = t.closest("[data-ch-whats]");
     if (wa) {
       const s = rows.find(x => x.student_id === wa.dataset.chWhats); if (!s) return;
@@ -192,5 +308,5 @@
   document.addEventListener("kwmt:tab", e => { if (e.detail === "charges") load(); });
   ["kwmt:payments-changed", "kwmt:students-changed", "kwmt:lessons-changed"].forEach(ev =>
     document.addEventListener(ev, () => { if ($("charges").classList.contains("active")) load(); }));
-  window.KWMTCharges = Object.freeze({ load, message: s => message(s) });
+  window.KWMTCharges = Object.freeze({ load, message: s => message(s), statementRows, drawStatement, TPL });
 })();
