@@ -1306,3 +1306,6 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .le-del-why{font-size:13px;color:var(--muted);margin:0}
 .le-link{background:none;border:0;color:var(--coral);font:inherit;font-size:12px;text-decoration:underline;padding:6px 0 0;cursor:pointer}
 .request-actions .le-btn,.pkg-lesson-actions .le-btn{white-space:nowrap}
+/* botão principal bloqueado: precisa parecer bloqueado (antes ficava laranja forte e "não fazia nada") */
+.primary:disabled,.danger:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.55)}
+.primary:disabled:hover{background:var(--red)}

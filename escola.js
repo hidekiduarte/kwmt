@@ -79,9 +79,9 @@
       const facts = [t.age != null ? t.age + " anos" : "", t.surf_years != null ? t.surf_years + (Number(t.surf_years) === 1 ? " ano" : " anos") + " de surf" : ""].filter(Boolean).join(" · ");
       return '<article class="sc-teacher">' +
         '<div class="sc-teacher-top">' + (t.photo ? '<img loading="lazy" src="' + esc(photoUrl(t.photo)) + '" alt="' + esc(t.name) + '">' : '<span class="sc-teacher-ini" aria-hidden="true">' + esc(initials(t.name)) + "</span>") +
-        "<div>" + (t.role ? "<small>" + esc(t.role) + "</small>" : "") + "<h3>" + esc(t.name) + "</h3>" + (facts ? '<span class="sc-teacher-facts">' + esc(facts) + "</span>" : "") + "</div></div>" +
+        "<div>" + (t.role ? "<small>" + esc(String(t.role).replace(/\*\*|__/g, "").trim()) + "</small>" : "") + "<h3>" + esc(t.name) + "</h3>" + (facts ? '<span class="sc-teacher-facts">' + esc(facts) + "</span>" : "") + "</div></div>" +
         ((t.specialties || []).length ? '<ul class="sc-brands sc-tags">' + t.specialties.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
-        (t.bio ? '<div class="sc-teacher-bio">' + paragraphs(t.bio) + "</div>" : "") +
+        (t.bio ? '<div class="sc-teacher-bio">' + paragraphs(String(t.bio).replace(/\*\*|__/g, "")) + "</div>" : "") +
         ((t.achievements || []).length ? '<ul class="sc-teacher-ach">' + t.achievements.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : "") +
         (t.instagram ? '<a class="sc-insta" href="https://instagram.com/' + encodeURIComponent(t.instagram) + '" target="_blank" rel="noopener">@' + esc(t.instagram) + "</a>" : "") +
         "</article>";

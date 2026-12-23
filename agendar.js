@@ -127,6 +127,8 @@
       '<button type="button" class="bk-option" data-type="' + esc(p.lesson_type_id) + '" data-aud="' + esc(p.audience) + '"><b>' +
       esc((AUD[p.audience] || [p.audience])[0]) + " · " + esc(p.duration_minutes) + " min</b><small>" + esc((AUD[p.audience] || ["", ""])[1]) + " · " + money(p.price) + "</small></button>").join("");
   }
+  // texto do professor sem marcas de formatação coladas (**negrito**, __x__, # título)
+  const plain = v => String(v || "").replace(/\*\*|__/g, "").replace(/^\s*#+\s*/gm, "").replace(/[ \t]+/g, " ").trim();
   function avatar(t) {
     return t.photo ? '<img class="bk-teacher-photo" src="' + esc(photoUrl(t.photo)) + '" alt="Foto de ' + esc(t.name) + '" loading="lazy">'
       : '<span class="bk-teacher-photo bk-teacher-initials" aria-hidden="true">' + esc(initials(t.name)) + "</span>";
@@ -136,12 +138,12 @@
     box.innerHTML = teachers().map(t => {
       const facts = [t.age ? t.age + " anos" : "", t.surf_years ? "surfa há " + t.surf_years + " anos" : ""].filter(Boolean).join(" · ");
       const spec = (t.specialties || []).filter(Boolean).slice(0, 6);
-      const bio = String(t.bio || "").trim();
+      const bio = plain(t.bio);
       const long = bio.length > 170;
       return '<div class="bk-teacher' + (st.teacher === t.id ? " selected" : "") + '" role="listitem">' +
         '<button type="button" class="bk-teacher-pick" data-teacher="' + esc(t.id) + '" aria-pressed="' + (st.teacher === t.id) + '">' +
           avatar(t) +
-          '<span class="bk-teacher-head"><b>' + esc(t.name) + "</b>" + (t.role ? "<small>" + esc(t.role) + "</small>" : "") +
+          '<span class="bk-teacher-head"><b>' + esc(t.name) + "</b>" + (t.role ? "<small>" + esc(plain(t.role)) + "</small>" : "") +
           (facts ? '<small class="bk-teacher-facts">' + esc(facts) + "</small>" : "") + "</span>" +
           '<span class="bk-teacher-check" aria-hidden="true"></span></button>' +
         (spec.length ? '<div class="bk-teacher-tags">' + spec.map(x => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") +
