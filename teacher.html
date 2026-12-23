@@ -2,31 +2,91 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0A1628"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=e26">
+<meta name="theme-color" content="#0A1628">
+<link rel="manifest" href="teacher-manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="KWMT Prof">
+<link rel="apple-touch-icon" href="kwmt-wave.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=e30">
 <title>Área do professor — KWMT</title>
-<style>body{visibility:hidden}.portal-main{padding-bottom:110px}.portal-hero{padding:26px 20px}.portal-hero h1{margin:6px 0}.portal-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:10px;z-index:20}.portal-nav button{flex:1;max-width:220px}.portal-section{display:none}.portal-section.active{display:block}.request-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.request-actions button{flex:1}.portal-meta{color:var(--muted);font-size:13px;line-height:1.6}.portal-item{margin-bottom:10px}.portal-note{color:var(--muted);font-size:13px;line-height:1.5}</style>
+<style>body{visibility:hidden}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
 </head>
-<body data-scene="agenda"><script src="./scene.js?v=1"></script>
+<body data-scene="tdawn" class="tp"><script src="./scene.js?v=2"></script>
 <div class="app">
-<header class="scene-header compact" data-scene="inside" role="banner"><div class="scene-brand"><span class="seal" aria-hidden="true">波</span><div><b>KWMT</b><small>ÁREA DO PROFESSOR</small></div></div></header>
-<main class="portal-main">
-<section class="portal-hero"><p class="eyebrow" id="teacherSchool">BEM-VINDO</p><h1 id="teacherGreeting">Sua agenda de aulas</h1><p>Suas aulas, seus alunos e quanto você vai receber.</p></section>
-<section id="teacherLessonsSection" class="portal-section active">
+<header class="tp-top" role="banner">
+  <div class="scene-brand"><span class="seal" aria-hidden="true">波</span><div><b>KWMT</b><small>ÁREA DO PROFESSOR</small></div></div>
+  <button id="tpBell" class="tp-bell" type="button" aria-label="Avisos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.4A1 1 0 0 0 5.3 17h13.4a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0Z"/></svg><span id="tpBellCount" class="tp-badge" hidden>0</span></button>
+</header>
+<main class="portal-main tp-main">
+<section class="portal-hero"><p class="eyebrow" id="teacherSchool">BEM-VINDO</p><h1 id="teacherGreeting">Sua agenda de aulas</h1><p id="tpHeroText">Suas aulas, seus alunos e quanto você vai receber.</p></section>
+
+<!-- ============ AGENDA ============ -->
+<section id="teacherLessonsSection" class="portal-section active" data-tab="agenda">
 <div class="panel"><div class="month-nav"><button id="monthPrev" class="secondary" type="button" aria-label="Mês anterior">‹</button><b id="monthLabel">—</b><button id="monthNext" class="secondary" type="button" aria-label="Próximo mês">›</button></div>
-<div class="teacher-stats"><div><small>Aulas no mês</small><strong id="statLessons">0</strong></div><div><small>Já recebido no mês</small><strong id="statPaid">R$ 0,00</strong></div><div><small>A receber (aulas dadas)</small><strong id="statDue">R$ 0,00</strong></div><div><small>Previsto (aulas marcadas)</small><strong id="statExpected">R$ 0,00</strong></div></div>
+<div class="tp-cal" id="tpCal" role="grid" aria-label="Calendário de aulas"></div>
+<div class="tp-cal-legend"><span><i class="dot s"></i>Marcada</span><span><i class="dot c"></i>Dada</span><span><i class="dot x"></i>Cancelada</span></div>
+</div>
+<div class="panel" id="tpDayPanel"><div class="heading"><div><p class="eyebrow">DIA ESCOLHIDO</p><h2 id="tpDayTitle">Hoje</h2></div></div><div id="tpDay" class="empty">Toque num dia do calendário.</div></div>
+<div class="panel"><div class="teacher-stats"><div><small>Aulas no mês</small><strong id="statLessons">0</strong></div><div><small>Já recebido no mês</small><strong id="statPaid">R$ 0,00</strong></div><div><small>A receber (aulas dadas)</small><strong id="statDue">R$ 0,00</strong></div><div><small>Previsto (aulas marcadas)</small><strong id="statExpected">R$ 0,00</strong></div></div>
 <p id="missingRate" class="portal-note" hidden>Algumas aulas ainda não têm valor definido pela escola.</p></div>
 <div class="panel"><div class="heading"><div><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2>Próximas aulas</h2></div><button id="refreshTeacherLessons" class="secondary" type="button">Atualizar</button></div><div id="teacherUpcoming" class="empty">Carregando aulas...</div></div>
-<div class="panel"><h2>Aulas dadas</h2><div id="teacherHistory" class="empty">Carregando...</div></div>
+<div class="panel"><h2>Aulas dadas no mês</h2><div id="teacherHistory" class="empty">Carregando...</div></div>
 </section>
-<section id="teacherRequestsSection" class="portal-section">
+
+<!-- ============ FINANCEIRO ============ -->
+<section id="teacherFinanceSection" class="portal-section" data-tab="financeiro">
+<div class="panel"><div class="heading"><div><p class="eyebrow">SEU DINHEIRO</p><h2>Financeiro</h2></div><label class="tp-year"><span class="sr-only">Ano</span><select id="finYear" aria-label="Ano"></select></label></div>
+<div class="tp-kpis">
+  <div class="tp-kpi big"><small id="finMonthLabel">Ganho no mês</small><strong id="finMonth">R$ 0,00</strong><em id="finDelta"></em></div>
+  <div class="tp-kpi"><small>Ganho no ano</small><strong id="finYearTotal">R$ 0,00</strong><em id="finYearLessons"></em></div>
+  <div class="tp-kpi"><small>Recebido no ano</small><strong id="finYearPaid">R$ 0,00</strong></div>
+  <div class="tp-kpi"><small>A receber</small><strong id="finToReceive">R$ 0,00</strong><em>aulas dadas ainda não pagas</em></div>
+  <div class="tp-kpi"><small>Previsto no mês</small><strong id="finExpected">R$ 0,00</strong><em>aulas já marcadas</em></div>
+</div></div>
+<div class="panel"><div class="heading"><div><p class="eyebrow">MÊS A MÊS</p><h2>Ganho e recebido</h2></div><button id="finTableToggle" class="secondary small" type="button" aria-expanded="false">Ver em tabela</button></div>
+<div class="tp-legend"><span><i style="background:#E0704F"></i>Ganho (aulas dadas)</span><span><i style="background:#2FA8C4"></i>Recebido da escola</span></div>
+<div id="finChart" class="tp-chart" role="img" aria-label="Gráfico de ganhos e recebimentos por mês"></div>
+<p id="finChartInfo" class="tp-chart-info" aria-live="polite"></p>
+<div id="finTable" class="tp-table" hidden></div></div>
+<div class="panel"><div class="heading"><div><p class="eyebrow">META</p><h2>Meta do mês</h2></div></div>
+<form id="finGoalForm" class="tp-goal-form" novalidate><label>Quanto quero ganhar por mês<input id="finGoalInput" inputmode="decimal" placeholder="Ex.: 3.000"></label><button class="primary" type="submit">Salvar meta</button></form>
+<div id="finGoal" class="tp-goal"></div></div>
+<div class="panel"><div class="heading"><div><p class="eyebrow">FAÇA AS CONTAS</p><h2>Calculadora</h2></div></div>
+<div class="tp-calc">
+  <label>Aulas<input id="calcLessons" inputmode="numeric" value="10"></label><span class="tp-x">×</span>
+  <label>Valor por aula<input id="calcValue" inputmode="decimal"></label><span class="tp-x">=</span>
+  <output id="calcTotal" class="tp-calc-total">R$ 0,00</output>
+</div>
+<div class="tp-calc tp-calc-2"><label>Quero ganhar<input id="calcTarget" inputmode="decimal" placeholder="Ex.: 2.000"></label><output id="calcNeed" class="tp-calc-need"></output></div>
+<p class="portal-note" id="calcHint"></p></div>
+<div class="panel"><div class="heading"><div><p class="eyebrow">EXTRATO</p><h2>Pagamentos recebidos</h2></div></div><div id="finPayments" class="empty">Carregando...</div></div>
+<div class="panel"><div class="heading"><div><p class="eyebrow">COMPARTILHAR</p><h2>Resumo do mês</h2></div></div>
+<pre id="finSummary" class="tp-summary"></pre>
+<div class="request-actions"><button id="finShare" class="primary" type="button">Compartilhar</button><a id="finWhats" class="button secondary" target="_blank" rel="noopener" href="#">WhatsApp</a><button id="finCopy" class="secondary" type="button">Copiar</button></div></div>
+</section>
+
+<!-- ============ AVISOS ============ -->
+<section id="teacherNoticesSection" class="portal-section" data-tab="avisos">
+<div class="panel tp-push" id="tpPush"><p class="eyebrow">AVISOS NO CELULAR</p><h2 id="tpPushTitle">Receba avisos mesmo com o app fechado</h2><p id="tpPushText" class="portal-note">Aula nova, remarcada ou cancelada, pagamento recebido, pedido de aluno e o lembrete das aulas de amanhã (às 20h).</p><div class="request-actions"><button id="tpPushBtn" class="primary" type="button">Ativar avisos neste celular</button></div></div>
+<div class="panel"><div class="heading"><div><p class="eyebrow">NOVIDADES</p><h2>Avisos</h2></div><button id="tpReadAll" class="secondary small" type="button">Marcar como lidos</button></div><div id="tpNotices" class="empty">Carregando avisos...</div></div>
+</section>
+
+<!-- ============ PEDIDOS ============ -->
+<section id="teacherRequestsSection" class="portal-section" data-tab="pedidos">
 <div class="panel"><div class="heading"><div><p class="eyebrow">NOVOS PEDIDOS</p><h2>Solicitações de aulas</h2></div><button id="refreshTeacherRequests" class="secondary" type="button">Atualizar</button></div><p class="portal-note">O horário só fica confirmado depois que você ou a escola aprovar o pedido.</p><div id="teacherRequests" class="empty">Carregando solicitações...</div></div>
 </section>
+
 <section class="panel"><button id="teacherSignOut" class="secondary" type="button">Sair desta conta</button><p id="teacherStatus" class="portal-note" role="status">Verificando acesso...</p></section>
 </main>
-<nav class="portal-nav"><button class="primary" data-portal-tab="teacherLessonsSection" type="button">Minha agenda</button><button class="secondary" data-portal-tab="teacherRequestsSection" type="button">Pedidos</button></nav>
+<nav class="tp-nav" aria-label="Seções">
+  <button data-portal-tab="teacherLessonsSection" class="on" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2Zm-2 8h14v9H5Zm2 2v2h2v-2Zm4 0v2h2v-2Zm4 0v2h2v-2Z"/></svg><span>Agenda</span></button>
+  <button data-portal-tab="teacherFinanceSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16v2H4Zm1-2V10h3v7Zm5 0V4h3v13Zm5 0v-9h3v9Z"/></svg><span>Financeiro</span></button>
+  <button data-portal-tab="teacherNoticesSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.4A1 1 0 0 0 5.3 17h13.4a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0Z"/></svg><span>Avisos</span><b id="navNoticeCount" class="tp-badge" hidden>0</b></button>
+  <button data-portal-tab="teacherRequestsSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5Z"/></svg><span>Pedidos</span><b id="navRequestCount" class="tp-badge" hidden>0</b></button>
+</nav>
 </div>
-<script src="./teacher.js?v=3"></script>
+<script src="./teacher.js?v=4"></script>
 </body>
 </html>

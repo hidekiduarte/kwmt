@@ -1,6 +1,8 @@
-/* KWMT — área do professor (migration 017).
- * Agenda com alunos e celular, quanto recebe por aula, o que já foi pago e o resumo do mês.
- * Os dados vêm de get_teacher_portal: só as aulas do professor logado.
+/* KWMT — área do professor.
+ * Abas: Agenda (calendário do mês + aulas do dia), Financeiro (ganhos, meta, calculadora, extrato, resumo),
+ * Avisos (lista + avisos no celular) e Pedidos de alunos.
+ * Dados: get_teacher_portal, get_teacher_finance, list_my_notifications (migrations 017 e 032).
+ * Só as aulas e os valores do próprio professor logado.
  */
 (() => {
   "use strict";
@@ -8,16 +10,39 @@
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   if (!cfg.url || !cfg.publishableKey || !window.supabase?.createClient) return showFatal("A conexão com o sistema não está disponível.");
   const client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-  let teacher = null;
+  let teacher = null, portal = null, finance = null, finYear = new Date().getFullYear(), finMonthSel = null;
   let month = new Date(); month = new Date(month.getFullYear(), month.getMonth(), 1);
+  let selectedDay = null, notices = { unread: 0, items: [] }, lastNoticeId = null;
+
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const money = v => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v) || 0);
   const fmtDate = v => new Date(v).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const fmtTime = v => new Date(v).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const fmtDay = v => new Date(v).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const MONTHS_FULL = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const statusName = { scheduled: "Agendada", completed: "Realizada", cancelled: "Cancelada" };
   const KIND = { avulsa: "Aula avulsa", pacote: "Aula de pacote", grupo: "Aula em grupo" };
   const AUD = { adulto: "Adulto", crianca: "Criança" };
+  const TABS = { agenda: "teacherLessonsSection", financeiro: "teacherFinanceSection", avisos: "teacherNoticesSection", pedidos: "teacherRequestsSection" };
+  const SCENE = { teacherLessonsSection: "tdawn", teacherFinanceSection: "tgold", teacherNoticesSection: "tblue", teacherRequestsSection: "tdawn" };
+  const HERO = {
+    teacherLessonsSection: "Suas aulas, seus alunos e quanto você vai receber.",
+    teacherFinanceSection: "Quanto você ganhou, quanto já recebeu e quanto falta para a sua meta.",
+    teacherNoticesSection: "Tudo o que mudou na sua agenda e nos seus pagamentos.",
+    teacherRequestsSection: "Pedidos de horário dos alunos esperando a sua resposta."
+  };
   const monthKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
+  const dayKey = d => { d = new Date(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const parseMoney = raw => {
+    let s = String(raw ?? "").trim().replace(/[R$\s]/g, "");
+    if (!s) return null;
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? n : NaN;
+  };
   const phoneText = p => {
     const d = String(p || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
     return d.length === 11 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7) : d.length === 10 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6) : p;
@@ -34,6 +59,22 @@
     return data[0];
   }
 
+  // ------------------------------------------------------------------ abas
+  function showTab(id, opts = {}) {
+    if (!Object.values(TABS).includes(id)) id = TABS.agenda;
+    document.querySelectorAll(".portal-section[data-tab]").forEach(s => s.classList.toggle("active", s.id === id));
+    document.querySelectorAll("[data-portal-tab]").forEach(b => { const on = b.dataset.portalTab === id; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); });
+    $("tpHeroText").textContent = HERO[id];
+    window.KWMTScene?.set(SCENE[id]);
+    const name = Object.keys(TABS).find(k => TABS[k] === id);
+    if (!opts.keepHash && history.replaceState) history.replaceState(null, "", "#" + name);
+    if (id === TABS.financeiro && !finance) loadFinance().catch(e => message("Não foi possível abrir o financeiro: " + (e.message || "erro")));
+    if (id === TABS.avisos) { renderPushCard(); if (notices.unread) markRead(null); }
+    if (!opts.noScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  const tabFromHash = () => TABS[String(location.hash || "").replace("#", "")] || TABS.agenda;
+
+  // ------------------------------------------------------------------ agenda
   function payoutLine(l) {
     if (l.status === "cancelled") return "";
     if (l.payout == null) return '<div class="payout-line soft">Valor a definir pela escola</div>';
@@ -48,37 +89,298 @@
         (digits ? '<span class="ls-actions"><a href="https://wa.me/' + esc(digits) + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+' + esc(digits) + '">Ligar</a></span>' : "") + "</li>";
     }).join("") + "</ul>";
   }
-  function lessonItem(l) {
+  function lessonItem(l, timeOnly) {
     const status = l.status || "scheduled";
     const canConfirm = status === "scheduled" && new Date(l.ends_at).getTime() <= Date.now();
     const kind = (KIND[l.kind] || "Aula") + (AUD[l.audience] ? " · " + AUD[l.audience] : "");
-    return '<article class="item portal-item"><strong>' + esc(fmtDate(l.starts_at)) + ' <span class="pill ' + (status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn") + '">' + esc(statusName[status] || status) + "</span></strong>" +
+    const when = timeOnly ? fmtTime(l.starts_at) + "–" + fmtTime(l.ends_at) : fmtDate(l.starts_at);
+    return '<article class="item portal-item"><strong>' + esc(when) + ' <span class="pill ' + (status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn") + '">' + esc(statusName[status] || status) + "</span></strong>" +
       '<div class="portal-meta">' + esc(kind) + " · " + esc(l.location || "Local a confirmar") + "</div>" +
       studentsList(l) + payoutLine(l) +
       (canConfirm ? '<div class="request-actions"><button class="secondary" data-confirm="' + esc(l.lesson_id) + '" type="button">Confirmar presença</button></div>' : "") + "</article>";
   }
 
+  function renderCalendar() {
+    const rows = portal?.lessons || [];
+    const byDay = new Map();
+    rows.forEach(l => { const k = dayKey(l.starts_at); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(l); });
+    const first = new Date(month), days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const today = dayKey(new Date());
+    let html = ["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => '<span class="tp-wd" aria-hidden="true" title="' + ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][i] + '">' + d + "</span>").join("");
+    for (let i = 0; i < first.getDay(); i++) html += '<span class="tp-day out" aria-hidden="true"></span>';
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(month.getFullYear(), month.getMonth(), d), k = dayKey(date), list = byDay.get(k) || [];
+      const n = { s: 0, c: 0, x: 0 };
+      list.forEach(l => { n[l.status === "completed" ? "c" : l.status === "cancelled" ? "x" : "s"]++; });
+      const active = list.filter(l => l.status !== "cancelled").length;
+      const dots = (n.s ? '<i class="dot s"></i>' : "") + (n.c ? '<i class="dot c"></i>' : "") + (n.x ? '<i class="dot x"></i>' : "");
+      const label = date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + (list.length ? ": " + active + (active === 1 ? " aula" : " aulas") : ": sem aulas");
+      html += '<button type="button" role="gridcell" class="tp-day' + (k === today ? " today" : "") + (k === selectedDay ? " sel" : "") + (active ? " has" : "") +
+        '" data-day="' + k + '" aria-label="' + esc(label) + '" aria-pressed="' + (k === selectedDay) + '"><b>' + d + "</b>" +
+        '<span class="dots">' + dots + "</span></button>";
+    }
+    $("tpCal").innerHTML = html;
+    renderDay(byDay);
+  }
+  function renderDay(byDay) {
+    if (!selectedDay) return;
+    const [y, m, d] = selectedDay.split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    const list = (byDay.get(selectedDay) || []).slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+    const isToday = selectedDay === dayKey(new Date());
+    $("tpDayTitle").textContent = (isToday ? "Hoje, " : "") + cap(date.toLocaleDateString("pt-BR", { weekday: isToday ? undefined : "long", day: "numeric", month: "long" }));
+    const total = list.filter(l => l.status !== "cancelled" && l.payout != null).reduce((s, l) => s + Number(l.payout || 0), 0);
+    $("tpDay").className = list.length ? "" : "empty";
+    $("tpDay").innerHTML = list.length
+      ? (total ? '<p class="tp-day-sum">' + list.filter(l => l.status !== "cancelled").length + " aula(s) · " + money(total) + " para você</p>" : "") + list.map(l => lessonItem(l, true)).join("")
+      : "Nenhuma aula neste dia.";
+  }
+  function defaultDay() {
+    const today = new Date();
+    if (today.getFullYear() === month.getFullYear() && today.getMonth() === month.getMonth()) return dayKey(today);
+    const first = (portal?.lessons || []).filter(l => l.status !== "cancelled").map(l => dayKey(l.starts_at)).filter(k => k.startsWith(monthKey(month).slice(0, 7))).sort()[0];
+    return first || dayKey(month);
+  }
+
   async function loadPortal() {
     const { data, error } = await client.rpc("get_teacher_portal", { p_month: monthKey(month) });
     if (error) throw error;
-    const s = data.summary || {};
-    if (data.teacher?.school) $("teacherSchool").textContent = String(data.teacher.school).toUpperCase();
-    const label = month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-    $("monthLabel").textContent = label.charAt(0).toUpperCase() + label.slice(1);
+    portal = data || {};
+    const s = portal.summary || {};
+    if (portal.teacher?.school) $("teacherSchool").textContent = String(portal.teacher.school).toUpperCase();
+    $("monthLabel").textContent = cap(month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
     $("statLessons").textContent = String(s.lessons_month || 0);
     $("statPaid").textContent = money(s.paid_month);
     $("statDue").textContent = money(s.to_receive);
     $("statExpected").textContent = money(s.expected_month);
     $("missingRate").hidden = !s.missing_rate;
     const start = month.getTime(), end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime(), now = Date.now();
-    const rows = data.lessons || [];
+    const rows = portal.lessons || [];
     const upcoming = rows.filter(x => x.status === "scheduled" && new Date(x.ends_at).getTime() >= now);
     const history = rows.filter(x => !upcoming.includes(x) && x.status !== "cancelled" &&
       ((new Date(x.starts_at).getTime() >= start && new Date(x.starts_at).getTime() < end) || (x.payout_final && !x.paid))).reverse();
-    $("teacherUpcoming").className = ""; $("teacherUpcoming").innerHTML = upcoming.length ? upcoming.map(lessonItem).join("") : '<div class="empty">Você não tem próximas aulas marcadas.</div>';
-    $("teacherHistory").className = ""; $("teacherHistory").innerHTML = history.length ? history.map(lessonItem).join("") : '<div class="empty">Nenhuma aula dada neste mês.</div>';
+    $("teacherUpcoming").className = ""; $("teacherUpcoming").innerHTML = upcoming.length ? upcoming.slice(0, 12).map(l => lessonItem(l)).join("") : '<div class="empty">Você não tem próximas aulas marcadas.</div>';
+    $("teacherHistory").className = ""; $("teacherHistory").innerHTML = history.length ? history.map(l => lessonItem(l)).join("") : '<div class="empty">Nenhuma aula dada neste mês.</div>';
+    if (!selectedDay || !selectedDay.startsWith(monthKey(month).slice(0, 7))) selectedDay = defaultDay();
+    renderCalendar();
+  }
+  function goToDay(iso) {
+    const d = new Date(iso); if (isNaN(d)) return;
+    const target = new Date(d.getFullYear(), d.getMonth(), 1);
+    selectedDay = dayKey(d);
+    showTab(TABS.agenda, { noScroll: true });
+    if (target.getTime() !== month.getTime()) { month = target; loadPortal().then(scrollToDay).catch(e => message(e.message)); }
+    else { renderCalendar(); scrollToDay(); }
+  }
+  const scrollToDay = () => $("tpDayPanel").scrollIntoView?.({ behavior: "smooth", block: "start" });
+
+  // ------------------------------------------------------------------ financeiro
+  async function loadFinance() {
+    const { data, error } = await client.rpc("get_teacher_finance", { p_year: finYear });
+    if (error) throw error;
+    finance = data || {};
+    finMonthSel = finance.current_month || 12;
+    renderFinance();
+  }
+  const monthsOf = () => Array.isArray(finance?.months) ? finance.months : [];
+  function renderFinance() {
+    const ms = monthsOf(), cur = finance.current_month, mi = (cur || finMonthSel || 12) - 1, m = ms[mi] || {};
+    const years = (finance.years || [finYear]).map(Number);
+    if (!years.includes(finYear)) years.push(finYear);
+    $("finYear").innerHTML = years.sort((a, b) => b - a).map(y => '<option value="' + y + '"' + (y === finYear ? " selected" : "") + ">" + y + "</option>").join("");
+    const sum = k => ms.reduce((s, x) => s + Number(x[k] || 0), 0);
+    $("finMonthLabel").textContent = "Ganho em " + MONTHS_FULL[mi] + (cur ? "" : " de " + finYear);
+    $("finMonth").textContent = money(m.earned);
+    const prev = mi > 0 ? Number(ms[mi - 1]?.earned || 0) : null, now = Number(m.earned || 0);
+    const delta = $("finDelta");
+    if (prev == null || (!prev && !now)) { delta.textContent = (m.lessons || 0) + " aula(s) dada(s)"; delta.className = ""; }
+    else if (!prev) { delta.textContent = (m.lessons || 0) + " aula(s) · " + MONTHS[mi - 1] + " sem ganhos"; delta.className = "up"; }
+    else {
+      const pct = Math.round((now - prev) / prev * 100);
+      delta.textContent = (m.lessons || 0) + " aula(s) · " + (pct >= 0 ? "▲ " : "▼ ") + Math.abs(pct) + "% em relação a " + MONTHS[mi - 1];
+      delta.className = pct >= 0 ? "up" : "down";
+    }
+    $("finYearTotal").textContent = money(sum("earned"));
+    $("finYearLessons").textContent = sum("lessons") + " aula(s) dada(s)";
+    $("finYearPaid").textContent = money(sum("paid"));
+    $("finToReceive").textContent = money(finance.to_receive);
+    $("finExpected").textContent = money(cur ? m.expected : 0);
+    renderChart(); renderTable(); renderGoal(); renderCalc(); renderPayments(); renderSummary();
+  }
+  function renderChart() {
+    const ms = monthsOf();
+    const max = Math.max(1, ...ms.map(x => Math.max(Number(x.earned || 0), Number(x.paid || 0))));
+    const step = max <= 500 ? 100 : max <= 2000 ? 500 : max <= 5000 ? 1000 : max <= 20000 ? 5000 : 10000;
+    const top = Math.ceil(max / step) * step;
+    const grid = [1, .5].map(f => '<span class="tp-grid" style="bottom:' + (f * 100) + '%"><em>' + money(top * f).replace(",00", "") + "</em></span>").join("");
+    $("finChart").innerHTML = '<div class="tp-plot">' + grid + ms.map((x, i) => {
+      const e = Number(x.earned || 0), p = Number(x.paid || 0);
+      return '<button type="button" class="tp-col' + (i + 1 === finMonthSel ? " sel" : "") + (i + 1 === finance.current_month ? " now" : "") + '" data-fin-month="' + (i + 1) + '" aria-label="' +
+        esc(cap(MONTHS_FULL[i]) + ": ganho " + money(e) + ", recebido " + money(p)) + '"><span class="bars"><i class="e" style="height:' + (e / top * 100) + '%"></i><i class="p" style="height:' + (p / top * 100) + '%"></i></span><small>' + MONTHS[i] + "</small></button>";
+    }).join("") + "</div>";
+    renderChartInfo();
+  }
+  function renderChartInfo() {
+    const x = monthsOf()[finMonthSel - 1] || {};
+    $("finChartInfo").innerHTML = "<b>" + esc(cap(MONTHS_FULL[finMonthSel - 1])) + ":</b> ganho " + money(x.earned) + " em " + (x.lessons || 0) + " aula(s) · recebido " + money(x.paid) +
+      (Number(x.expected) ? " · previsto " + money(x.expected) : "");
+  }
+  function renderTable() {
+    const ms = monthsOf();
+    $("finTable").innerHTML = '<table><thead><tr><th scope="col">Mês</th><th scope="col">Aulas</th><th scope="col">Ganho</th><th scope="col">Recebido</th><th scope="col">Previsto</th></tr></thead><tbody>' +
+      ms.map((x, i) => "<tr><th scope=\"row\">" + cap(MONTHS[i]) + "</th><td>" + (x.lessons || 0) + "</td><td>" + money(x.earned) + "</td><td>" + money(x.paid) + "</td><td>" + money(x.expected) + "</td></tr>").join("") + "</tbody></table>";
+  }
+  function avg() { return Number(finance?.avg_per_lesson) || null; }
+  function renderGoal() {
+    const goal = Number(finance.goal) || 0, ms = monthsOf(), cur = finance.current_month;
+    $("finGoalInput").value = goal ? String(goal).replace(".", ",") : "";
+    const box = $("finGoal");
+    if (!goal) { box.innerHTML = '<p class="portal-note">Defina quanto quer ganhar por mês e acompanhe aqui quanto falta.</p>'; return; }
+    if (!cur) { box.innerHTML = '<p class="portal-note">Meta de ' + money(goal) + " por mês. O acompanhamento aparece no ano atual.</p>"; return; }
+    const m = ms[cur - 1] || {}, earned = Number(m.earned || 0), expected = Number(m.expected || 0);
+    const pct = Math.min(100, Math.round(earned / goal * 100)), pct2 = Math.min(100 - pct, Math.round(expected / goal * 100));
+    const left = Math.max(0, goal - earned), afterBooked = Math.max(0, goal - earned - expected), a = avg();
+    box.innerHTML = '<div class="tp-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Meta do mês"><i class="done" style="width:' + pct + '%"></i><i class="booked" style="width:' + pct2 + '%"></i></div>' +
+      '<p class="tp-goal-line"><b>' + money(earned) + "</b> de " + money(goal) + " (" + pct + "%)</p>" +
+      (left <= 0 ? '<p class="tp-good">Meta batida! Parabéns 🎉</p>'
+        : "<p>Faltam <b>" + money(left) + "</b>" + (a ? " ≈ <b>" + Math.ceil(left / a) + " aula(s)</b> (média de " + money(a) + " por aula)" : "") + ".</p>" +
+          (expected ? "<p>Com as aulas já marcadas (" + money(expected) + ")" + (afterBooked <= 0 ? " você <b>bate a meta</b>." : " ainda faltariam " + money(afterBooked) + (a ? " ≈ " + Math.ceil(afterBooked / a) + " aula(s)." : ".")) + "</p>" : ""));
+  }
+  function renderCalc() {
+    const a = avg();
+    if (!$("calcValue").value && a) $("calcValue").value = String(a).replace(".", ",");
+    const n = parseInt($("calcLessons").value, 10), v = parseMoney($("calcValue").value);
+    $("calcTotal").textContent = Number.isFinite(n) && n >= 0 && Number.isFinite(v) && v != null ? money(n * v) : "—";
+    const t = parseMoney($("calcTarget").value);
+    $("calcNeed").textContent = t && Number.isFinite(t) && v ? "= " + Math.ceil(t / v) + " aula(s) a " + money(v) : "";
+    $("calcHint").textContent = a ? "Sua média nos últimos 4 meses: " + money(a) + " por aula." : "Quando você tiver aulas dadas, a média por aula aparece aqui.";
+  }
+  function renderPayments() {
+    const list = finance.payments || [], box = $("finPayments");
+    box.className = list.length ? "" : "empty";
+    box.innerHTML = list.length ? list.map(p => '<details class="tp-pay"><summary><span><b>' + money(p.amount) + "</b><small>" + esc(new Date(p.paid_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })) +
+      " · " + p.lessons + " aula(s)</small></span></summary><ul>" + (p.items || []).map(i => "<li><span>" + esc(fmtDate(i.starts_at)) + (i.student ? " · " + esc(i.student) : "") + "</span><b>" + money(i.amount) + "</b></li>").join("") + "</ul></details>").join("")
+      : "Nenhum pagamento registrado em " + finYear + ".";
+  }
+  function summaryText() {
+    const ms = monthsOf(), mi = (finance.current_month || finMonthSel) - 1, m = ms[mi] || {};
+    const sum = k => ms.reduce((s, x) => s + Number(x[k] || 0), 0);
+    return "KWMT · " + (teacher?.name || "Professor") + "\nResumo de " + MONTHS_FULL[mi] + "/" + finYear + "\n\n" +
+      "Aulas dadas: " + (m.lessons || 0) + "\nGanho no mês: " + money(m.earned) + "\nRecebido no mês: " + money(m.paid) +
+      "\nA receber: " + money(finance.to_receive) + (Number(m.expected) ? "\nPrevisto (aulas marcadas): " + money(m.expected) : "") +
+      "\n\nNo ano: " + money(sum("earned")) + " em " + sum("lessons") + " aula(s)";
+  }
+  function renderSummary() {
+    const t = summaryText();
+    $("finSummary").textContent = t;
+    $("finWhats").href = "https://wa.me/?text=" + encodeURIComponent(t);
+    $("finShare").hidden = !navigator.share;
   }
 
+  // ------------------------------------------------------------------ avisos
+  const KIND_ICON = { lesson_new: "📅", lesson_moved: "🔁", lesson_cancelled: "✖️", lesson_removed: "↩️", payment: "💰", request: "🙋", reminder: "⏰" };
+  function ago(iso) {
+    const d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
+    if (s < 60) return "agora";
+    if (s < 3600) return "há " + Math.floor(s / 60) + " min";
+    if (dayKey(d) === dayKey(new Date())) return "hoje " + fmtTime(d);
+    if (dayKey(d) === dayKey(Date.now() - 864e5)) return "ontem " + fmtTime(d);
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + fmtTime(d);
+  }
+  function setBadges() {
+    const n = notices.unread || 0;
+    [["tpBellCount", n], ["navNoticeCount", n]].forEach(([id, v]) => { const b = $(id); b.hidden = !v; b.textContent = v > 9 ? "9+" : String(v); });
+    $("tpBell").setAttribute("aria-label", n ? "Avisos: " + n + " novo(s)" : "Avisos");
+  }
+  function renderNotices() {
+    const box = $("tpNotices"), items = notices.items || [];
+    box.className = items.length ? "tp-notices" : "empty";
+    box.innerHTML = items.length ? items.map(n => '<button type="button" class="tp-notice' + (n.read ? "" : " unread") + '" data-notice="' + esc(n.id) + '"><span class="ic" aria-hidden="true">' + (KIND_ICON[n.kind] || "🔔") +
+      '</span><span class="tx"><b>' + esc(n.title) + "</b>" + (n.body ? "<span>" + esc(n.body) + "</span>" : "") + "<small>" + esc(ago(n.created_at)) + "</small></span></button>").join("")
+      : "Nenhum aviso por enquanto. Quando a escola marcar, mudar ou pagar uma aula, aparece aqui.";
+  }
+  async function loadNotices() {
+    const { data, error } = await client.rpc("list_my_notifications", { p_limit: 60 });
+    if (error) throw error;
+    const before = lastNoticeId;
+    notices = data || { unread: 0, items: [] };
+    lastNoticeId = notices.items?.[0]?.id || null;
+    setBadges(); renderNotices();
+    return before !== null && lastNoticeId !== before;
+  }
+  async function markRead(ids) {
+    const { error } = await client.rpc("mark_my_notifications_read", { p_ids: ids });
+    if (error) return message("Não foi possível marcar os avisos: " + error.message);
+    if (!ids) { notices.unread = 0; }
+    else { notices.items.forEach(n => { if (ids.includes(n.id) && !n.read) { n.read = true; notices.unread = Math.max(0, notices.unread - 1); } }); renderNotices(); }
+    setBadges();
+  }
+  function openNotice(n) {
+    if (!n.read) markRead([n.id]);
+    const d = n.data || {};
+    if (n.kind === "payment") return showTab(TABS.financeiro);
+    if (n.kind === "request") return showTab(TABS.pedidos);
+    if (n.kind === "reminder" && d.date) return goToDay(d.date + "T12:00:00");
+    if (d.starts_at) return goToDay(d.starts_at);
+  }
+
+  // ------------------------------------------------------------------ avisos no celular (Web Push)
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = () => window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+  const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const b64ToBytes = s => { const p = s.replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(p + "===".slice((p.length + 3) % 4)); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
+  async function currentSub() { if (!pushSupported()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+  async function renderPushCard() {
+    const title = $("tpPushTitle"), text = $("tpPushText"), btn = $("tpPushBtn");
+    btn.hidden = false; btn.disabled = false; btn.dataset.action = "enable"; btn.className = "primary";
+    if (!pushSupported()) {
+      if (isIOS() && !standalone()) {
+        title.textContent = "No iPhone, instale o app primeiro";
+        text.innerHTML = "1. Abra esta página no <b>Safari</b>.<br>2. Toque em <b>Compartilhar</b> (quadrado com a seta).<br>3. Escolha <b>Adicionar à Tela de Início</b>.<br>4. Abra o KWMT pelo ícone novo e volte aqui para ativar os avisos.";
+      } else { title.textContent = "Este navegador não recebe avisos"; text.textContent = "Use o Chrome no Android ou o app instalado no iPhone (iOS 16.4 ou mais novo). Os avisos continuam aparecendo aqui dentro do app."; }
+      btn.hidden = true; return;
+    }
+    if (Notification.permission === "denied") {
+      title.textContent = "Avisos bloqueados neste celular";
+      text.textContent = "Você bloqueou as notificações. Para liberar: abra as configurações do navegador (ou do app) → Notificações → permita o KWMT.";
+      btn.hidden = true; return;
+    }
+    const sub = await currentSub().catch(() => null);
+    if (sub && Notification.permission === "granted") {
+      title.textContent = "Avisos ativados neste celular ✓";
+      text.textContent = "Você vai receber: aula nova, remarcada ou cancelada, pagamento recebido, pedido de aluno e o lembrete das aulas de amanhã (às 20h).";
+      btn.textContent = "Desativar neste celular"; btn.dataset.action = "disable"; btn.className = "secondary";
+    } else {
+      title.textContent = "Receba avisos mesmo com o app fechado";
+      text.textContent = "Aula nova, remarcada ou cancelada, pagamento recebido, pedido de aluno e o lembrete das aulas de amanhã (às 20h).";
+      btn.textContent = "Ativar avisos neste celular";
+    }
+  }
+  async function saveSub(sub) {
+    const j = sub.toJSON();
+    const { error } = await client.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent.slice(0, 200) });
+    if (error) throw error;
+  }
+  async function enablePush() {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { await renderPushCard(); return message("Sem permissão, os avisos ficam só aqui dentro do app."); }
+    const reg = await navigator.serviceWorker.ready;
+    const r = await fetch(cfg.url.replace(/\/$/, "") + "/functions/v1/teacher-push", { headers: { apikey: cfg.publishableKey } });
+    if (!r.ok) throw new Error("serviço de avisos indisponível");
+    const { publicKey } = await r.json();
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) await sub.unsubscribe().catch(() => {});
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+    await saveSub(sub);
+    message("Avisos ativados neste celular.");
+  }
+  async function disablePush() {
+    const sub = await currentSub();
+    if (sub) { await client.rpc("delete_push_subscription", { p_endpoint: sub.endpoint }); await sub.unsubscribe().catch(() => {}); }
+    message("Avisos desativados neste celular.");
+  }
+
+  // ------------------------------------------------------------------ pedidos
   function requestItem(row) {
     return '<article class="item portal-item"><strong>' + esc(row.students?.name || "Aluno") + " · Solicitação pendente</strong>" +
       '<div class="portal-meta">' + esc(fmtDate(row.starts_at)) + "<br>" + esc(row.lesson_types?.name || "Aula") + " · " + esc(row.school_locations?.location_name || "Local a confirmar") + "</div>" +
@@ -90,20 +392,56 @@
     const { data, error } = await client.from("booking_requests").select("id,starts_at,ends_at,note,status,students(name),lesson_types(name),school_locations(location_name)")
       .eq("school_id", teacher.school_id).eq("teacher_id", teacher.id).eq("status", "pending").order("starts_at");
     if (error) throw error;
-    target.className = ""; target.innerHTML = data?.length ? data.map(requestItem).join("") : '<div class="empty">Nenhuma solicitação pendente.</div>';
-  }
-  async function refresh() {
-    try { await Promise.all([loadRequests(), loadPortal()]); message("Agenda atualizada."); }
-    catch (e) { console.error("[KWMT professor]", e); message("Não foi possível atualizar: " + (e.message || "erro desconhecido")); }
+    const n = data?.length || 0, b = $("navRequestCount"); b.hidden = !n; b.textContent = String(n);
+    target.className = ""; target.innerHTML = n ? data.map(requestItem).join("") : '<div class="empty">Nenhuma solicitação pendente.</div>';
   }
 
-  document.querySelectorAll("[data-portal-tab]").forEach(btn => btn.addEventListener("click", () => {
-    document.querySelectorAll(".portal-section").forEach(s => s.classList.toggle("active", s.id === btn.dataset.portalTab));
-    document.querySelectorAll("[data-portal-tab]").forEach(b => { b.classList.toggle("primary", b === btn); b.classList.toggle("secondary", b !== btn); });
-  }));
-  $("monthPrev").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); loadPortal().catch(e => message(e.message)); });
-  $("monthNext").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); loadPortal().catch(e => message(e.message)); });
+  async function refresh() {
+    try {
+      await Promise.all([loadRequests(), loadPortal(), loadNotices().catch(e => console.warn("[KWMT avisos]", e))]);
+      if (finance) await loadFinance();
+      message("Agenda atualizada.");
+    } catch (e) { console.error("[KWMT professor]", e); message("Não foi possível atualizar: " + (e.message || "erro desconhecido")); }
+  }
+  async function poll() {
+    if (document.hidden || !teacher) return;
+    try { if (await loadNotices()) { await Promise.all([loadPortal(), loadRequests()]); if (finance) await loadFinance(); } } catch (_) { /* tenta de novo depois */ }
+  }
+
+  // ------------------------------------------------------------------ eventos
+  document.querySelectorAll("[data-portal-tab]").forEach(btn => btn.addEventListener("click", () => showTab(btn.dataset.portalTab)));
+  $("tpBell").addEventListener("click", () => showTab(TABS.avisos));
+  $("monthPrev").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); selectedDay = null; loadPortal().catch(e => message(e.message)); });
+  $("monthNext").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); selectedDay = null; loadPortal().catch(e => message(e.message)); });
+  $("finYear").addEventListener("change", e => { finYear = Number(e.target.value); loadFinance().catch(err => message(err.message)); });
+  $("finTableToggle").addEventListener("click", e => { const t = $("finTable"); t.hidden = !t.hidden; e.target.setAttribute("aria-expanded", String(!t.hidden)); e.target.textContent = t.hidden ? "Ver em tabela" : "Esconder tabela"; });
+  ["calcLessons", "calcValue", "calcTarget"].forEach(id => $(id).addEventListener("input", renderCalc));
+  $("finGoalForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const v = parseMoney($("finGoalInput").value);
+    if (Number.isNaN(v) || (v != null && v > 1000000)) return message("Digite a meta em reais, por exemplo 3.000 ou 2500,50.");
+    const { error } = await client.rpc("set_my_goal", { p_amount: v || null });
+    if (error) return message("Não foi possível salvar a meta: " + error.message);
+    finance.goal = v || null; renderGoal(); message(v ? "Meta salva: " + money(v) + " por mês." : "Meta removida.");
+  });
+  $("finShare").addEventListener("click", () => navigator.share?.({ title: "Resumo KWMT", text: summaryText() }).catch(() => {}));
+  $("finCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(summaryText()); message("Resumo copiado."); } catch (_) { message("Não foi possível copiar. Selecione o texto do resumo."); }
+  });
+  $("tpReadAll").addEventListener("click", async () => { await markRead(null); notices.items.forEach(n => { n.read = true; }); renderNotices(); });
+  $("tpPushBtn").addEventListener("click", async e => {
+    const btn = e.currentTarget; btn.disabled = true;
+    try { if (btn.dataset.action === "disable") await disablePush(); else await enablePush(); }
+    catch (err) { console.error(err); message("Não foi possível ativar os avisos: " + (err.message || "erro")); }
+    await renderPushCard();
+  });
   document.addEventListener("click", async e => {
+    const day = e.target.closest("[data-day]");
+    if (day) { selectedDay = day.dataset.day; renderCalendar(); return; }
+    const col = e.target.closest("[data-fin-month]");
+    if (col) { finMonthSel = Number(col.dataset.finMonth); document.querySelectorAll(".tp-col").forEach(c => c.classList.toggle("sel", c === col)); renderChartInfo(); return; }
+    const nt = e.target.closest("[data-notice]");
+    if (nt) { const n = notices.items.find(x => x.id === nt.dataset.notice); if (n) openNotice(n); return; }
     const review = e.target.closest("[data-review]");
     if (review) {
       review.disabled = true;
@@ -128,12 +466,27 @@
   $("refreshTeacherRequests").addEventListener("click", refresh);
   $("refreshTeacherLessons").addEventListener("click", refresh);
   $("teacherSignOut").addEventListener("click", async () => { await client.auth.signOut({ scope: "local" }); location.replace("./login.html"); });
+  window.addEventListener("hashchange", () => showTab(tabFromHash(), { keepHash: true }));
+  document.addEventListener("visibilitychange", poll);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.addEventListener?.("message", e => {
+      if (e.data?.type === "kwmt-push") poll();
+      if (e.data?.type === "kwmt-open") { const id = TABS[String(e.data.hash || "").replace("#", "")]; if (id) showTab(id); poll(); }
+    });
+  }
+
   (async () => {
     try {
       teacher = await getTeacher(); if (!teacher) return;
       $("teacherGreeting").textContent = "Olá, " + teacher.name + "!";
       await refresh();
+      showTab(tabFromHash(), { keepHash: true, noScroll: true });
       document.body.style.visibility = "visible";
+      setInterval(poll, 60000);
+      // mantém a inscrição do celular atualizada no servidor
+      if (pushSupported() && Notification.permission === "granted") currentSub().then(s => s && saveSub(s)).catch(() => {});
     } catch (e) { console.error(e); showFatal("Não foi possível validar seu acesso de professor: " + (e.message || "erro")); }
   })();
 })();

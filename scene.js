@@ -7,7 +7,7 @@
  */
 (() => {
   "use strict";
-  const SCENES = ["home", "agenda", "school", "private", "finance", "say", "settings", "login", "booking", "showcase"];
+  const SCENES = ["home", "agenda", "school", "private", "finance", "say", "settings", "login", "booking", "showcase", "tdawn", "tgold", "tblue"];
   const root = document.createElement("div");
   root.className = "scene-bg";
   root.setAttribute("aria-hidden", "true");
