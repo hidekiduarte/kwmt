@@ -195,6 +195,15 @@
     try { ownerInvite = normalizeCode(JSON.parse(localStorage.getItem("kwmt_pending_owner_invite") || "{}").code); } catch (_) { ownerInvite = ""; }
     if (ownerInvite) $("inviteCode").value = formatCode(ownerInvite);
   }
+  // Veio do painel porque a conta não está ligada a nenhuma escola: explica o que fazer
+  if (linkParams.get("sem_escola") === "1") {
+    let who = "";
+    try { who = (sessionStorage.getItem("kwmt_sem_escola") || "").slice(0, 120); sessionStorage.removeItem("kwmt_sem_escola"); } catch (_) { who = ""; }
+    history.replaceState(null, "", window.location.pathname);
+    setTimeout(() => status("A conta " + (who ? who + " " : "") + "ainda não está ligada a nenhuma escola. " +
+      "Recebeu um convite? Toque em “Aluno” ou “Professor”, entre e digite o código. " +
+      "É dono e quer cadastrar sua escola? Toque em “Criar conta”.", true), 0);
+  }
   document.querySelectorAll("[data-flow]").forEach((el) =>
     el.addEventListener("click", () => { flow = el.dataset.flow; render(); })
   );

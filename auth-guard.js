@@ -42,8 +42,10 @@
       window.location.replace("./student.html");
       return;
     }
+    // conta sem escola (nem dono, nem professor, nem aluno): sai e explica no login o que fazer
+    try { sessionStorage.setItem("kwmt_sem_escola", data.session.user.email || ""); } catch (_) { /* ignora */ }
     await client.auth.signOut();
-    window.location.replace(loginUrl);
+    window.location.replace(loginUrl + "?sem_escola=1");
   }).catch((error) => {
     console.error("KWMT auth guard:", error);
     showBlocked("Não foi possível validar seu acesso. Verifique sua conexão e entre novamente.");
