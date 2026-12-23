@@ -95,14 +95,14 @@
     const chips = [...new Set([...SUGGEST, ...spec])].map(s => '<button type="button" class="pkg-day tch-chip" data-spec="' + esc(s) + '" aria-pressed="' + (spec.includes(s) ? "true" : "false") + '">' + esc(s) + "</button>").join("");
     $("tchDetail").className = "pkg-detail";
     $("tchDetail").innerHTML =
-      '<form class="panel pkg-block form" id="tchProfileForm"><div class="pkg-block-head"><h3>Perfil</h3>' + (t.show_on_site ? '<span class="pill good">na página</span>' : "") + "</div>" +
+      '<form class="panel pkg-block form" id="tchProfileForm" novalidate><div class="pkg-block-head"><h3>Perfil</h3>' + (t.show_on_site ? '<span class="pill good">na página</span>' : "") + "</div>" +
         '<div class="tch-photo-row">' + avatar(t, "big") + '<div class="tch-photo-actions"><label class="secondary sc-file">' + (t.photo ? "Trocar foto" : "Enviar foto") +
           '<input type="file" accept="image/*" id="tchPhotoInput" hidden></label>' + (t.photo ? '<button type="button" class="secondary" data-tch-photo-clear>Tirar foto</button>' : "") + "</div></div>" +
         '<label>Nome<input id="tchName" maxlength="80" value="' + esc(t.name) + '" required></label>' +
         '<label>Função na escola<input id="tchRole" maxlength="200" value="' + esc(t.role || "") + '" placeholder="Ex.: Head coach, Instrutor de longboard"></label>' +
         '<div class="pkg-sched-row"><label>Nascimento<input id="tchBirth" type="date" value="' + esc(t.birth_date || "") + '"></label>' +
-          '<label>Surfa desde (ano)<input id="tchSince" type="number" inputmode="numeric" min="1940" max="' + new Date().getFullYear() + '" value="' + esc(t.surfing_since || "") + '" placeholder="Ex.: 2005"></label></div>' +
-        '<p class="note">Na página da escola aparece só a idade e os anos de surf, nunca a data de nascimento.</p>' +
+          '<label>Anos de surf<input id="tchSince" type="text" inputmode="numeric" maxlength="4" value="' + esc(t.surf_years != null ? t.surf_years : "") + '" placeholder="Ex.: 20"></label></div>' +
+        '<p class="note">Em “Anos de surf”, escreva há quantos anos ele surfa (ex.: 20) ou o ano em que começou (ex.: 2005). Na página da escola aparece só a idade e os anos de surf, nunca a data de nascimento.</p>' +
         '<fieldset class="pkg-days"><legend>Especialidades</legend><div class="tch-chips">' + chips + "</div>" +
           '<div class="tch-chip-add"><input id="tchSpecNew" maxlength="40" placeholder="Outra especialidade"><button type="button" class="secondary" data-spec-add>Adicionar</button></div></fieldset>' +
         '<label>Apresentação<textarea id="tchBio" rows="8" maxlength="4000" placeholder="Quem é, de onde vem, como dá aula, o que gosta no surf…">' + esc(t.bio || "") + "</textarea></label>" +
@@ -127,9 +127,19 @@
         '<p class="note">Aulas e pagamentos antigos continuam guardados. Se ele tiver aula marcada ou valor a receber, o app avisa antes.</p></div>';
   }
 
+  // "Anos de surf": aceita há quantos anos surfa (ex.: 20) ou o ano em que começou (ex.: 2005)
+  function sinceYear(raw, strict) {
+    const v = String(raw || "").replace(/\D/g, "");
+    if (!v) return null;
+    const n = Number(v), year = new Date().getFullYear();
+    if (n <= 100) return String(year - n);
+    if (n >= 1940 && n <= year) return String(n);
+    if (!strict) return v;
+    throw new Error("Em “Anos de surf”, escreva há quantos anos ele surfa (ex.: 20) ou o ano em que começou (ex.: 2005).");
+  }
   function readProfile() {
     return {
-      name: $("tchName").value, role: $("tchRole").value, birth_date: $("tchBirth").value || null, surfing_since: $("tchSince").value || null,
+      name: $("tchName").value, role: $("tchRole").value, birth_date: $("tchBirth").value || null, surfing_since: sinceYear($("tchSince").value),
       specialties: [...document.querySelectorAll("#tchProfileForm .tch-chip[aria-pressed='true']")].map(b => b.dataset.spec),
       bio: $("tchBio").value, achievements: $("tchAch").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 20),
       instagram: $("tchInsta").value, sort_order: $("tchOrder").value || 100, show_on_site: $("tchOnSite").checked, photo: current.photo || null,
@@ -271,7 +281,7 @@
     if (form.id === "tchProfileForm") {
       event.preventDefault();
       const btn = form.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = "Salvando...";
-      try { await saveProfile(); toast("Perfil salvo."); }
+      try { sinceYear($("tchSince").value, true); await saveProfile(); toast("Perfil salvo."); }
       catch (e) { toast(messageOf(e)); btn.disabled = false; btn.textContent = "Salvar perfil"; }
       return;
     }
