@@ -1044,3 +1044,52 @@ details.hist-sec>summary h4::before{content:'▸ ';color:var(--muted)}
 details.hist-sec[open]>summary h4::before{content:'▾ '}
 .form .pkg-prev,.form label.check{display:flex;flex-direction:row;align-items:center;gap:8px;margin:6px 0}
 .form .pkg-prev input,.form label.check input{display:inline-block;width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none}
+
+/* ---- Aba Professores (030) ---- */
+.tch-list{display:grid;gap:10px}
+@media(min-width:760px){.tch-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tch-card{display:flex;flex-direction:column;gap:7px;cursor:pointer;border-radius:16px;padding:14px;background:rgba(5,11,24,.45);border:1px solid rgba(255,255,255,.09);transition:border-color .15s,transform .15s}
+.tch-card:hover,.tch-card:focus-visible{border-color:rgba(247,165,139,.55);transform:translateY(-1px)}
+.tch-card small{color:var(--muted);font-size:13px;line-height:1.35}
+.tch-card .pill{margin-top:0}
+.tch-card-top{display:flex;gap:12px;align-items:center}
+.tch-card-id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tch-card-id strong{font-size:16px}
+.tch-facts{color:#F5C77A!important}
+.tch-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;border:2px solid rgba(247,165,139,.45);background:#1A3050}
+.tch-avatar.big{width:96px;height:96px}
+.tch-initials{display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--ink)}
+.tch-avatar.big.tch-initials{font-size:30px}
+.tch-photo-row{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.tch-photo-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tch-photo-actions .secondary{width:auto;margin:0;min-height:40px;padding:8px 12px;cursor:pointer}
+.tch-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tch-chip{min-height:38px;padding:6px 12px;font-size:13px}
+.tch-chip-add{display:flex;gap:6px;margin-top:8px}
+.form .tch-chip-add input{margin:0;min-height:42px}
+.tch-chip-add .secondary{width:auto;margin:0;white-space:nowrap}
+
+/* ---- Vitrine: Gustavo, equipe, como funciona, pranchas (030) ---- */
+.sc-about-photo{width:100%;max-width:420px;aspect-ratio:4/5;object-fit:cover;border-radius:22px;border:1px solid var(--line-strong);margin:0 0 18px;display:block}
+.sc-about-photo[hidden]{display:none}
+.sc-sub{color:var(--muted);font-size:16px;line-height:1.6;margin:8px 0 0;max-width:640px}
+.sc-team{display:grid;gap:16px}
+@media(min-width:820px){.sc-team{grid-template-columns:repeat(2,1fr)}}
+.sc-teacher{border:1px solid var(--line-strong);border-radius:20px;padding:18px;background:#0A1628;display:flex;flex-direction:column;gap:12px}
+.sc-teacher-top{display:flex;gap:14px;align-items:center}
+.sc-teacher-top img,.sc-teacher-ini{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--coral);background:#12243B}
+.sc-teacher-ini{display:grid;place-items:center;font-weight:900;font-size:26px;color:var(--ink)}
+.sc-teacher-top small{display:block;color:var(--coral);font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.sc-teacher-top h3{margin:2px 0;font-family:var(--serif);font-weight:400;font-size:24px}
+.sc-teacher-facts{color:#F5C77A;font-size:14px;font-weight:700}
+.sc-teacher-bio p{font-size:15px;line-height:1.65;color:#E6DCC8;margin:0 0 10px}
+.sc-teacher-ach{margin:0;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.6}
+.sc-teacher .sc-insta{margin-top:0}
+.sc-brands{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.sc-brands li{padding:8px 14px;border-radius:999px;border:1px solid var(--line-strong);background:#ffffff08;font-weight:800;letter-spacing:.04em}
+.sc-tags li{padding:4px 10px;font-size:12px;font-weight:700;letter-spacing:0}
+.sc-shop{display:grid;gap:18px}
+@media(min-width:820px){.sc-shop{grid-template-columns:1.2fr 1fr;align-items:start}}
+.sc-site-steps{max-width:760px}
+#scShopCta{margin-top:20px}
+.sc-preset{width:100%;margin:4px 0 12px;min-height:46px}

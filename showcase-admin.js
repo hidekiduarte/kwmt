@@ -29,12 +29,45 @@
       fields: [["title", "Título", 50, "Ex.: O que vestir"], ["text", "Texto", 240, "textarea"]] },
     trips: { max: 12, title: null, add: "＋ Viagem",
       fields: [["date", "Data de saída", 10, "date"], ["place", "Destino", 50, "Ex.: Maldivas"], ["note", "Observação", 90, "Ex.: 10 dias de barco"]] },
+    site_steps: { max: 5, title: null, add: "＋ Passo",
+      fields: [["title", "Passo", 50, "Ex.: Agende sua aula"], ["text", "Explicação", 220, "textarea"]] },
     services: { max: 6, title: "Serviços", note: "O que a escola oferece. O botão leva para o agendamento ou para o WhatsApp.", add: "＋ Serviço",
       fields: [["title", "Título", 50, "Ex.: Treino de performance"], ["text", "Texto", 240, "textarea"],
         ["action", "Botão", 0, "select:agendar=Agendar aula|whatsapp=Falar no WhatsApp|nenhum=Sem botão"]] }
   };
   const EMPTY = { highlights: { value: "", label: "" }, method: { title: "", text: "" }, lesson_info: { title: "", text: "" },
-    trips: { date: "", place: "", note: "" }, services: { title: "", text: "", action: "agendar" } };
+    trips: { date: "", place: "", note: "" }, services: { title: "", text: "", action: "agendar" }, site_steps: { title: "", text: "" } };
+
+  // Texto pronto da apresentação (só com o que a escola contou). Troca os textos; fotos, viagens e serviços ficam.
+  const PRESET = {
+    headline: "Surf com quem vive o surf desde os anos 70",
+    intro: "Escola de surf do coach Gustavo Lucas. Aulas para iniciantes e intermediários, treino para atletas e a ajuda certa na escolha da prancha, com o conhecimento de uma família que vive do surf há gerações.",
+    highlights: [{ value: "Anos 70", label: "a família vive do surf desde então" }, { value: "Pro", label: "coach de atletas profissionais" }, { value: "8 marcas", label: "de pranchas à venda" }],
+    about_title: "Quem é Gustavo Lucas",
+    about_text: "Gustavo Lucas é coach profissional de surf e o dono da escola. Ele vem de gerações de surfistas: a família vive do surf desde os anos 70. Cresceu nesse meio e juntou um conhecimento sobre surf, pranchas e técnica que poucos têm.\n\nComo treinador, cuida de grandes atletas — Pedro Dib, Rena Pulga e Thomas Monteiro na pranchinha e Hideki Duarte no longboard —, conquistando títulos e muitas vitórias.\n\nO mesmo cuidado vale para quem está começando. Na escola, Gustavo e a equipe levam alunos iniciantes e intermediários para dentro do mundo do surf, com segurança e técnica.\n\nGustavo também vende pranchas de várias marcas e ajuda cada aluno a escolher a prancha certa para o seu surf.",
+    method: [
+      { title: "Cada aluno no seu nível", text: "Antes de entrar no mar, entendemos sua experiência e seu objetivo. A aula é montada para você, do primeiro contato com a prancha até as manobras." },
+      { title: "Técnica de atleta", text: "Os mesmos fundamentos usados no treino de atletas profissionais, explicados de um jeito simples para cada nível." },
+      { title: "A prancha certa", text: "Quem vende e conhece pranchas ajuda a escolher o modelo e as medidas certas para o seu peso, altura e surf." },
+      { title: "Evolução acompanhada", text: "Correção a cada onda e um plano para a próxima aula, para você evoluir sem vícios." }],
+    people: [
+      { name: "Pedro Dib", role: "Atleta · pranchinha", instagram: "", items: [] },
+      { name: "Rena Pulga", role: "Atleta · pranchinha", instagram: "", items: [] },
+      { name: "Thomas Monteiro", role: "Atleta · pranchinha", instagram: "", items: [] },
+      { name: "Hideki Duarte", role: "Atleta · longboard", instagram: "", items: [] }],
+    team_title: "Nossa equipe",
+    team_text: "Professores que vivem o surf e acompanham cada aluno de perto.",
+    site_title: "Como funciona o site",
+    site_steps: [
+      { title: "Conheça a escola", text: "Nesta página você vê quem é o Gustavo, a equipe, como é a aula e quanto custa." },
+      { title: "Agende sua aula", text: "Toque em Agendar, conte sua experiência, peso e altura e escolha um horário livre. Não precisa criar conta." },
+      { title: "Pague com Pix", text: "A aula fica confirmada quando a escola conferir o pagamento." },
+      { title: "Aluno da escola", text: "Quem tem pacote recebe um convite para o app e acompanha as aulas e os créditos pelo celular." }],
+    shop: {
+      title: "Pranchas",
+      text: "Gustavo vende pranchas e ajuda você a escolher o modelo e as medidas certas para o seu surf, com a experiência de quem vive de surf e de pranchas há gerações.\n\nTrabalhamos com estas marcas:",
+      brands: ["Surface", "DHD", "Lost", "Simon", "MG", "Tokoro", "Zampol", "Luke"].map(name => ({ name })) }
+  };
 
   let state = null; // { school_id, slug, enabled, booking_enabled, content }
   let loaded = false;
@@ -79,7 +112,9 @@
   }
   function render() {
     const c = state.content;
-    ["highlights", "photos", "method", "people", "lesson_info", "trips", "services"].forEach(k => { if (!Array.isArray(c[k])) c[k] = []; });
+    ["highlights", "photos", "method", "people", "lesson_info", "trips", "services", "site_steps"].forEach(k => { if (!Array.isArray(c[k])) c[k] = []; });
+    if (!c.shop || typeof c.shop !== "object") c.shop = {};
+    if (!Array.isArray(c.shop.brands)) c.shop.brands = [];
     const link = publicLink(state.slug);
     const people = c.people.map((p, i) => {
       if (!Array.isArray(p.items)) p.items = [];
@@ -101,6 +136,7 @@
     $("showcaseEditor").className = "";
     $("showcaseEditor").innerHTML =
       panel("Vitrine da escola", "A vitrine usa o mesmo endereço do agendamento online.",
+        '<button class="secondary sc-preset" type="button" data-preset>✍️ Usar texto pronto da apresentação (Gustavo Lucas)</button>' +
         '<label class="check-row bk-toggle"><input id="scEnabled" type="checkbox"' + (state.enabled ? " checked" : "") + "> Vitrine ligada (aparece para o público)</label>" +
         '<label>Endereço da página<input id="scSlug" maxlength="40" value="' + esc(state.slug) + '"></label>' +
         (state.enabled ? '<div class="invite-result"><p class="eyebrow">LINK DA VITRINE</p><input id="scLink" readonly value="' + esc(link) + '"><div class="invite-actions"><button id="scCopy" class="secondary" type="button">Copiar link</button><a class="secondary bk-open" href="' + esc(link) + '" target="_blank" rel="noopener">Abrir</a></div>' +
@@ -113,9 +149,18 @@
       panel("Fotos", "Fotos das aulas. Tocando, o aluno vê a foto grande. As fotos são reduzidas antes de enviar.", photos) +
       panel("Quem somos", "A história da escola e o jeito de ensinar.",
         input("about_title", "Título", 60, "Ex.: Quem é a escola de HD") + input("about_text", "Texto", 1500, "textarea") +
+        '<div class="sc-slots">' + photoSlot("about_photo", "Foto (ex.: o dono da escola)") + "</div>" +
         '<p class="sub-title">Pilares do método</p>' + listBlock("method") + input("instagram", "Instagram da escola (só o nome)", 30, "Ex.: escoladehd")) +
       panel("Conquistas", "Atletas e alunos com resultados, com link para a notícia.", people +
         (c.people.length < 6 ? '<button class="secondary sc-add" type="button" data-add-person>＋ Atleta</button>' : "")) +
+      panel("Equipe", "Os professores aparecem aqui quando você marca “Mostrar na página da escola” na aba Professores, com foto, idade, anos de surf e apresentação.",
+        input("team_title", "Título", 60, "Ex.: Nossa equipe") + input("team_text", "Texto curto", 300, "textarea") +
+        '<button class="secondary" type="button" data-tab-go="teachers">Abrir a aba Professores</button>') +
+      panel("Como funciona o site", "Explica para quem chega o que dá para fazer na página e no app.",
+        input("site_title", "Título", 60, "Ex.: Como funciona o site") + listBlock("site_steps")) +
+      panel("Pranchas", "Venda de pranchas e as marcas que a escola trabalha.",
+        input("shop.title", "Título", 60, "Ex.: Pranchas") + input("shop.text", "Texto", 600, "textarea") +
+        '<label>Marcas (uma por linha)<textarea rows="4" data-brands placeholder="Ex.: DHD">' + esc(c.shop.brands.map(b => b.name).join("\n")) + "</textarea></label>") +
       panel(LISTS.lesson_info.title, LISTS.lesson_info.note, listBlock("lesson_info")) +
       panel("Viagens", "Próximas surf trips. Viagens com data passada somem sozinhas. O botão “Quero ir” abre o WhatsApp da escola.",
         input("trips_text", "Texto da seção", 300, "textarea") + listBlock("trips")) +
@@ -176,6 +221,9 @@
   editor?.addEventListener("input", e => {
     const path = e.target.dataset.path;
     if (path) setPath(state.content, path, e.target.value);
+    if (e.target.dataset.brands !== undefined) {
+      state.content.shop.brands = e.target.value.split(/\n|,/).map(x => x.trim()).filter(Boolean).slice(0, 16).map(name => ({ name: name.slice(0, 30) }));
+    }
     if (e.target.id === "scSlug") {
       const clean = e.target.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9-]+/g, "-").replace(/-{2,}/g, "-");
       if (clean !== e.target.value) e.target.value = clean;
@@ -209,6 +257,16 @@
       try { await navigator.clipboard.writeText($("scLink").value); toast("Link copiado."); } catch (_) { window.prompt("Copie o link:", $("scLink").value); }
       return;
     }
+    if (t.dataset.preset !== undefined) {
+      if (!window.confirm("Trocar os textos da vitrine pelo texto pronto da apresentação do Gustavo Lucas?\n\nFotos, viagens, serviços e “Como é a aula” continuam como estão. Nada é publicado até você tocar em Salvar vitrine.")) return;
+      const keep = state.content.people || [];
+      const people = PRESET.people.map(p => { const old = keep.find(k => (k.name || "").toLowerCase() === p.name.toLowerCase()); return old ? old : JSON.parse(JSON.stringify(p)); });
+      Object.assign(state.content, JSON.parse(JSON.stringify(PRESET)), { people: people.concat(keep.filter(k => !people.includes(k))).slice(0, 6) });
+      render();
+      toast("Texto pronto colocado. Confira, ajuste o que quiser e toque em Salvar vitrine.");
+      return;
+    }
+    if (t.dataset.tabGo) { document.querySelector('nav [data-tab="' + t.dataset.tabGo + '"], #moreSheet [data-tab="' + t.dataset.tabGo + '"]')?.click(); return; }
     if (t.dataset.add) { state.content[t.dataset.add].push({ ...EMPTY[t.dataset.add] }); render(); return; }
     if (t.dataset.addPerson !== undefined) { state.content.people.push({ name: "", role: "", instagram: "", items: [] }); render(); return; }
     if (t.dataset.addItem !== undefined) { state.content.people[Number(t.dataset.addItem)].items.push({ title: "", detail: "", url: "" }); render(); return; }

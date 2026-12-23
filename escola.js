@@ -53,6 +53,7 @@
     // sobre + método
     $("scAboutTitle").textContent = c.about_title || "Quem somos";
     $("scAboutText").innerHTML = paragraphs(c.about_text);
+    if (c.about_photo) { $("scAboutPhoto").src = photoUrl(c.about_photo); $("scAboutPhoto").alt = c.about_title || ""; $("scAboutPhoto").hidden = false; }
     const method = c.method || [];
     $("scMethod").innerHTML = method.map((m, i) => "<li><span>" + (i + 1) + "</span><div><b>" + esc(m.title) + "</b>" + (m.text ? "<p>" + esc(m.text) + "</p>" : "") + "</div></li>").join("");
     if (c.instagram) { $("scInsta").href = "https://instagram.com/" + encodeURIComponent(c.instagram); $("scInsta").textContent = "@" + c.instagram; $("scInsta").hidden = false; }
@@ -69,11 +70,45 @@
         (it.url ? (it.detail ? " · " : "") + '<a href="' + esc(it.url) + '" target="_blank" rel="noopener">ver resultado</a>' : "") + "</span>" : "") + "</li>").join("") + "</ul></div></article>").join("");
     show("scPeopleSec", people.length);
 
+    // equipe (professores marcados na aba Professores)
+    const team = p.teachers || [];
+    $("scTeamTitle").textContent = c.team_title || "Nossa equipe";
+    if (c.team_text) { $("scTeamText").textContent = c.team_text; $("scTeamText").hidden = false; }
+    const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
+    $("scTeam").innerHTML = team.map(t => {
+      const facts = [t.age != null ? t.age + " anos" : "", t.surf_years != null ? t.surf_years + (Number(t.surf_years) === 1 ? " ano" : " anos") + " de surf" : ""].filter(Boolean).join(" · ");
+      return '<article class="sc-teacher">' +
+        '<div class="sc-teacher-top">' + (t.photo ? '<img loading="lazy" src="' + esc(photoUrl(t.photo)) + '" alt="' + esc(t.name) + '">' : '<span class="sc-teacher-ini" aria-hidden="true">' + esc(initials(t.name)) + "</span>") +
+        "<div>" + (t.role ? "<small>" + esc(t.role) + "</small>" : "") + "<h3>" + esc(t.name) + "</h3>" + (facts ? '<span class="sc-teacher-facts">' + esc(facts) + "</span>" : "") + "</div></div>" +
+        ((t.specialties || []).length ? '<ul class="sc-brands sc-tags">' + t.specialties.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
+        (t.bio ? '<div class="sc-teacher-bio">' + paragraphs(t.bio) + "</div>" : "") +
+        ((t.achievements || []).length ? '<ul class="sc-teacher-ach">' + t.achievements.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : "") +
+        (t.instagram ? '<a class="sc-insta" href="https://instagram.com/' + encodeURIComponent(t.instagram) + '" target="_blank" rel="noopener">@' + esc(t.instagram) + "</a>" : "") +
+        "</article>";
+    }).join("");
+    show("scTeamSec", team.length);
+
+    // como funciona o site
+    const steps = c.site_steps || [];
+    $("scSiteTitle").textContent = c.site_title || "Como funciona";
+    $("scSiteSteps").innerHTML = steps.map((m, i) => "<li><span>" + (i + 1) + "</span><div><b>" + esc(m.title) + "</b>" + (m.text ? "<p>" + esc(m.text) + "</p>" : "") + "</div></li>").join("");
+    show("scSiteSec", steps.length);
+
     // como é a aula + política
     const lesson = c.lesson_info || [];
     $("scLesson").innerHTML = lesson.map(l => '<div class="sc-card"><b>' + esc(l.title) + "</b>" + (l.text ? "<p>" + esc(l.text) + "</p>" : "") + "</div>").join("");
     if (p.policy) { $("scPolicy").innerHTML = "<b>Cancelamento e remarcação</b><p>" + esc(p.policy) + "</p>"; $("scPolicy").hidden = false; }
     show("scLessonSec", lesson.length || p.policy);
+
+    // pranchas e marcas
+    const shop = c.shop || {};
+    const brands = shop.brands || [];
+    $("scShopTitle").textContent = shop.title || "Pranchas";
+    $("scShopText").innerHTML = paragraphs(shop.text);
+    $("scBrands").innerHTML = brands.map(b => "<li>" + esc(b.name || b) + "</li>").join("");
+    const shopLink = whatsLink(p, "Oi! Vi na página da escola e quero saber sobre pranchas. 🤙");
+    if (shopLink) { $("scShopCta").href = shopLink; $("scShopCta").hidden = false; }
+    show("scShopSec", shop.text || brands.length);
 
     // preços
     const prices = (p.prices || []).slice().sort((x, y) => (x.audience === y.audience ? 0 : x.audience === "adulto" ? -1 : 1) || Number(x.duration_minutes) - Number(y.duration_minutes));

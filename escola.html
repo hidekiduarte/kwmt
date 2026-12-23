@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0A1628">
 <meta name="description" content="Escola de surf: aulas, fotos, conquistas e agendamento online.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=e26">
+<link rel="stylesheet" href="styles.css?v=e29">
 <title>Escola de surf</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
@@ -30,15 +30,18 @@
   <section class="sc-section" id="scPhotosSec" hidden><div class="sc-head"><h2>Na água</h2><p>Alunos da escola em aula</p></div><div class="sc-photos" id="scPhotos"></div></section>
   <section class="sc-section" id="scAbout" hidden>
     <div class="sc-head"><p class="sc-eyebrow">A ESCOLA</p><h2 id="scAboutTitle"></h2></div>
-    <div class="sc-about"><div class="sc-about-text" id="scAboutText"></div><ol class="sc-method" id="scMethod"></ol></div>
+    <div class="sc-about"><div class="sc-about-text"><img class="sc-about-photo" id="scAboutPhoto" alt="" hidden><div id="scAboutText"></div></div><ol class="sc-method" id="scMethod"></ol></div>
     <a class="sc-insta" id="scInsta" href="#" target="_blank" rel="noopener" hidden></a>
   </section>
   <section class="sc-section sc-dark" id="scPeopleSec" hidden><div class="sc-head"><p class="sc-eyebrow">CONQUISTAS</p><h2>Quem treina com a gente</h2></div><div class="sc-people" id="scPeople"></div></section>
+  <section class="sc-section" id="scTeamSec" hidden><div class="sc-head"><p class="sc-eyebrow">EQUIPE</p><h2 id="scTeamTitle">Nossa equipe</h2><p class="sc-sub" id="scTeamText" hidden></p></div><div class="sc-team" id="scTeam"></div></section>
+  <section class="sc-section sc-dark" id="scSiteSec" hidden><div class="sc-head"><p class="sc-eyebrow">O SITE</p><h2 id="scSiteTitle">Como funciona</h2></div><ol class="sc-method sc-site-steps" id="scSiteSteps"></ol></section>
   <section class="sc-section" id="scLessonSec" hidden>
     <div class="sc-head"><p class="sc-eyebrow">PRIMEIRA AULA</p><h2>Como é a aula</h2></div>
     <div class="sc-cards" id="scLesson"></div>
     <div class="sc-policy" id="scPolicy" hidden></div>
   </section>
+  <section class="sc-section" id="scShopSec" hidden><div class="sc-head"><p class="sc-eyebrow">PRANCHAS</p><h2 id="scShopTitle">Pranchas</h2></div><div class="sc-shop"><div class="sc-about-text" id="scShopText"></div><ul class="sc-brands" id="scBrands"></ul></div><a class="sc-btn" id="scShopCta" href="#" target="_blank" rel="noopener" hidden>Falar sobre pranchas</a></section>
   <section class="sc-section" id="scPricesSec" hidden>
     <div class="sc-head"><p class="sc-eyebrow">VALORES</p><h2>Quanto custa</h2></div>
     <div class="sc-prices" id="scPrices"></div>
@@ -57,6 +60,6 @@
 </main>
 <p class="sc-fatal" id="scFatal" hidden></p>
 <div class="sc-lightbox" id="scLightbox" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada"><button type="button" id="scLbClose" aria-label="Fechar">×</button><img id="scLbImg" alt=""><p id="scLbCap"></p></div>
-<script src="./escola.js?v=3"></script>
+<script src="./escola.js?v=4"></script>
 </body>
 </html>

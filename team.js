@@ -242,5 +242,5 @@
   document.addEventListener("kwmt:tab", e => { if (e.detail === "settings") { renderPrices(); renderTeam(); } });
   client.auth.getSession().then(({ data }) => { if (data.session) { renderPrices(); renderTeam(); } });
 
-  window.KWMTTeam = Object.freeze({ renderPrices, renderTeam, readNewRates, saveNewTeacherRates, AUD });
+  window.KWMTTeam = Object.freeze({ renderPrices, renderTeam, readNewRates, saveNewTeacherRates, AUD, ratesEditor, readRates, RATE_NOTE });
 })();
