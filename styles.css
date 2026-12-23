@@ -942,8 +942,8 @@ body.sheet-open{overflow:hidden}
 .hist-shortcut{margin-top:10px}
 .hist-views b{margin-left:4px;font-size:12px;opacity:.75}
 .hist-views b:empty{display:none}
-#histSearch,#pkgSearch{flex:1 1 100%;min-height:42px;padding:9px 12px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(5,11,24,.72);color:var(--ink);font:inherit}
-@media(min-width:700px){#histSearch,#pkgSearch{flex:0 1 260px}}
+#histSearch,#pkgSearch,#chSearch{flex:1 1 100%;min-height:42px;padding:9px 12px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(5,11,24,.72);color:var(--ink);font:inherit}
+@media(min-width:700px){#histSearch,#pkgSearch,#chSearch{flex:0 1 260px}}
 .hist-list .hist-day{margin-bottom:10px;border-radius:14px;background:rgba(5,11,24,.35);border:1px solid rgba(255,255,255,.07);padding:0 6px 4px}
 .hist-day-label .pos{color:#9EE0C2;font-weight:800}
 .hist-day-label .neg{color:#F5A38F;font-weight:800}
@@ -1248,3 +1248,14 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .tp-nav button span{font-size:11px}
 .tch-app-status{list-style:none;margin:4px 0 12px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
 .tch-app-status li{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+/* Cobranças */
+.ch-list{display:flex;flex-direction:column;gap:10px}
+.ch-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ch-top strong{font-size:16px}
+.ch-total{font-family:var(--serif);font-size:24px;color:#F5A38C;white-space:nowrap}
+.ch-items{list-style:none;margin:10px 0 4px;padding:0}
+.ch-items li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.ch-sched{font-style:normal;font-size:11px;font-weight:800;color:#F5C26B;margin-left:4px}
+.ch-pay{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line-strong)}
+.ch-pay label.check{display:flex;align-items:center;gap:8px}
+.ch-sched-toggle{display:flex;align-items:center;gap:8px;font-size:13px}
