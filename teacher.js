@@ -100,40 +100,76 @@
       (canConfirm ? '<div class="request-actions"><button class="secondary" data-confirm="' + esc(l.lesson_id) + '" type="button">Confirmar presença</button></div>' : "") + "</article>";
   }
 
+  // Calendário igual ao da Agenda do proprietário (mesmas classes): semana começa na segunda.
+  const lessonsByDay = () => {
+    const m = new Map();
+    (portal?.lessons || []).forEach(l => { const k = dayKey(l.starts_at); if (!m.has(k)) m.set(k, []); m.get(k).push(l); });
+    m.forEach(list => list.sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)));
+    return m;
+  };
   function renderCalendar() {
-    const rows = portal?.lessons || [];
-    const byDay = new Map();
-    rows.forEach(l => { const k = dayKey(l.starts_at); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(l); });
-    const first = new Date(month), days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-    const today = dayKey(new Date());
-    let html = ["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => '<span class="tp-wd" aria-hidden="true" title="' + ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][i] + '">' + d + "</span>").join("");
-    for (let i = 0; i < first.getDay(); i++) html += '<span class="tp-day out" aria-hidden="true"></span>';
+    const byDay = lessonsByDay(), today = dayKey(new Date());
+    const ym = monthKey(month).slice(0, 7);
+    $("monthLabel").textContent = month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    $("yearLabel").textContent = String(month.getFullYear());
+    $("tpDatePicker").value = selectedDay || "";
+    const offset = (month.getDay() + 6) % 7, days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < offset; i++) cells.push('<div class="calendar-cell calendar-empty" aria-hidden="true"></div>');
     for (let d = 1; d <= days; d++) {
-      const date = new Date(month.getFullYear(), month.getMonth(), d), k = dayKey(date), list = byDay.get(k) || [];
-      const n = { s: 0, c: 0, x: 0 };
-      list.forEach(l => { n[l.status === "completed" ? "c" : l.status === "cancelled" ? "x" : "s"]++; });
-      const active = list.filter(l => l.status !== "cancelled").length;
-      const dots = (n.s ? '<i class="dot s"></i>' : "") + (n.c ? '<i class="dot c"></i>' : "") + (n.x ? '<i class="dot x"></i>' : "");
-      const label = date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + (list.length ? ": " + active + (active === 1 ? " aula" : " aulas") : ": sem aulas");
-      html += '<button type="button" role="gridcell" class="tp-day' + (k === today ? " today" : "") + (k === selectedDay ? " sel" : "") + (active ? " has" : "") +
-        '" data-day="' + k + '" aria-label="' + esc(label) + '" aria-pressed="' + (k === selectedDay) + '"><b>' + d + "</b>" +
-        '<span class="dots">' + dots + "</span></button>";
+      const k = dayKey(new Date(month.getFullYear(), month.getMonth(), d));
+      const n = (byDay.get(k) || []).length;
+      const cls = ["calendar-cell", k === selectedDay ? "selected" : "", k === today ? "today" : ""].filter(Boolean).join(" ");
+      cells.push('<button type="button" class="' + cls + '" data-day="' + k + '"><span>' + d + "</span>" +
+        (n ? '<i class="calendar-dot" aria-label="' + n + ' aula(s)"></i>' : "") + (n > 1 ? "<small>" + n + "</small>" : "") + "</button>");
     }
-    $("tpCal").innerHTML = html;
+    $("tpCal").innerHTML = cells.join("");
+    const monthRows = [...byDay.entries()].filter(([k]) => k.startsWith(ym)).flatMap(([, v]) => v).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+    const total = monthRows.filter(l => l.status !== "cancelled").length;
+    $("tpMonthCount").textContent = total + (total === 1 ? " aula neste mês" : " aulas neste mês");
     renderDay(byDay);
+    renderMonthList(monthRows);
   }
   function renderDay(byDay) {
     if (!selectedDay) return;
     const [y, m, d] = selectedDay.split("-").map(Number);
-    const date = new Date(y, m - 1, d);
-    const list = (byDay.get(selectedDay) || []).slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
-    const isToday = selectedDay === dayKey(new Date());
-    $("tpDayTitle").textContent = (isToday ? "Hoje, " : "") + cap(date.toLocaleDateString("pt-BR", { weekday: isToday ? undefined : "long", day: "numeric", month: "long" }));
+    const list = byDay.get(selectedDay) || [];
+    $("tpDayTitle").textContent = new Date(y, m - 1, d).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    $("tpDayCount").textContent = list.length + (list.length === 1 ? " aula" : " aulas");
     const total = list.filter(l => l.status !== "cancelled" && l.payout != null).reduce((s, l) => s + Number(l.payout || 0), 0);
-    $("tpDay").className = list.length ? "" : "empty";
+    $("tpDay").className = "";
     $("tpDay").innerHTML = list.length
-      ? (total ? '<p class="tp-day-sum">' + list.filter(l => l.status !== "cancelled").length + " aula(s) · " + money(total) + " para você</p>" : "") + list.map(l => lessonItem(l, true)).join("")
-      : "Nenhuma aula neste dia.";
+      ? (total ? '<p class="tp-day-sum">' + money(total) + " para você neste dia</p>" : "") + list.map(l => lessonItem(l, true)).join("")
+      : '<div class="empty">Nenhuma aula agendada para este dia.</div>';
+  }
+  function renderMonthList(rows) {
+    const box = $("tpMonthList"), today = dayKey(new Date());
+    box.className = rows.length ? "month-list" : "empty month-list";
+    if (!rows.length) { box.textContent = "Nenhuma aula neste mês."; return; }
+    let html = "", last = "";
+    for (const x of rows) {
+      const start = new Date(x.starts_at), k = dayKey(start), status = x.status || "scheduled";
+      if (k !== last) {
+        last = k;
+        html += '<div class="month-day' + (k === today ? " is-today" : "") + (k === selectedDay ? " is-selected" : "") + '" data-day="' + k + '">' +
+          esc(start.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })) + (k === today ? " <em>hoje</em>" : "") + "</div>";
+      }
+      const names = (x.students || []).map(s => s.name);
+      const who = names.length ? names[0] + (names.length > 1 ? " e mais " + (names.length - 1) : "") : "Aluno";
+      html += '<button type="button" class="calendar-lesson month-row status-' + status + '" data-day="' + k + '">' +
+        '<span class="month-time">' + fmtTime(start) + "</span>" +
+        '<span class="month-who"><b>' + esc(who) + (x.kind === "grupo" ? " · turma" : "") + "</b><small>" + esc((KIND[x.kind] || "Aula") + " · " + (x.location || "Local a confirmar")) + "</small></span>" +
+        '<span class="pill ' + (status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn") + '">' + esc(statusName[status] || status) + "</span></button>";
+    }
+    box.innerHTML = html;
+    const target = box.querySelector('.month-day[data-day="' + selectedDay + '"]') || [...box.querySelectorAll(".month-day")].find(d => d.dataset.day >= today) || null;
+    box.scrollTop = target ? Math.max(0, target.offsetTop - box.offsetTop) : 0;
+  }
+  // só rola até a programação do dia se ela estiver fora da tela
+  function showDayPanel() {
+    const panel = $("tpDayPanel"); if (!panel?.getBoundingClientRect) return;
+    const r = panel.getBoundingClientRect(), vh = window.innerHeight || 0;
+    if (vh && (r.top > vh - 120 || r.top < 0)) panel.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function defaultDay() {
     const today = new Date();
@@ -148,7 +184,6 @@
     portal = data || {};
     const s = portal.summary || {};
     if (portal.teacher?.school) $("teacherSchool").textContent = String(portal.teacher.school).toUpperCase();
-    $("monthLabel").textContent = cap(month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
     $("statLessons").textContent = String(s.lessons_month || 0);
     $("statPaid").textContent = money(s.paid_month);
     $("statDue").textContent = money(s.to_receive);
@@ -172,7 +207,7 @@
     if (target.getTime() !== month.getTime()) { month = target; loadPortal().then(scrollToDay).catch(e => message(e.message)); }
     else { renderCalendar(); scrollToDay(); }
   }
-  const scrollToDay = () => $("tpDayPanel").scrollIntoView?.({ behavior: "smooth", block: "start" });
+  const scrollToDay = () => showDayPanel();
 
   // ------------------------------------------------------------------ financeiro
   async function loadFinance() {
@@ -413,6 +448,8 @@
   $("tpBell").addEventListener("click", () => showTab(TABS.avisos));
   $("monthPrev").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); selectedDay = null; loadPortal().catch(e => message(e.message)); });
   $("monthNext").addEventListener("click", () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); selectedDay = null; loadPortal().catch(e => message(e.message)); });
+  $("tpToday").addEventListener("click", () => { const now = new Date(); goToDay(now.toISOString()); });
+  $("tpDatePicker").addEventListener("change", e => { if (e.target.value) goToDay(e.target.value + "T12:00:00"); });
   $("finYear").addEventListener("change", e => { finYear = Number(e.target.value); loadFinance().catch(err => message(err.message)); });
   $("finTableToggle").addEventListener("click", e => { const t = $("finTable"); t.hidden = !t.hidden; e.target.setAttribute("aria-expanded", String(!t.hidden)); e.target.textContent = t.hidden ? "Ver em tabela" : "Esconder tabela"; });
   ["calcLessons", "calcValue", "calcTarget"].forEach(id => $(id).addEventListener("input", renderCalc));
@@ -437,7 +474,7 @@
   });
   document.addEventListener("click", async e => {
     const day = e.target.closest("[data-day]");
-    if (day) { selectedDay = day.dataset.day; renderCalendar(); return; }
+    if (day) { selectedDay = day.dataset.day; renderCalendar(); showDayPanel(); return; }
     const col = e.target.closest("[data-fin-month]");
     if (col) { finMonthSel = Number(col.dataset.finMonth); document.querySelectorAll(".tp-col").forEach(c => c.classList.toggle("sel", c === col)); renderChartInfo(); return; }
     const nt = e.target.closest("[data-notice]");
