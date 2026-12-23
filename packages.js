@@ -185,7 +185,8 @@
     const st = detail.student, set = detail.settings || {}, p = current();
     $("pkgSheetTitle").textContent = st.name;
     const phone = digits(st.phone);
-    $("pkgSheetSub").innerHTML = (phone ? '<a href="https://wa.me/' + esc(phone) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
+    $("pkgSheetSub").innerHTML = '<button type="button" class="pkg-rename" data-pkg-rename>✏️ Mudar nome</button>' +
+      (phone ? '<a href="https://wa.me/' + esc(phone) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
       (st.removed ? ' <span class="pill muted">removido</span>' : "");
     const box = $("pkgDetail");
     box.className = "pkg-detail";
@@ -600,6 +601,16 @@
 
   const visible = () => $("school")?.classList.contains("active");
   document.addEventListener("kwmt:tab", e => { if (e.detail === "school") loadList(); });
+  // mudar o nome do aluno direto da janela do pacote
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-pkg-rename]") || !detail?.student) return;
+    window.KWMTStudents?.rename(detail.student.id, detail.student.name);
+  });
+  document.addEventListener("kwmt:student-renamed", e => {
+    const { id, name } = e.detail || {};
+    list.forEach(x => { if (x.student_id === id) x.name = name; });
+    if (detail?.student?.id === id) { detail.student.name = name; $("pkgSheetTitle").textContent = name; }
+  });
   document.addEventListener("kwmt:students-changed", () => { if (visible() || list.length) loadList(); toggleNew(false); });
   document.addEventListener("kwmt:dashboard", () => { if (visible()) loadList(); });
   if (visible()) loadList();

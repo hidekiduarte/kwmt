@@ -156,6 +156,47 @@
     document.dispatchEvent(new CustomEvent("kwmt:students-changed-external"));
   }
 
+  // ---------------------------------------------------------------- mudar o nome do aluno (rápido)
+  // Janela pequena com o nome já preenchido. Só o dono da escola consegue (regra do banco: só a coluna "name").
+  const cleanName = v => String(v || "").replace(/\s+/g, " ").trim();
+  function renameStudent(id, currentName) {
+    return new Promise(resolve => {
+      document.getElementById("renameSheet")?.remove();
+      const wrap = document.createElement("div");
+      wrap.id = "renameSheet"; wrap.className = "rename-sheet"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "renameTitle");
+      wrap.innerHTML = '<div class="rename-backdrop" data-rename-cancel></div><form class="rename-box" novalidate>' +
+        '<h2 id="renameTitle">Mudar nome</h2><label>Nome do aluno<input id="renameInput" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>' +
+        '<p class="rename-err" id="renameErr" role="alert" hidden></p>' +
+        '<div class="rename-actions"><button type="button" class="secondary" data-rename-cancel>Cancelar</button><button type="submit" class="primary">Salvar</button></div></form>';
+      document.body.appendChild(wrap);
+      const input = wrap.querySelector("#renameInput"), err = wrap.querySelector("#renameErr"), btn = wrap.querySelector('button[type="submit"]');
+      input.value = currentName || "";
+      const close = result => { wrap.remove(); document.removeEventListener("keydown", onKey); resolve(result); };
+      const onKey = e => { if (e.key === "Escape") close(null); };
+      document.addEventListener("keydown", onKey);
+      wrap.addEventListener("click", e => { if (e.target.closest("[data-rename-cancel]")) close(null); });
+      setTimeout(() => { input.focus?.(); input.select?.(); }, 30);
+      wrap.querySelector("form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const name = cleanName(input.value);
+        const fail = msg => { err.textContent = msg; err.hidden = false; btn.disabled = false; btn.textContent = "Salvar"; };
+        if (name.length < 2) return fail("Escreva o nome do aluno (pelo menos 2 letras).");
+        if (name === cleanName(currentName)) return close(null);
+        btn.disabled = true; btn.textContent = "Salvando...";
+        try {
+          const { data, error } = await client.from("students").update({ name }).eq("id", id).select("id,name");
+          if (error) throw error;
+          if (!data?.length) return fail("Não foi possível mudar: só o dono da escola pode mudar o nome.");
+          toast("Nome mudado para " + name + ".");
+          document.dispatchEvent(new CustomEvent("kwmt:student-renamed", { detail: { id, name } }));
+          document.dispatchEvent(new CustomEvent("kwmt:students-changed"));
+          close(name);
+        } catch (error) { fail("Não foi possível mudar o nome: " + messageOf(error)); }
+      });
+    });
+  }
+  const renameButton = s => '<button class="secondary" type="button" data-rename-student="' + esc(s.id) + '">Mudar nome</button>';
+
   async function refreshStudentList(force) {
     const target = $("studentList");
     if (!target) return;
@@ -171,6 +212,7 @@
         return '<div class="item"><strong>' + esc(s.name) + " " + tags.join(" ") + "</strong>" +
           '<div class="sub">' + (s.phone ? esc(formatPhone(s.phone)) : "Sem celular") + " · " + esc(lessonsText(s)) + "</div>" +
           '<div class="request-actions">' +
+          renameButton(s) +
           '<button class="secondary" type="button" data-walkin-phone="' + esc(s.id) + '">' + (s.phone ? "Editar celular" : "Adicionar celular") + "</button>" +
           removeButton(s) + "</div></div>";
       }).join("") : "Nenhum aluno com pacote ou app ainda.";
@@ -195,7 +237,7 @@
         return '<div class="item"><strong>' + esc(s.name) + "</strong>" +
           '<div class="sub">' + (s.phone ? esc(formatPhone(s.phone)) : "Sem celular") + " · " + esc(lessonsText(s)) + "</div>" +
           '<div class="request-actions">' +
-          '<button class="secondary" type="button" data-walkin-package="' + esc(s.id) + '">Criar pacote</button>' +
+          '<button class="secondary" type="button" data-walkin-package="' + esc(s.id) + '">Criar pacote</button>' + renameButton(s) +
           '<button class="secondary" type="button" data-walkin-phone="' + esc(s.id) + '">' + (s.phone ? "Editar celular" : "Adicionar celular") + "</button>" +
           wa + removeButton(s) + "</div></div>";
       }).join("") : "Nenhum aluno avulso. Quem faz aula particular sem pacote aparece aqui.";
@@ -206,6 +248,8 @@
   }
 
   async function onListClick(event) {
+    const rn = event.target.closest("[data-rename-student]");
+    if (rn) { await renameStudent(rn.dataset.renameStudent, byId(rn.dataset.renameStudent)?.name); return; }
     const rm = event.target.closest("[data-remove-student]");
     if (rm) {
       rm.disabled = true;
@@ -275,7 +319,7 @@
 
   packageLookup = attachPhoneLookup({ selectId: "packageStudent", phoneId: "packageStudentPhone", hintId: "packagePhoneHint" });
 
-  window.KWMTStudents = Object.freeze({ list, fillGrouped, attachPhoneLookup, refreshWalkIns, refreshAll, formatPhone, byId });
+  window.KWMTStudents = Object.freeze({ rename: renameStudent, list, fillGrouped, attachPhoneLookup, refreshWalkIns, refreshAll, formatPhone, byId });
 
   client.auth.getSession().then(({ data }) => { if (data.session) refreshAll(true).catch(() => {}); });
 })();
