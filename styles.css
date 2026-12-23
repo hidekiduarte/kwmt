@@ -1312,3 +1312,17 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 /* professor sem internet */
 .tp-offline{margin:0 16px 12px;padding:10px 14px;border-radius:14px;background:rgba(226,160,60,.16);border:1px solid rgba(226,160,60,.45);color:var(--ink);font-size:13px;line-height:1.45}
 .tp-offline span{display:block;margin-top:2px;opacity:.9}
+/* funil do agendamento (painel do dono) */
+.fn-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.fn-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fn-label{font-size:13.5px;color:var(--ink)}
+.fn-label small{display:block;font-size:11.5px;color:var(--muted)}
+.fn-n{font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.fn-track{height:10px;border-radius:5px;background:rgba(255,255,255,.07);margin-top:5px;overflow:hidden}
+.fn-bar{display:block;height:100%;border-radius:4px;background:#E07A62;min-width:0}
+.fn-pct{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.fn-worst{margin-top:14px;padding:10px 12px;border-radius:12px;border:1px solid rgba(226,160,60,.45);background:rgba(226,160,60,.12);font-size:13px;line-height:1.5;color:var(--ink)}
+.fn-worst span{color:var(--muted)}
+.fn-revenue{margin:12px 0 0;font-size:13px;color:var(--ink)}
+.funnel-panel .seg{margin-top:8px}
+.funnel-privacy{margin-top:10px}

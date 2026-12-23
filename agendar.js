@@ -92,8 +92,11 @@
     return false;
   }
   function refreshNext() { $("bkNext").disabled = !stepValid(); }
+  const track = st2 => { try { window.KWMTTrack?.(slug, st2); } catch (_) { /* ignora */ } };
   function showStep(n) {
     step = n;
+    if (n === 6) track("booking_time");
+    if (n === 7) track("booking_details");
     document.querySelectorAll("#bkWizard .bk-step").forEach(s => { s.hidden = Number(s.dataset.step) !== n; });
     const ord = order(), pos = ord.indexOf(n) + 1;
     $("bkStepLabel").textContent = "Passo " + pos + " de " + ord.length;
@@ -294,6 +297,7 @@
   if (slug) ["bkPrivacyLink", "bkFootPrivacy"].forEach(id => { $(id).href = "privacidade.html?escola=" + encodeURIComponent(slug); });
   $("bkStart").addEventListener("click", () => {
     $("bkIntro").hidden = true; $("bkWizard").hidden = false;
+    track("booking_start");
     renderAudiences();
     if (page.prices.length === 1) { st.lesson_type_id = page.prices[0].lesson_type_id; st.audience = page.prices[0].audience; selectOption($("bkAudOptions"), "data-type", st.lesson_type_id); }
     showStep(1);
@@ -322,6 +326,7 @@
       }
       page = await rpc("public_booking_page", { p_slug: slug });
       renderIntro();
+      track("booking_view");
     } catch (e) { fatal(friendly(e)); }
   })();
 })();

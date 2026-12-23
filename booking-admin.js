@@ -218,4 +218,62 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadBookings(); });
   });
   window.KWMTBooking = Object.freeze({ loadBookings, loadSettings });
+
+  // ---------------------------------------------------------------- funil: do site até o pagamento (migration 038)
+  const FUNNEL = [
+    ["landing_view", "Viram a página da escola"],
+    ["landing_book_click", "Clicaram no botão Agendar aula"],
+    ["booking_view", "Abriram o agendamento", "conta também quem chegou direto pelo link"],
+    ["booking_start", "Começaram a agendar"],
+    ["booking_time", "Chegaram na escolha do horário"],
+    ["booking_details", "Escolheram o horário e foram para os dados"],
+    ["created", "Fizeram a reserva"],
+    ["paid", "Pagaram e a escola confirmou"]
+  ];
+  const FUNNEL_TIP = {
+    landing_book_click: "A página não está levando ao agendamento: deixe o preço e os horários mais visíveis.",
+    booking_start: "Abrem o agendamento e saem: confira se o preço está claro logo na primeira tela.",
+    booking_time: "Param nas perguntas do começo (experiência, peso, prancha).",
+    booking_details: "Não acham um horário bom: abra mais horários ou mais dias.",
+    created: "Desistem nos dados: veja se a política de cancelamento e o Pix estão claros.",
+    paid: "Reservam e não pagam: mande um lembrete pelo WhatsApp antes do prazo do Pix acabar."
+  };
+  let funnelDays = 30;
+  async function loadFunnel(days) {
+    const box = $("funnelBox"); if (!box) return;
+    if (days) funnelDays = days;
+    document.querySelectorAll("[data-funnel-days]").forEach(b => { const on = Number(b.dataset.funnelDays) === funnelDays; b.classList.toggle("selected", on); b.setAttribute("aria-pressed", String(on)); });
+    box.className = "empty"; box.textContent = "Carregando...";
+    try { renderFunnel(await rpc("get_booking_funnel", { p_days: funnelDays })); }
+    catch (e) { box.className = "empty"; box.textContent = "Não foi possível carregar: " + (e.message || "erro"); }
+  }
+  function renderFunnel(f) {
+    const box = $("funnelBox");
+    const val = k => Number(f?.steps?.[k] || 0);
+    const total = FUNNEL.reduce((n, [k]) => n + val(k), 0);
+    if (!f?.booking_enabled && !total) { box.className = "empty"; box.textContent = "O agendamento online está desligado. Ligue em “Página de agendamento”, logo abaixo."; return; }
+    if (!total) { box.className = "empty"; box.textContent = "Ainda não há visitas contadas nestes " + funnelDays + " dias. A contagem aparece aqui conforme as pessoas abrem a página."; return; }
+    const max = Math.max(1, ...FUNNEL.map(([k]) => val(k)));
+    let worst = null;
+    const rows = FUNNEL.map(([k, label, hint], i) => {
+      const n = val(k), prev = i ? val(FUNNEL[i - 1][0]) : null;
+      const pct = prev ? Math.round(n / prev * 100) : null;
+      if (prev >= 3 && n < prev) { const lost = (prev - n) / prev; if (!worst || lost > worst.lost) worst = { lost, from: FUNNEL[i - 1][1], to: label, key: k, n, prev }; }
+      return '<li class="fn-row"><div class="fn-head"><span class="fn-label">' + esc(label) + (hint ? "<small>" + esc(hint) + "</small>" : "") + '</span><b class="fn-n">' + n + "</b></div>" +
+        '<div class="fn-track" aria-hidden="true"><span class="fn-bar" style="width:' + Math.max(n ? 2 : 0, Math.round(n / max * 100)) + '%"></span></div>' +
+        (pct != null && pct <= 100 && prev ? '<small class="fn-pct">' + pct + "% da etapa anterior</small>" : "") + "</li>";
+    }).join("");
+    box.className = "";
+    box.innerHTML = '<ol class="fn-list">' + rows + "</ol>" +
+      (worst ? '<div class="fn-worst"><b>Onde mais gente para:</b> entre “' + esc(worst.from) + "” e “" + esc(worst.to) + "” (" + (worst.prev - worst.n) + " de " + worst.prev + " não seguiram)." +
+        (FUNNEL_TIP[worst.key] ? "<br><span>" + esc(FUNNEL_TIP[worst.key]) + "</span>" : "") + "</div>" : "") +
+      (Number(f.revenue) > 0 ? '<p class="fn-revenue">Aulas pagas pelo site nestes ' + funnelDays + " dias: <b>" + money(f.revenue) + "</b></p>" : "");
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-funnel-days]"); if (b) loadFunnel(Number(b.dataset.funnelDays)); });
+  const setOnline = $("setOnline");
+  if (setOnline) {
+    setOnline.addEventListener("toggle", () => { if (setOnline.open) loadFunnel(); });
+    if (setOnline.open) loadFunnel();
+  }
+  window.KWMTFunnel = Object.freeze({ load: loadFunnel, render: renderFunnel });
 })();

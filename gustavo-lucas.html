@@ -13,7 +13,7 @@
 <link rel="icon" href="/site/gl/logo-96.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="/supabase-config.js?v=2"></script>
+<script src="/supabase-config.js?v=2"></script><script src="/track.js?v=1"></script>
 <style>
 :root{--bg:#0a0a0a;--card:#141414;--line:#262626;--red:#d0102e;--ink:#fff;--muted:#a3a3a3;--paper:#fff;--paper2:#f4f4f4;--txt:#111;--txt2:#555;--green:#25d366}
 *{box-sizing:border-box}
@@ -474,6 +474,9 @@ footer a{color:#999}
     a.href = href; if (/^https:\/\/wa\.me/.test(href)) { a.target = "_blank"; a.rel = "noopener"; } else { a.removeAttribute("target"); }
   });
   setBook(wa("Oi! Vi no site e quero agendar uma aula de surf com o Gustavo. 🤙"));
+  // contagem anônima do caminho até o agendamento (sem dados pessoais)
+  window.KWMTTrack?.(SLUG, "landing_view");
+  document.querySelectorAll("[data-book]").forEach(a => a.addEventListener("click", () => window.KWMTTrack?.(SLUG, "landing_book_click")));
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   if (cfg.url && cfg.publishableKey && SLUG) {
     fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/public_booking_page", {
