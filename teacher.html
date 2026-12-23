@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="KWMT Prof">
 <link rel="apple-touch-icon" href="kwmt-wave.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=e33">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=e35">
 <title>Área do professor — KWMT</title>
 <style>body{visibility:hidden}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -74,7 +74,7 @@
 
 <!-- ============ AVISOS ============ -->
 <section id="teacherNoticesSection" class="portal-section" data-tab="avisos">
-<div class="panel tp-push" id="tpPush"><p class="eyebrow">AVISOS NO CELULAR</p><h2 id="tpPushTitle">Receba avisos mesmo com o app fechado</h2><p id="tpPushText" class="portal-note">Aula nova, remarcada ou cancelada, pagamento recebido, pedido de aluno e o lembrete das aulas de amanhã (às 20h).</p><div class="request-actions"><button id="tpPushBtn" class="primary" type="button">Ativar avisos neste celular</button></div></div>
+<div class="panel tp-push" id="tpPush"><p class="eyebrow">AVISOS NO CELULAR</p><h2 id="tpPushTitle">Receba avisos mesmo com o app fechado</h2><p id="tpPushText" class="portal-note">Aula nova, remarcada ou cancelada, pagamento recebido, pedido de aluno e o lembrete das aulas de amanhã (às 20h).</p><div class="request-actions"><button id="tpPushBtn" class="primary" type="button">Ativar avisos neste celular</button><button id="tpPushTest" class="secondary" type="button" hidden>Enviar aviso de teste</button></div></div>
 <div class="panel"><div class="heading"><div><p class="eyebrow">NOVIDADES</p><h2>Avisos</h2></div><button id="tpReadAll" class="secondary small" type="button">Marcar como lidos</button></div><div id="tpNotices" class="empty">Carregando avisos...</div></div>
 </section>
 
@@ -83,15 +83,33 @@
 <div class="panel"><div class="heading"><div><p class="eyebrow">NOVOS PEDIDOS</p><h2>Solicitações de aulas</h2></div><button id="refreshTeacherRequests" class="secondary" type="button">Atualizar</button></div><p class="portal-note">O horário só fica confirmado depois que você ou a escola aprovar o pedido.</p><div id="teacherRequests" class="empty">Carregando solicitações...</div></div>
 </section>
 
+<!-- ============ PERFIL ============ -->
+<section id="teacherProfileSection" class="portal-section" data-tab="perfil">
+<div class="panel"><p class="eyebrow">LEMBRETE</p><h2>Lembrete das aulas de amanhã</h2>
+<p class="portal-note">Todo dia, no horário que você escolher, chega um aviso com as aulas do dia seguinte.</p>
+<label class="tp-field">Horário<select id="tpReminder"><option value="">Desligado</option><option value="17">17h</option><option value="18">18h</option><option value="19">19h</option><option value="20">20h</option><option value="21">21h</option><option value="22">22h</option></select></label></div>
+<div class="panel"><p class="eyebrow">AVISOS NO CELULAR</p><h2>Testar os avisos</h2>
+<p class="portal-note" id="tpTestNote">Toque para mandar um aviso de teste para você mesmo.</p>
+<div class="request-actions"><button id="tpTestBtn" class="primary" type="button">Enviar aviso de teste</button><button class="secondary" type="button" data-goto-tab="avisos">Ligar avisos</button></div></div>
+<form id="tpProfileForm" class="panel" novalidate><p class="eyebrow">SEU PERFIL</p><h2>Foto e apresentação</h2>
+<div class="tp-photo-row"><div class="tp-avatar" id="tpAvatar" aria-hidden="true"></div>
+<div><label class="button secondary tp-photo-btn">Trocar foto<input type="file" accept="image/*" id="tpPhotoInput" hidden></label><button type="button" class="secondary small" id="tpPhotoClear" hidden>Tirar foto</button></div></div>
+<label class="tp-field">Apresentação<textarea id="tpBio" rows="6" maxlength="4000" placeholder="Quem você é, há quanto tempo surfa, como gosta de dar aula…"></textarea></label>
+<label class="tp-field">Instagram (só o nome)<input id="tpInsta" maxlength="31" autocomplete="off" placeholder="Ex.: hidekiduarte"></label>
+<p class="portal-note" id="tpSiteNote"></p>
+<button class="primary" type="submit">Salvar perfil</button></form>
+</section>
+
 <section class="panel"><button id="teacherSignOut" class="secondary" type="button">Sair desta conta</button><p id="teacherStatus" class="portal-note" role="status">Verificando acesso...</p></section>
 </main>
 <nav class="tp-nav" aria-label="Seções">
   <button data-portal-tab="teacherLessonsSection" class="on" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2Zm-2 8h14v9H5Zm2 2v2h2v-2Zm4 0v2h2v-2Zm4 0v2h2v-2Z"/></svg><span>Agenda</span></button>
   <button data-portal-tab="teacherFinanceSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16v2H4Zm1-2V10h3v7Zm5 0V4h3v13Zm5 0v-9h3v9Z"/></svg><span>Financeiro</span></button>
   <button data-portal-tab="teacherNoticesSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.4A1 1 0 0 0 5.3 17h13.4a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0Z"/></svg><span>Avisos</span><b id="navNoticeCount" class="tp-badge" hidden>0</b></button>
+  <button data-portal-tab="teacherProfileSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 4a3.5 3.5 0 1 1-3.5 3.5A3.5 3.5 0 0 1 12 6Zm0 14a8 8 0 0 1-6.2-3c.9-1.7 3.7-2.7 6.2-2.7s5.3 1 6.2 2.7A8 8 0 0 1 12 20Z"/></svg><span>Perfil</span></button>
   <button data-portal-tab="teacherRequestsSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5Z"/></svg><span>Pedidos</span><b id="navRequestCount" class="tp-badge" hidden>0</b></button>
 </nav>
 </div>
-<script src="./teacher.js?v=5"></script>
+<script src="./teacher.js?v=6"></script>
 </body>
 </html>

@@ -101,10 +101,16 @@ begin
     perform public.create_private_lesson(null, 'Dani Amanha', ta, lt60, loc,
       ((now() at time zone 'America/Sao_Paulo')::date + 1 + time '09:00') at time zone 'America/Sao_Paulo', false, null, null);
     perform set_config('role', 'none', true);
-    n := public.enqueue_teacher_reminders();
+    -- a partir da 033 o lembrete sai no horário de cada professor (padrão 20h)
+    if to_regprocedure('public.enqueue_teacher_reminders_at(integer)') is not null then
+      execute 'select public.enqueue_teacher_reminders_at(20)' into n;
+    else n := public.enqueue_teacher_reminders(); end if;
     res := res || array['N12 lembrete das aulas de amanhã', '1|Amanhã: 1 aula|09:00 Dani Amanha', n || '|' ||
       (select title || '|' || body from public.teacher_notifications where teacher_id = ta and kind = 'reminder')];
-    res := res || array['N13 lembrete não repete no mesmo dia', '0', public.enqueue_teacher_reminders()::text];
+    if to_regprocedure('public.enqueue_teacher_reminders_at(integer)') is not null then
+      execute 'select public.enqueue_teacher_reminders_at(20)' into n;
+    else n := public.enqueue_teacher_reminders(); end if;
+    res := res || array['N13 lembrete não repete no mesmo dia', '0', n::text];
     res := res || array['N14 aviso sem endereço de envio não quebra nada (fica pendente para o celular)', 'true',
       (exists (select 1 from public.teacher_notifications where teacher_id = ta and push_sent_at is null))::text];
     perform set_config('role', 'authenticated', true);

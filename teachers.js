@@ -40,7 +40,12 @@
   async function load() {
     if (loading) return;
     loading = true;
-    try { list = (await rpc("list_teacher_profiles")) || []; renderList(); }
+    try {
+      const [rows, status] = await Promise.all([rpc("list_teacher_profiles"), rpc("list_teacher_app_status").catch(() => [])]);
+      const st = new Map((status || []).map(x => [x.teacher_id, x]));
+      list = (rows || []).map(t => Object.assign({}, t, { app: st.get(t.teacher_id) || null }));
+      renderList();
+    }
     catch (e) {
       const box = $("tchList");
       if (box) { box.className = "empty"; box.textContent = /list_teacher_profiles|function/i.test(messageOf(e)) ? "A aba de professores ainda não está disponível neste servidor." : messageOf(e); }
@@ -59,6 +64,7 @@
     if ($("tchStats")) $("tchStats").innerHTML =
       '<article class="stat dark"><small>Professores</small><strong>' + list.length + "</strong></article>" +
       '<article class="stat"><small>Na página da escola</small><strong>' + onSite + "</strong></article>" +
+      '<article class="stat"><small>Com avisos no celular</small><strong>' + list.filter(t => Number(t.app?.push_devices)).length + " de " + list.length + "</strong></article>" +
       '<article class="stat"><small>Aulas dadas no mês</small><strong>' + list.reduce((s, t) => s + Number(t.lessons_month || 0), 0) + "</strong></article>";
     if (!list.length) { box.className = "empty"; box.textContent = "Nenhum professor ainda. Toque em “＋ Novo professor”."; return; }
     box.className = "tch-list";
@@ -69,10 +75,28 @@
       '<small class="tch-rates">Recebe: avulsa ' + rateText(t.rates?.avulsa) + " · pacote " + rateText(t.rates?.pacote) + " · grupo " + rateText(t.rates?.grupo) + "</small>" +
       '<small>' + plural(t.lessons_month || 0, "aula", "aulas") + " no mês · " + plural(t.lessons_upcoming || 0, "próxima", "próximas") + "</small>" +
       '<div class="hist-tags">' + (t.show_on_site ? '<span class="pay-tag good">na página da escola</span>' : '<span class="pay-tag muted">fora da página</span>') +
-        (t.has_app ? '<span class="pay-tag good">usa o app</span>' : t.invite_pending ? '<span class="pay-tag warn">convite enviado</span>' : "") +
+        (t.has_app ? '<span class="pay-tag good">usa o app</span>' : t.invite_pending ? '<span class="pay-tag warn">convite enviado</span>' : '<span class="pay-tag muted">sem o app</span>') +
+        (t.has_app && t.app ? (Number(t.app.push_devices) ? '<span class="pay-tag good">🔔 avisos ligados</span>' : '<span class="pay-tag warn">🔕 avisos desligados</span>') : "") +
         (!t.bio ? '<span class="pay-tag warn">sem apresentação</span>' : "") + "</div>" +
       "</article>").join("");
   }
+
+  // ------------------------------------------------------------------ app e avisos do professor
+  const whenText = iso => { const d = new Date(iso); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  function appStatus(t) {
+    const a = t.app; if (!a) return "";
+    const dev = Number(a.push_devices || 0);
+    return '<ul class="tch-app-status">' +
+      "<li>" + (dev ? "🔔 Avisos ligados em " + plural(dev, "celular", "celulares") + (a.push_last_ok ? " · último aviso entregue " + esc(whenText(a.push_last_ok)) : "") : "🔕 Avisos no celular ainda <b>não</b> estão ligados — mande as instruções.") + "</li>" +
+      "<li>⏰ Lembrete das aulas de amanhã: " + (a.reminder_hour == null ? "desligado" : "às " + a.reminder_hour + "h") + "</li></ul>";
+  }
+  const appLink = () => new URL("teacher.html", window.location.href).href;
+  const STEPS = "\n\n📱 *Como instalar no celular*\n" +
+    "• iPhone: abra o link no *Safari* → toque em Compartilhar (quadrado com a seta) → *Adicionar à Tela de Início*. Depois abra o KWMT pelo ícone novo e entre com seu e-mail e senha.\n" +
+    "• Android: abra no *Chrome* → menu ⋮ → *Instalar app* (ou Adicionar à tela inicial).\n\n" +
+    "🔔 *Para receber os avisos*\nNo app, toque em *Avisos* → *Ativar avisos neste celular* → Permitir. Depois toque em *Enviar aviso de teste* para conferir.\n\n" +
+    "Você vai receber: aula marcada, remarcada ou cancelada, pagamento recebido e o lembrete das aulas do dia seguinte (o horário você escolhe em *Perfil*).";
+  const howtoMessage = t => "Oi, " + t.name.split(" ")[0] + "! Este é o app dos professores da escola, com a sua agenda, seus alunos e quanto você vai receber:\n" + appLink() + STEPS;
 
   // ------------------------------------------------------------------ tela do professor
   function open(id) {
@@ -118,7 +142,9 @@
         '<p class="note">Este mês: ' + plural(t.lessons_month || 0, "aula dada", "aulas dadas") + " · " + plural(t.lessons_upcoming || 0, "aula marcada", "aulas marcadas") + " · " + plural(t.lessons_done || 0, "aula", "aulas") + " no total.</p></div>" +
 
       '<div class="panel pkg-block"><h3>App do professor</h3>' +
-        (t.has_app ? '<p class="note">' + esc(t.name.split(" ")[0]) + " já usa o app: vê as aulas dele, os alunos e quanto vai receber.</p>" :
+        (t.has_app ? '<p class="note">' + esc(t.name.split(" ")[0]) + " já usa o app: vê as aulas dele, os alunos e quanto vai receber.</p>" + appStatus(t) +
+          '<button class="primary" type="button" data-tch-howto>Mandar instruções pelo WhatsApp</button>' +
+          '<p class="note">Mensagem pronta com o link do app e o passo a passo para instalar no celular e ligar os avisos.</p>' :
           '<p class="note">' + (t.invite_pending ? "Convite enviado e ainda não usado. Você pode mandar outro." : "Mande um convite para ele ver as aulas, os alunos e quanto vai receber.") + "</p>" +
           '<div class="form"><label>E-mail do professor<input type="email" id="tchInviteEmail" autocomplete="off" placeholder="professor@email.com"></label></div>' +
           '<button class="secondary" type="button" data-tch-invite>Gerar convite</button><div id="tchInviteResult"></div>') +
@@ -190,7 +216,7 @@
     const data = Object.assign(readProfile(), extra || {});
     const r = await rpc("save_teacher_profile", { p_teacher_id: current.teacher_id, p: data });
     await load();
-    if (r) { current = JSON.parse(JSON.stringify(r)); renderSheet(); }
+    if (r) { current = Object.assign(JSON.parse(JSON.stringify(r)), { app: list.find(x => x.teacher_id === r.teacher_id)?.app || null }); renderSheet(); }
     document.dispatchEvent(new CustomEvent("kwmt:lesson-types-changed"));
     return r;
   }
@@ -237,6 +263,10 @@
       finally { sr.disabled = false; }
       return;
     }
+    if (t.closest("[data-tch-howto]")) {
+      window.open("https://wa.me/?text=" + encodeURIComponent(howtoMessage(current)), "_blank", "noopener");
+      return;
+    }
     const inv = t.closest("[data-tch-invite]");
     if (inv) {
       const email = ($("tchInviteEmail").value || "").trim().toLowerCase();
@@ -246,7 +276,7 @@
         const code = await rpc("create_teacher_access_invite", { target_teacher: current.teacher_id, teacher_email: email });
         const link = new URL("login.html?convite=" + encodeURIComponent(code) + "&papel=professor", window.location.href).href;
         const first = current.name.split(" ")[0];
-        const msg = "Oi, " + first + "! Este é o seu convite de professor no app da escola de surf: " + link + "\nToque no link, use este e-mail (" + email + ") e crie uma senha.";
+        const msg = "Oi, " + first + "! Este é o seu convite de professor no app da escola de surf: " + link + "\n\n1️⃣ Toque no link, use este e-mail (" + email + ") e crie uma senha.\n2️⃣ Depois, para usar como app: " + appLink() + STEPS;
         $("tchInviteResult").innerHTML = '<a class="primary invite-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Enviar pelo WhatsApp</a><p class="note">Vale por 7 dias e serve uma vez só.</p>';
         toast("Convite gerado. Mande pelo WhatsApp.");
         load();

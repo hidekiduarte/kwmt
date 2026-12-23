@@ -25,13 +25,14 @@
   const statusName = { scheduled: "Agendada", completed: "Realizada", cancelled: "Cancelada" };
   const KIND = { avulsa: "Aula avulsa", pacote: "Aula de pacote", grupo: "Aula em grupo" };
   const AUD = { adulto: "Adulto", crianca: "Criança" };
-  const TABS = { agenda: "teacherLessonsSection", financeiro: "teacherFinanceSection", avisos: "teacherNoticesSection", pedidos: "teacherRequestsSection" };
-  const SCENE = { teacherLessonsSection: "tdawn", teacherFinanceSection: "tgold", teacherNoticesSection: "tblue", teacherRequestsSection: "tdawn" };
+  const TABS = { agenda: "teacherLessonsSection", financeiro: "teacherFinanceSection", avisos: "teacherNoticesSection", pedidos: "teacherRequestsSection", perfil: "teacherProfileSection" };
+  const SCENE = { teacherLessonsSection: "tdawn", teacherFinanceSection: "tgold", teacherNoticesSection: "tblue", teacherRequestsSection: "tdawn", teacherProfileSection: "tgold" };
   const HERO = {
     teacherLessonsSection: "Suas aulas, seus alunos e quanto você vai receber.",
     teacherFinanceSection: "Quanto você ganhou, quanto já recebeu e quanto falta para a sua meta.",
     teacherNoticesSection: "Tudo o que mudou na sua agenda e nos seus pagamentos.",
-    teacherRequestsSection: "Pedidos de horário dos alunos esperando a sua resposta."
+    teacherRequestsSection: "Pedidos de horário dos alunos esperando a sua resposta.",
+    teacherProfileSection: "Seu horário de lembrete, o teste dos avisos e a sua apresentação."
   };
   const monthKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
   const dayKey = d => { d = new Date(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -70,6 +71,7 @@
     if (!opts.keepHash && history.replaceState) history.replaceState(null, "", "#" + name);
     if (id === TABS.financeiro && !finance) loadFinance().catch(e => message("Não foi possível abrir o financeiro: " + (e.message || "erro")));
     if (id === TABS.avisos) { renderPushCard(); if (notices.unread) markRead(null); }
+    if (id === TABS.perfil) loadProfile().catch(e => message("Não foi possível abrir o perfil: " + (e.message || "erro")));
     if (!opts.noScroll) window.scrollTo({ top: 0, behavior: "smooth" });
   }
   const tabFromHash = () => TABS[String(location.hash || "").replace("#", "")] || TABS.agenda;
@@ -368,6 +370,7 @@
   async function renderPushCard() {
     const title = $("tpPushTitle"), text = $("tpPushText"), btn = $("tpPushBtn");
     btn.hidden = false; btn.disabled = false; btn.dataset.action = "enable"; btn.className = "primary";
+    $("tpPushTest").hidden = true;
     if (!pushSupported()) {
       if (isIOS() && !standalone()) {
         title.textContent = "No iPhone, instale o app primeiro";
@@ -385,6 +388,7 @@
       title.textContent = "Avisos ativados neste celular ✓";
       text.textContent = "Você vai receber: aula nova, remarcada ou cancelada, pagamento recebido, pedido de aluno e o lembrete das aulas de amanhã (às 20h).";
       btn.textContent = "Desativar neste celular"; btn.dataset.action = "disable"; btn.className = "secondary";
+      $("tpPushTest").hidden = false;
     } else {
       title.textContent = "Receba avisos mesmo com o app fechado";
       text.textContent = "Aula nova, remarcada ou cancelada, pagamento recebido, pedido de aluno e o lembrete das aulas de amanhã (às 20h).";
@@ -413,6 +417,79 @@
     const sub = await currentSub();
     if (sub) { await client.rpc("delete_push_subscription", { p_endpoint: sub.endpoint }); await sub.unsubscribe().catch(() => {}); }
     message("Avisos desativados neste celular.");
+  }
+
+  // ------------------------------------------------------------------ aviso de teste
+  async function sendTest(btn) {
+    btn.disabled = true;
+    try {
+      const { data, error } = await client.rpc("send_my_test_notification");
+      if (error) throw error;
+      const dev = Number(data?.devices || 0);
+      message(dev ? "Aviso de teste enviado. Deve chegar no celular em alguns segundos." : "Aviso de teste criado aqui no app. Para chegar no celular, ligue os avisos na aba Avisos.");
+      if ($("tpTestNote")) $("tpTestNote").textContent = dev ? "Enviado! Se não aparecer em até 1 minuto, confira se as notificações do KWMT estão permitidas no celular." : "Os avisos no celular ainda não estão ligados neste aparelho. Toque em “Ligar avisos”.";
+      loadNotices().catch(() => {});
+    } catch (e) { message(e.message || "Não foi possível mandar o teste."); }
+    finally { setTimeout(() => { btn.disabled = false; }, 3000); }
+  }
+
+  // ------------------------------------------------------------------ perfil do professor
+  let profile = null;
+  const BUCKET = "school-media";
+  const photoUrl = path => cfg.url.replace(/\/$/, "") + "/storage/v1/object/public/" + BUCKET + "/" + String(path).split("/").map(encodeURIComponent).join("/");
+  async function loadProfile() {
+    const { data, error } = await client.rpc("get_my_teacher_profile");
+    if (error) throw error;
+    profile = data || {};
+    renderProfile();
+  }
+  function renderProfile() {
+    const p = profile || {};
+    $("tpReminder").value = p.reminder_hour == null ? "" : String(p.reminder_hour);
+    $("tpBio").value = p.bio || "";
+    $("tpInsta").value = p.instagram || "";
+    const av = $("tpAvatar");
+    av.style.backgroundImage = p.photo ? "url(\"" + photoUrl(p.photo) + "\")" : "";
+    av.textContent = p.photo ? "" : String(p.name || teacher?.name || "?").trim().charAt(0).toUpperCase();
+    $("tpPhotoClear").hidden = !p.photo;
+    $("tpSiteNote").textContent = p.show_on_site ? "Sua foto e apresentação aparecem na página da escola." : "A escola decide se você aparece na página dela. A foto e a apresentação ficam salvas para quando aparecer.";
+    if ($("tpTestNote")) $("tpTestNote").textContent = Number(p.push_devices) ? "Os avisos estão ligados em " + p.push_devices + (Number(p.push_devices) === 1 ? " aparelho." : " aparelhos.") + " Toque para testar." : "Os avisos no celular ainda não estão ligados. Toque em “Ligar avisos” e depois teste.";
+  }
+  function resizeImage(file, max = 900) {
+    return new Promise((resolve, reject) => {
+      if (typeof document.createElement("canvas").toBlob !== "function" || !window.URL?.createObjectURL) return reject(new Error("sem canvas"));
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d"); if (!ctx) return reject(new Error("sem canvas"));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error("falhou")), "image/jpeg", 0.84);
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = () => reject(new Error("imagem inválida"));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  async function uploadMyPhoto(file) {
+    if (!/^image\//.test(file.type)) throw new Error("Escolha um arquivo de imagem.");
+    let blob = file, type = file.type;
+    try { blob = await resizeImage(file); type = "image/jpeg"; } catch (_) { /* envia o original */ }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(type)) throw new Error("Use foto em JPG, PNG ou WEBP.");
+    if (blob.size > 5 * 1024 * 1024) throw new Error("Foto muito grande (máximo 5 MB).");
+    const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+    const rand = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, "").slice(0, 14);
+    const path = profile.school_id + "/tself-" + profile.teacher_id + "-" + rand + "." + ext;
+    const { error } = await client.storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false, cacheControl: "31536000" });
+    if (error) throw error;
+    return path;
+  }
+  async function saveProfile(extra) {
+    const body = Object.assign({ photo: profile?.photo || null, bio: $("tpBio").value, instagram: $("tpInsta").value }, extra || {});
+    const { data, error } = await client.rpc("save_my_teacher_profile", { p: body });
+    if (error) throw error;
+    profile = data || profile; renderProfile();
   }
 
   // ------------------------------------------------------------------ pedidos
@@ -465,6 +542,33 @@
   $("finCopy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(summaryText()); message("Resumo copiado."); } catch (_) { message("Não foi possível copiar. Selecione o texto do resumo."); }
   });
+  $("tpReminder").addEventListener("change", async e => {
+    const v = e.target.value === "" ? null : Number(e.target.value);
+    const { error } = await client.rpc("set_my_reminder_hour", { p_hour: v });
+    if (error) { message("Não foi possível salvar o horário: " + error.message); return; }
+    if (profile) profile.reminder_hour = v;
+    message(v == null ? "Lembrete desligado." : "Pronto: o lembrete das aulas de amanhã chega às " + v + "h.");
+  });
+  $("tpTestBtn").addEventListener("click", e => sendTest(e.currentTarget));
+  $("tpPushTest").addEventListener("click", e => sendTest(e.currentTarget));
+  $("tpProfileForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]'); btn.disabled = true;
+    try { await saveProfile(); message("Perfil salvo."); }
+    catch (err) { message(err.message || "Não foi possível salvar o perfil."); }
+    finally { btn.disabled = false; }
+  });
+  $("tpPhotoInput").addEventListener("change", async e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    message("Enviando foto...");
+    try { const path = await uploadMyPhoto(f); await saveProfile({ photo: path }); message("Foto salva."); }
+    catch (err) { message("Não foi possível enviar a foto: " + (err.message || "erro")); }
+    finally { e.target.value = ""; }
+  });
+  $("tpPhotoClear").addEventListener("click", async () => {
+    try { await saveProfile({ photo: null }); message("Foto retirada."); } catch (err) { message(err.message || "erro"); }
+  });
+  document.querySelectorAll("[data-goto-tab]").forEach(b => b.addEventListener("click", () => showTab(TABS[b.dataset.gotoTab])));
   $("tpReadAll").addEventListener("click", async () => { await markRead(null); notices.items.forEach(n => { n.read = true; }); renderNotices(); });
   $("tpPushBtn").addEventListener("click", async e => {
     const btn = e.currentTarget; btn.disabled = true;
