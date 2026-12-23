@@ -3,6 +3,7 @@
  * Avisos (lista + avisos no celular) e Pedidos de alunos.
  * Dados: get_teacher_portal, get_teacher_finance, list_my_notifications (migrations 017 e 032).
  * Só as aulas e os valores do próprio professor logado.
+ * Sem internet: agenda do mês salva no aparelho e presença guardada até o sinal voltar.
  */
 (() => {
   "use strict";
@@ -48,15 +49,76 @@
     const d = String(p || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
     return d.length === 11 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7) : d.length === 10 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6) : p;
   };
+  // ------------------------------------------------------------------ sem internet (praia com sinal fraco)
+  // A agenda do mês fica salva neste aparelho; "Confirmar presença" sem sinal entra numa fila e é enviado
+  // quando a internet voltar. Sair da conta apaga tudo o que ficou salvo.
+  const OFF_KEY = "kwmt_teacher_offline_v1", QUEUE_KEY = "kwmt_teacher_queue_v1";
+  const isNetErr = e => !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|fetch|timeout|AuthRetryableFetchError/i.test(String((e && (e.name + " " + e.message)) || e || ""));
+  const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") || d; } catch (_) { return d; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* aparelho sem espaço: segue sem salvar */ } };
+  const offline = () => readJSON(OFF_KEY, { teacher: null, portals: {} });
+  function saveOffline(patch) {
+    const o = offline(); Object.assign(o, patch);
+    const keys = Object.keys(o.portals || {}).sort((a, b) => (o.portals[b].saved_at || 0) - (o.portals[a].saved_at || 0));
+    keys.slice(4).forEach(k => delete o.portals[k]);          // guarda só os últimos 4 meses abertos
+    writeJSON(OFF_KEY, o);
+  }
+  const queue = () => readJSON(QUEUE_KEY, []);
+  function setOfflineBanner(savedAt) {
+    const el = $("tpOffline"); if (!el) return;
+    const n = queue().length;
+    if (!savedAt && !n) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = (savedAt ? "📶 <b>Sem internet.</b> Mostrando a agenda salva " + (new Date(savedAt).toDateString() === new Date().toDateString() ? "às " + fmtTime(savedAt) : "em " + fmtDate(savedAt)) + "." : "") +
+      (n ? " <span>" + n + (n === 1 ? " presença guardada" : " presenças guardadas") + " no aparelho: vai" + (n === 1 ? "" : "ão") + " ser enviada" + (n === 1 ? "" : "s") + " quando a internet voltar.</span>" : "");
+  }
+  // aulas com presença na fila aparecem como "presença guardada"
+  function applyQueue(p) {
+    const q = new Set(queue().map(x => x.lesson_id));
+    (p?.lessons || []).forEach(l => { if (q.has(l.lesson_id) && l.status === "scheduled") { l.status = "completed"; l.pending_sync = true; } });
+    return p;
+  }
+  async function flushQueue() {
+    let q = queue(); if (!q.length || !navigator.onLine) { setOfflineBanner(null); return 0; }
+    let sent = 0;
+    const keep = [];
+    for (const item of q) {
+      try {
+        const { error } = await client.rpc("confirm_lesson_attendance", { target_lesson: item.lesson_id });
+        if (error) throw error;
+        sent++;
+      } catch (e) {
+        if (isNetErr(e)) { keep.push(item); continue; }
+        // já confirmada (pela escola ou em outro aparelho) conta como feita; outros erros saem da fila com aviso
+        if (!/Somente aulas agendadas/i.test(String(e.message || ""))) message("Uma presença guardada não pôde ser enviada: " + (e.message || "erro"));
+        else sent++;
+      }
+    }
+    writeJSON(QUEUE_KEY, keep);
+    setOfflineBanner(null);
+    if (sent) message(sent === 1 ? "Presença guardada enviada." : sent + " presenças guardadas enviadas.");
+    return sent;
+  }
+
   function showFatal(msg) { const s = $("teacherStatus"); if (s) s.textContent = msg; document.body.style.visibility = "visible"; }
   function message(msg) { $("teacherStatus").textContent = msg; }
 
   async function getTeacher() {
+    try { return await getTeacherOnline(); }
+    catch (e) {
+      const saved = offline().teacher;
+      if (isNetErr(e) && saved) return saved;              // sem sinal: usa o professor salvo neste aparelho
+      if (isNetErr(e)) throw new Error("Sem internet. Abra o app uma vez com internet para guardar sua agenda neste aparelho.");
+      throw e;
+    }
+  }
+  async function getTeacherOnline() {
     const { data: { session }, error } = await client.auth.getSession(); if (error) throw error;
     if (!session?.user) { location.replace("./login.html"); return null; }
     const { data, error: queryError } = await client.from("teachers").select("id,school_id,name").eq("user_id", session.user.id).eq("active", true).limit(1);
     if (queryError) throw queryError;
     if (!data?.length) { await client.auth.signOut(); location.replace("./login.html"); return null; }
+    saveOffline({ teacher: data[0], user_id: session.user.id });
     return data[0];
   }
 
@@ -96,7 +158,9 @@
     const canConfirm = status === "scheduled" && new Date(l.ends_at).getTime() <= Date.now();
     const kind = (KIND[l.kind] || "Aula") + (AUD[l.audience] ? " · " + AUD[l.audience] : "");
     const when = timeOnly ? fmtTime(l.starts_at) + "–" + fmtTime(l.ends_at) : fmtDate(l.starts_at);
-    return '<article class="item portal-item"><strong>' + esc(when) + ' <span class="pill ' + (status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn") + '">' + esc(statusName[status] || status) + "</span></strong>" +
+    const pill = l.pending_sync ? '<span class="pill warn">Presença guardada · envia com internet</span>'
+      : '<span class="pill ' + (status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn") + '">' + esc(statusName[status] || status) + "</span>";
+    return '<article class="item portal-item"><strong>' + esc(when) + " " + pill + "</strong>" +
       '<div class="portal-meta">' + esc(kind) + " · " + esc(l.location || "Local a confirmar") + "</div>" +
       studentsList(l) + payoutLine(l) +
       (canConfirm ? '<div class="request-actions"><button class="secondary" data-confirm="' + esc(l.lesson_id) + '" type="button">Confirmar presença</button></div>' : "") + "</article>";
@@ -181,9 +245,25 @@
   }
 
   async function loadPortal() {
-    const { data, error } = await client.rpc("get_teacher_portal", { p_month: monthKey(month) });
-    if (error) throw error;
-    portal = data || {};
+    const mk = monthKey(month);
+    let savedAt = null;
+    try {
+      const { data, error } = await client.rpc("get_teacher_portal", { p_month: mk });
+      if (error) throw error;
+      portal = data || {};
+      const o = offline(); o.portals = o.portals || {}; o.portals[mk] = { data: portal, saved_at: Date.now() };
+      saveOffline({ portals: o.portals });
+      portal = JSON.parse(JSON.stringify(portal));
+    } catch (e) {
+      const cached = offline().portals?.[mk];
+      if (!isNetErr(e) || !cached) {
+        if (isNetErr(e)) { setOfflineBanner(Date.now()); throw new Error("Sem internet e este mês ainda não foi salvo no aparelho."); }
+        throw e;
+      }
+      portal = JSON.parse(JSON.stringify(cached.data)); savedAt = cached.saved_at;
+    }
+    applyQueue(portal);
+    setOfflineBanner(savedAt);
     const s = portal.summary || {};
     if (portal.teacher?.school) $("teacherSchool").textContent = String(portal.teacher.school).toUpperCase();
     $("statLessons").textContent = String(s.lessons_month || 0);
@@ -200,6 +280,17 @@
     $("teacherHistory").className = ""; $("teacherHistory").innerHTML = history.length ? history.map(l => lessonItem(l)).join("") : '<div class="empty">Nenhuma aula dada neste mês.</div>';
     if (!selectedDay || !selectedDay.startsWith(monthKey(month).slice(0, 7))) selectedDay = defaultDay();
     renderCalendar();
+  }
+  // redesenha a agenda com o que está na memória (usado quando a presença fica guardada sem internet)
+  function renderAfterLocalChange() {
+    const rows = portal?.lessons || [], now = Date.now();
+    const start = month.getTime(), end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
+    const upcoming = rows.filter(x => x.status === "scheduled" && new Date(x.ends_at).getTime() >= now);
+    const history = rows.filter(x => !upcoming.includes(x) && x.status !== "cancelled" &&
+      ((new Date(x.starts_at).getTime() >= start && new Date(x.starts_at).getTime() < end) || (x.payout_final && !x.paid))).reverse();
+    $("teacherUpcoming").innerHTML = upcoming.length ? upcoming.slice(0, 12).map(l => lessonItem(l)).join("") : '<div class="empty">Você não tem próximas aulas marcadas.</div>';
+    $("teacherHistory").innerHTML = history.length ? history.map(l => lessonItem(l)).join("") : '<div class="empty">Nenhuma aula dada neste mês.</div>';
+    renderCalendar(); setOfflineBanner(null);
   }
   function goToDay(iso) {
     const d = new Date(iso); if (isNaN(d)) return;
@@ -510,13 +601,15 @@
 
   async function refresh() {
     try {
-      await Promise.all([loadRequests(), loadPortal(), loadNotices().catch(e => console.warn("[KWMT avisos]", e))]);
-      if (finance) await loadFinance();
-      message("Agenda atualizada.");
+      await flushQueue().catch(() => 0);
+      await Promise.all([loadRequests().catch(e => { if (!isNetErr(e)) throw e; }), loadPortal(), loadNotices().catch(e => console.warn("[KWMT avisos]", e))]);
+      if (finance) await loadFinance().catch(e => { if (!isNetErr(e)) throw e; });
+      message(navigator.onLine ? "Agenda atualizada." : "Sem internet: mostrando a agenda salva neste aparelho.");
     } catch (e) { console.error("[KWMT professor]", e); message("Não foi possível atualizar: " + (e.message || "erro desconhecido")); }
   }
   async function poll() {
     if (document.hidden || !teacher) return;
+    try { if (await flushQueue()) { await loadPortal(); } } catch (_) { /* tenta de novo depois */ }
     try { if (await loadNotices()) { await Promise.all([loadPortal(), loadRequests()]); if (finance) await loadFinance(); } } catch (_) { /* tenta de novo depois */ }
   }
 
@@ -596,17 +689,33 @@
     const confirmBtn = e.target.closest("[data-confirm]");
     if (confirmBtn) {
       confirmBtn.disabled = true;
+      const id = confirmBtn.dataset.confirm;
+      const keepOffline = () => {
+        const q = queue(); if (!q.some(x => x.lesson_id === id)) q.push({ lesson_id: id, at: new Date().toISOString() });
+        writeJSON(QUEUE_KEY, q);
+        applyQueue(portal); renderAfterLocalChange();
+        message("Sem internet: a presença ficou guardada no aparelho e vai ser enviada quando o sinal voltar.");
+      };
+      if (!navigator.onLine) { keepOffline(); return; }
       try {
-        const { error } = await client.rpc("confirm_lesson_attendance", { target_lesson: confirmBtn.dataset.confirm });
+        const { error } = await client.rpc("confirm_lesson_attendance", { target_lesson: id });
         if (error) throw error;
         message("Presença confirmada.");
         await refresh();
-      } catch (err) { message("Não foi possível confirmar: " + (err.message || "erro")); confirmBtn.disabled = false; }
+      } catch (err) {
+        if (isNetErr(err)) { keepOffline(); return; }
+        message("Não foi possível confirmar: " + (err.message || "erro")); confirmBtn.disabled = false;
+      }
     }
   });
   $("refreshTeacherRequests").addEventListener("click", refresh);
   $("refreshTeacherLessons").addEventListener("click", refresh);
-  $("teacherSignOut").addEventListener("click", async () => { await client.auth.signOut({ scope: "local" }); location.replace("./login.html"); });
+  $("teacherSignOut").addEventListener("click", async () => {
+    try { localStorage.removeItem(OFF_KEY); localStorage.removeItem(QUEUE_KEY); } catch (_) { /* ignora */ }
+    await client.auth.signOut({ scope: "local" }); location.replace("./login.html");
+  });
+  window.addEventListener("online", () => { message("Internet de volta. Atualizando…"); refresh(); });
+  window.addEventListener("offline", () => { message("Sem internet: a agenda salva continua aqui e a presença fica guardada."); setOfflineBanner(offline().portals?.[monthKey(month)]?.saved_at || Date.now()); });
   window.addEventListener("hashchange", () => showTab(tabFromHash(), { keepHash: true }));
   document.addEventListener("visibilitychange", poll);
 
@@ -628,6 +737,7 @@
       await refresh();
       showTab(tabFromHash(), { keepHash: true, noScroll: true });
       document.body.style.visibility = "visible";
+      if (!navigator.onLine) setOfflineBanner(offline().portals?.[monthKey(month)]?.saved_at || null);
       setInterval(poll, 60000);
       // mantém a inscrição do celular atualizada no servidor
       if (pushSupported() && Notification.permission === "granted") currentSub().then(s => s && saveSub(s)).catch(() => {});

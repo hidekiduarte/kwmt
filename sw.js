@@ -1,18 +1,24 @@
 // KWMT service worker: busca sempre a versão nova na rede e só usa o cache sem internet.
 // Assim as atualizações do app aparecem em qualquer aparelho sem precisar limpar dados.
-const CACHE = 'kwmt-cache-v50';
+const CACHE = 'kwmt-cache-v51';
 const ASSETS = ['./', './index.html', './styles.css', './manifest.json', './kwmt-wave.png', './scenes/v2/home-p.webp', './scene.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
   .then(() => self.clients.claim())));
+// De fora do site, só guardamos a biblioteca do Supabase e as fontes: assim o app abre sem internet.
+// Dados do banco (supabase.co) nunca ficam no cache do navegador.
+const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const same = url.origin === self.location.origin;
+  if (!same && !CDN.includes(url.hostname)) return;
   e.respondWith(fetch(req).then(res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    if (res.ok || (!same && res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req)));
+  }).catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match(req, { ignoreSearch: true }) : undefined))));
 });
 
 // Avisos no celular (área do professor). A mensagem chega cifrada pelo servidor e só o aparelho lê.

@@ -1309,3 +1309,6 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 /* botão principal bloqueado: precisa parecer bloqueado (antes ficava laranja forte e "não fazia nada") */
 .primary:disabled,.danger:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.55)}
 .primary:disabled:hover{background:var(--red)}
+/* professor sem internet */
+.tp-offline{margin:0 16px 12px;padding:10px 14px;border-radius:14px;background:rgba(226,160,60,.16);border:1px solid rgba(226,160,60,.45);color:var(--ink);font-size:13px;line-height:1.45}
+.tp-offline span{display:block;margin-top:2px;opacity:.9}
