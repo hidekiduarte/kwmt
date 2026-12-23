@@ -4,6 +4,9 @@
  * conteúdo em qualquer celular ou computador.
  */
 const $ = id => document.getElementById(id);
+// As janelas (pacote do aluno, professor, histórico) saem de dentro das abas e vão direto para o <body>:
+// assim abrem sempre na tela, mesmo com a página rolada lá embaixo (animação ou colunas da aba não as prendem).
+document.querySelectorAll(".history-sheet").forEach(sheet => document.body.appendChild(sheet));
 const money = n => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(n) || 0);
 function toast(text) {
   const el = $("toast");

@@ -18,7 +18,7 @@ header .brand{width:52px;height:48px;object-fit:cover;object-position:center;bor
 header b{font-size:20px;letter-spacing:.24em;font-weight:850}
 header small{display:block;color:var(--muted);font-size:9px;letter-spacing:.25em;margin-top:4px}
 main{padding:18px}
-.view{display:none;animation:kwmt-in .24s ease both}
+.view{display:none;animation:kwmt-in .24s ease backwards}
 .view.active{display:block}
 @keyframes kwmt-in{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .hero{position:relative;background:linear-gradient(140deg,#171a20 0%,#0c0e12 70%);color:var(--ink);padding:25px;border:1px solid var(--line-strong);border-radius:5px;overflow:hidden;isolation:isolate}
@@ -679,7 +679,7 @@ nav button.active{background:rgba(255,255,255,.08)!important}
 .more-panel{background:rgba(12,24,46,.82)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4)}
 
 /* Transição das abas */
-.view.active{animation:kwmt-rise .38s cubic-bezier(.2,.7,.2,1) both}
+.view.active{animation:kwmt-rise .38s cubic-bezier(.2,.7,.2,1) backwards}
 @keyframes kwmt-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* Login: a cena é o fundo da tela */
@@ -1225,3 +1225,6 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 @keyframes tp-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .tp .request-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tp .request-actions>*{flex:1}
 .tp .portal-meta{color:var(--muted);font-size:13px;line-height:1.6}.tp .portal-item{margin-bottom:10px}.tp .portal-note{font-size:13px;line-height:1.5}
+
+/* Janelas (pacote do aluno, professor, histórico) ficam presas à tela, não à página; o aviso aparece por cima delas */
+#toast{z-index:70}
