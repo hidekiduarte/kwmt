@@ -469,17 +469,17 @@ footer a{color:#999}
   const row = COUNTRIES.map((c, i) => '<span class="' + (i % 4 === 3 ? "o" : "") + '">' + esc(c) + "</span>").join("");
   document.getElementById("mtrack").innerHTML = row + row;
 
-  // "Agendar aula": agendamento online do KWMT se estiver ligado; senão, WhatsApp com mensagem pronta
+  // "Agendar aula": agendamento online do KWMT se estiver ligado e com preço; senão, WhatsApp com mensagem pronta
   const setBook = href => document.querySelectorAll("[data-book]").forEach(a => {
     a.href = href; if (/^https:\/\/wa\.me/.test(href)) { a.target = "_blank"; a.rel = "noopener"; } else { a.removeAttribute("target"); }
   });
   setBook(wa("Oi! Vi no site e quero agendar uma aula de surf com o Gustavo. 🤙"));
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   if (cfg.url && cfg.publishableKey && SLUG) {
-    fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/public_school_page", {
+    fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/public_booking_page", {
       method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.publishableKey, Authorization: "Bearer " + cfg.publishableKey },
       body: JSON.stringify({ p_slug: SLUG })
-    }).then(r => r.ok ? r.json() : null).then(p => { if (p && p.booking_enabled && p.slug && (p.prices || []).length) setBook("/agendar.html?escola=" + encodeURIComponent(p.slug)); }).catch(() => {});
+    }).then(r => r.ok ? r.json() : null).then(p => { if (p && p.slug && (p.prices || []).length) setBook("/agendar.html?escola=" + encodeURIComponent(p.slug)); }).catch(() => {});
   }
 
   // Galerias com foto ampliada
