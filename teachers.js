@@ -99,14 +99,14 @@
         '<div class="tch-photo-row">' + avatar(t, "big") + '<div class="tch-photo-actions"><label class="secondary sc-file">' + (t.photo ? "Trocar foto" : "Enviar foto") +
           '<input type="file" accept="image/*" id="tchPhotoInput" hidden></label>' + (t.photo ? '<button type="button" class="secondary" data-tch-photo-clear>Tirar foto</button>' : "") + "</div></div>" +
         '<label>Nome<input id="tchName" maxlength="80" value="' + esc(t.name) + '" required></label>' +
-        '<label>Função na escola<input id="tchRole" maxlength="80" value="' + esc(t.role || "") + '" placeholder="Ex.: Head coach, Instrutor de longboard"></label>' +
+        '<label>Função na escola<input id="tchRole" maxlength="200" value="' + esc(t.role || "") + '" placeholder="Ex.: Head coach, Instrutor de longboard"></label>' +
         '<div class="pkg-sched-row"><label>Nascimento<input id="tchBirth" type="date" value="' + esc(t.birth_date || "") + '"></label>' +
           '<label>Surfa desde (ano)<input id="tchSince" type="number" inputmode="numeric" min="1940" max="' + new Date().getFullYear() + '" value="' + esc(t.surfing_since || "") + '" placeholder="Ex.: 2005"></label></div>' +
         '<p class="note">Na página da escola aparece só a idade e os anos de surf, nunca a data de nascimento.</p>' +
         '<fieldset class="pkg-days"><legend>Especialidades</legend><div class="tch-chips">' + chips + "</div>" +
-          '<div class="tch-chip-add"><input id="tchSpecNew" maxlength="30" placeholder="Outra especialidade"><button type="button" class="secondary" data-spec-add>Adicionar</button></div></fieldset>' +
-        '<label>Apresentação<textarea id="tchBio" rows="6" maxlength="1500" placeholder="Quem é, de onde vem, como dá aula, o que gosta no surf…">' + esc(t.bio || "") + "</textarea></label>" +
-        '<label>Conquistas e experiência (uma por linha)<textarea id="tchAch" rows="4" maxlength="1500" placeholder="Ex.: Campeão catarinense 2019">' + esc((t.achievements || []).join("\n")) + "</textarea></label>" +
+          '<div class="tch-chip-add"><input id="tchSpecNew" maxlength="40" placeholder="Outra especialidade"><button type="button" class="secondary" data-spec-add>Adicionar</button></div></fieldset>' +
+        '<label>Apresentação<textarea id="tchBio" rows="8" maxlength="4000" placeholder="Quem é, de onde vem, como dá aula, o que gosta no surf…">' + esc(t.bio || "") + "</textarea></label>" +
+        '<label>Conquistas e experiência (uma por linha, até 20)<textarea id="tchAch" rows="5" maxlength="6500" placeholder="Ex.: Campeão catarinense 2019">' + esc((t.achievements || []).join("\n")) + "</textarea></label>" +
         '<div class="pkg-sched-row"><label>Instagram (só o nome)<input id="tchInsta" maxlength="31" value="' + esc(t.instagram || "") + '" placeholder="Ex.: gustavolucascoach"></label>' +
           '<label>Ordem na página<input id="tchOrder" type="number" min="0" max="999" value="' + esc(t.sort_order ?? 100) + '"></label></div>' +
         '<label class="check"><input id="tchOnSite" type="checkbox"' + (t.show_on_site ? " checked" : "") + "> Mostrar na página da escola (vitrine)</label>" +
@@ -131,7 +131,7 @@
     return {
       name: $("tchName").value, role: $("tchRole").value, birth_date: $("tchBirth").value || null, surfing_since: $("tchSince").value || null,
       specialties: [...document.querySelectorAll("#tchProfileForm .tch-chip[aria-pressed='true']")].map(b => b.dataset.spec),
-      bio: $("tchBio").value, achievements: $("tchAch").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 10),
+      bio: $("tchBio").value, achievements: $("tchAch").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 20),
       instagram: $("tchInsta").value, sort_order: $("tchOrder").value || 100, show_on_site: $("tchOnSite").checked, photo: current.photo || null,
     };
   }
@@ -197,15 +197,15 @@
     const chip = t.closest(".tch-chip");
     if (chip) {
       const on = chip.getAttribute("aria-pressed") !== "true";
-      if (on && document.querySelectorAll("#tchProfileForm .tch-chip[aria-pressed='true']").length >= 8) { toast("No máximo 8 especialidades."); return; }
+      if (on && document.querySelectorAll("#tchProfileForm .tch-chip[aria-pressed='true']").length >= 12) { toast("No máximo 12 especialidades."); return; }
       chip.setAttribute("aria-pressed", String(on)); return;
     }
     if (t.closest("[data-spec-add]")) {
-      const v = ($("tchSpecNew").value || "").trim().slice(0, 30);
+      const v = ($("tchSpecNew").value || "").trim().slice(0, 40);
       if (!v) return;
       const form = readProfile();
       if (!form.specialties.includes(v)) form.specialties.push(v);
-      Object.assign(current, form, { specialties: form.specialties.slice(0, 8) });
+      Object.assign(current, form, { specialties: form.specialties.slice(0, 12) });
       renderSheet(); return;
     }
     if (t.closest("[data-tch-photo-clear]")) {
