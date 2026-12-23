@@ -479,7 +479,7 @@ footer a{color:#999}
     fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/public_school_page", {
       method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.publishableKey, Authorization: "Bearer " + cfg.publishableKey },
       body: JSON.stringify({ p_slug: SLUG })
-    }).then(r => r.ok ? r.json() : null).then(p => { if (p && p.booking_enabled && p.slug) setBook("/agendar.html?escola=" + encodeURIComponent(p.slug)); }).catch(() => {});
+    }).then(r => r.ok ? r.json() : null).then(p => { if (p && p.booking_enabled && p.slug && (p.prices || []).length) setBook("/agendar.html?escola=" + encodeURIComponent(p.slug)); }).catch(() => {});
   }
 
   // Galerias com foto ampliada
