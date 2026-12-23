@@ -1238,3 +1238,4 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .rename-err{color:#F5A38C;font-size:13px;margin:8px 0 0}
 .rename-actions{display:flex;gap:8px;margin-top:14px}.rename-actions button{flex:1;margin:0}
 .pkg-rename{background:none;border:1px solid var(--line-strong);color:var(--ink);border-radius:99px;padding:4px 10px;font-size:12.5px;font-weight:700;margin:0 8px 0 0;cursor:pointer}
+.tp-only{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--coral)}

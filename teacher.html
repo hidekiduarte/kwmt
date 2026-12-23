@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="KWMT Prof">
 <link rel="apple-touch-icon" href="kwmt-wave.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=e32">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=e33">
 <title>Área do professor — KWMT</title>
 <style>body{visibility:hidden}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -25,6 +25,7 @@
 <!-- ============ AGENDA ============ -->
 <section id="teacherLessonsSection" class="portal-section active" data-tab="agenda">
 <div class="panel calendar-panel">
+<p class="tp-only" id="tpOnly">Só as suas aulas</p>
 <div class="calendar-toolbar"><button id="monthPrev" class="secondary" type="button" aria-label="Mês anterior">‹</button><div class="calendar-month"><strong id="monthLabel">—</strong><small id="yearLabel"></small></div><button id="monthNext" class="secondary" type="button" aria-label="Próximo mês">›</button></div>
 <div class="calendar-actions"><button id="tpToday" class="secondary" type="button">Hoje</button><label>Ir para uma data<input id="tpDatePicker" type="date"></label><button id="refreshTeacherLessons" class="secondary" type="button">Atualizar</button></div>
 <div class="calendar-weekdays"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
@@ -32,7 +33,7 @@
 <div class="calendar-legend"><span><i class="calendar-dot"></i> Dia com aula agendada</span><small id="tpMonthCount">0 aulas neste mês</small></div>
 </div>
 <div class="panel day-panel" id="tpDayPanel"><div class="calendar-day-heading"><div><p class="eyebrow">PROGRAMAÇÃO DO DIA</p><h2 id="tpDayTitle">—</h2></div><span id="tpDayCount" class="pill">0 aulas</span></div><div id="tpDay" class="empty">Carregando agenda...</div></div>
-<div class="panel"><div class="month-head"><div><p class="eyebrow">AULAS DO MÊS</p><h2>Suas aulas no mês</h2></div><small class="note month-hint">Toque numa aula para ver o dia</small></div><div id="tpMonthList" class="empty month-list">Carregando...</div></div>
+<div class="panel"><div class="month-head"><div><p class="eyebrow">AULAS DO MÊS</p><h2 id="tpMonthTitle">Suas aulas no mês</h2></div><small class="note month-hint">Toque numa aula para ver o dia</small></div><div id="tpMonthList" class="empty month-list">Carregando...</div></div>
 <div class="panel"><p class="eyebrow">RESUMO DO MÊS</p><div class="teacher-stats"><div><small>Aulas no mês</small><strong id="statLessons">0</strong></div><div><small>Já recebido no mês</small><strong id="statPaid">R$ 0,00</strong></div><div><small>A receber (aulas dadas)</small><strong id="statDue">R$ 0,00</strong></div><div><small>Previsto (aulas marcadas)</small><strong id="statExpected">R$ 0,00</strong></div></div>
 <p id="missingRate" class="portal-note" hidden>Algumas aulas ainda não têm valor definido pela escola.</p></div>
 <div class="panel"><p class="eyebrow">SUA PROGRAMAÇÃO</p><h2>Próximas aulas</h2><div id="teacherUpcoming" class="empty">Carregando aulas...</div></div>
@@ -91,6 +92,6 @@
   <button data-portal-tab="teacherRequestsSection" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5Z"/></svg><span>Pedidos</span><b id="navRequestCount" class="tp-badge" hidden>0</b></button>
 </nav>
 </div>
-<script src="./teacher.js?v=4"></script>
+<script src="./teacher.js?v=5"></script>
 </body>
 </html>

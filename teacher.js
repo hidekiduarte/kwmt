@@ -518,6 +518,9 @@
     try {
       teacher = await getTeacher(); if (!teacher) return;
       $("teacherGreeting").textContent = "Olá, " + teacher.name + "!";
+      // deixa claro que o calendário mostra só as aulas deste professor (o banco já só devolve as dele)
+      $("tpOnly").textContent = "Só as aulas de " + teacher.name;
+      $("tpMonthTitle").textContent = "Aulas de " + teacher.name + " no mês";
       await refresh();
       showTab(tabFromHash(), { keepHash: true, noScroll: true });
       document.body.style.visibility = "visible";
