@@ -363,6 +363,25 @@ nav button.active small{font-weight:700}
 .bk-option b{display:block;font-size:15px}.bk-option small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .bk-option.selected,.bk-day.selected,.bk-slot.selected{border-color:var(--coral);background:#C8553D22;box-shadow:0 0 0 1px var(--coral) inset}
 .bk-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* agendamento: escolher o professor */
+.bk-teachers{display:grid;gap:10px;margin-top:6px}
+.bk-teacher{border:1px solid var(--line-strong);border-radius:18px;background:rgba(255,255,255,.05);padding:12px 14px;transition:border-color .15s,background .15s}
+.bk-teacher.selected{border-color:var(--coral);background:#C8553D22;box-shadow:0 0 0 1px var(--coral) inset}
+.bk-teacher-pick{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:64px}
+.bk-teacher-photo{flex:0 0 64px;width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--line-strong);background:#ffffff10}
+.bk-teacher-initials{display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:var(--ink)}
+.bk-teacher-head{flex:1;min-width:0}.bk-teacher-head b{display:block;font-size:16px}
+.bk-teacher-head small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.bk-teacher-head .bk-teacher-facts{color:var(--ink);opacity:.85;font-weight:700}
+.bk-teacher-check{flex:0 0 24px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong)}
+.bk-teacher.selected .bk-teacher-check{border-color:var(--coral);background:var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/14px no-repeat}
+.bk-teacher-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.bk-teacher-tags span{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--line-strong);color:var(--ink)}
+.bk-teacher-bio{font-size:13px;line-height:1.5;color:var(--muted);margin:10px 0 0;white-space:pre-line}
+.bk-teacher-bio.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bk-teacher .link-button,.bk-step .link-button{background:none;border:0;color:var(--coral);font:inherit;font-size:13px;text-decoration:underline;padding:4px 0;cursor:pointer}
+.bk-teacher-insta{display:block;width:max-content;margin-top:6px;font-size:12px;color:var(--muted)}
+.bk-teacher-any .bk-teacher-photo{font-size:26px}
 .bk-days{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .bk-day{flex:0 0 58px;border:1px solid var(--line-strong);border-radius:14px;padding:8px 4px;background:#ffffff05;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
 .bk-day b{display:block;font-size:18px}.bk-day small{display:block;font-size:11px;color:var(--muted)}
@@ -1263,3 +1282,27 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .stmt-pages{display:flex;flex-direction:column;gap:10px;margin:6px 0 12px}
 .stmt-pages img{width:100%;height:auto;border-radius:12px;display:block;background:#fff}
 .stmt-actions{flex-wrap:wrap}.stmt-actions>*{flex:1 1 140px}
+/* editar / apagar aula (lesson-edit.js) */
+.le-box{width:min(480px,100%);max-height:calc(100dvh - 36px);overflow:auto;-webkit-overflow-scrolling:touch}
+.le-box h2{margin:2px 0 4px}
+.le-when{color:var(--muted);font-size:13px;margin:0 0 10px}
+.le-notes{display:grid;gap:6px;margin:0 0 12px}
+.le-notes p{margin:0;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink)}
+.le-form{display:grid;gap:10px}
+.le-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.le-form input,.le-form select{font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(255,255,255,.06);color:var(--ink);color-scheme:dark;min-height:46px}
+.le-form input:disabled,.le-form select:disabled{opacity:.5}
+.le-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.le-static{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line-strong)}
+.le-static small{color:var(--muted);font-size:12px}
+.le-del{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.le-del-open{width:100%;background:none;border:1px solid #73323a;color:#FFB9A8;border-radius:14px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+.le-del-box{border:1px solid #73323a;border-radius:14px;padding:12px;background:rgba(115,50,58,.18)}
+.le-del-box ul{margin:6px 0 10px;padding-left:18px;font-size:13px;line-height:1.5}
+.le-del-box label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.le-del-box input{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(255,255,255,.06);color:var(--ink)}
+.le-del-box .danger{width:auto;margin-top:0}
+.le-del-title{margin:0;font-weight:800}
+.le-del-why{font-size:13px;color:var(--muted);margin:0}
+.le-link{background:none;border:0;color:var(--coral);font:inherit;font-size:12px;text-decoration:underline;padding:6px 0 0;cursor:pointer}
+.request-actions .le-btn,.pkg-lesson-actions .le-btn{white-space:nowrap}

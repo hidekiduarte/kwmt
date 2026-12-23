@@ -309,6 +309,7 @@
     else if (kind === "done") actions = '<details class="undo-open"><summary>↩ Desfazer</summary><div class="undo-choices">' +
       '<button type="button" class="secondary" data-pkg-undo="' + esc(l.id) + '" data-target="cancelled">A aula foi cancelada</button>' +
       '<button type="button" class="secondary" data-pkg-undo="' + esc(l.id) + '" data-target="scheduled">Voltar para agendada</button></div></details>';
+    actions += '<button type="button" class="secondary le-btn" data-lesson-edit="' + esc(l.id) + '">Editar ou apagar</button>';
     const resched = reschedId === l.id ? reschedForm(l) : "";
     return '<div class="item lesson-row"><span class="lr-time">' + esc(p.time) + '</span><div class="lr-body"><strong>' + esc(DOW[dowOf(p.date)] + ", " + p.dmy) + "</strong>" +
       (sub ? "<small>" + esc(sub) + "</small>" : "") + (actions ? '<div class="pkg-lesson-actions">' + actions + "</div>" : "") + resched + "</div></div>";
@@ -613,6 +614,8 @@
   });
   document.addEventListener("kwmt:students-changed", () => { if (visible() || list.length) loadList(); toggleNew(false); });
   document.addEventListener("kwmt:dashboard", () => { if (visible()) loadList(); });
+  // aula editada ou apagada (lesson-edit.js): atualiza a ficha aberta e a lista
+  document.addEventListener("kwmt:lessons-changed", () => { if (detail || visible() || list.length) refreshAfterChange(true).catch(() => {}); });
   if (visible()) loadList();
 
   window.KWMTPackages = { load: loadList, open: openStudent, planDates };

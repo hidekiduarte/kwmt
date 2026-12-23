@@ -411,6 +411,8 @@
       '<button class="secondary" type="button" data-private-undo="' + esc(l.lesson_id) + '" data-target="cancelled">A aula foi cancelada</button>' +
       '<button class="secondary" type="button" data-private-undo="' + esc(l.lesson_id) + '" data-target="scheduled">Voltar para agendada</button></div></details>');
     if (l.status === "completed" && !l.student_package_id) actions.push('<button class="secondary" type="button" data-private-fix="' + esc(l.lesson_id) + '" data-total="' + Number(group ? l.total : l.price) + '" data-count="' + Number(group ? (l.student_count || 1) : 1) + '">Corrigir valor</button>');
+    // editar dia/horário/professor/tipo/local/aluno ou apagar (lesson-edit.js)
+    actions.push('<button class="secondary le-btn" type="button" data-lesson-edit="' + esc(l.lesson_id) + '">' + (l.status === "cancelled" ? "Apagar" : "Editar ou apagar") + "</button>");
     const payText = group
       ? (l.paid_count || 0) + ' de ' + (l.student_count || 0) + ' pagaram'
       : (paid ? 'Pago: ' + money(l.paid_amount) + ' (' + esc(PAYMENT_LABEL[l.payment_method] || l.payment_method) + ')' : 'Pagamento pendente');
@@ -714,6 +716,8 @@
     } catch (error) { toast(messageOf(error)); button.disabled = false; }
   });
 
+  // Aula editada ou apagada (lesson-edit.js): recarrega a lista e os números
+  document.addEventListener("kwmt:lessons-changed", () => { refreshPrivateHistory(); refreshDashboard(); });
   // Preços mudaram em Ajustes: recarrega as listas "Aula para".
   document.addEventListener("kwmt:payouts-changed", () => refreshDashboard());
   document.addEventListener("kwmt:lesson-types-changed", () => loadPrivateSelectors().catch(() => {}));

@@ -141,7 +141,8 @@
       '<span class="lr-time">' + esc(at.time) + "</span>" +
       '<div class="lr-body"><strong>' + esc(title) + (l.amount != null ? " · " + money(l.amount) : "") + "</strong>" +
       "<small>" + esc(sub) + "</small>" +
-      '<div class="hist-tags">' + payTag + teacherTag + "</div></div></div>";
+      '<div class="hist-tags">' + payTag + teacherTag + "</div>" +
+      (l.id ? '<button type="button" class="link-button le-link" data-lesson-edit="' + esc(l.id) + '">editar ou apagar</button>' : "") + "</div></div>";
   }
   function renderLessons() {
     const all = data?.lessons || [];

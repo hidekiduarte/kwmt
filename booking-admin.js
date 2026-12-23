@@ -115,13 +115,15 @@
       "<br>" + esc(phoneText(b.phone)) + (b.email ? " · " + esc(b.email) : "") +
       (b.status === "awaiting_payment" ? "<br>Horário guardado até " + esc(when(b.expires_at)) : "") +
       (b.status === "confirmed" && b.teacher ? "<br>Professor: " + esc(b.teacher) : "") +
+      (open && b.teacher ? "<br><b>Pediu para fazer com " + esc(b.teacher) + "</b>" +
+        ((b.free_teachers || []).some(t => t.name === b.teacher) ? "" : " (ele não está mais livre neste horário: escolha outro ou combine com o aluno)") : "") +
       (b.status === "cancelled" && b.cancel_reason ? "<br>" + esc(b.cancel_reason) : "") + "</div>";
     if (open) {
       const free = b.free_teachers || [];
       html += '<div class="bk-admin-actions">' +
         (digits ? '<a class="secondary" href="https://wa.me/' + esc(digits) + "?text=" + encodeURIComponent(msg) + '" target="_blank" rel="noopener">WhatsApp do aluno</a>' : "") +
         (free.length
-          ? '<select data-bk-teacher="' + esc(b.id) + '" aria-label="Professor">' + free.map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>").join("") + "</select>" +
+          ? '<select data-bk-teacher="' + esc(b.id) + '" aria-label="Professor">' + free.map(t => '<option value="' + esc(t.id) + '"' + (t.name === b.teacher ? " selected" : "") + ">" + esc(t.name) + (t.name === b.teacher ? " (pedido pelo aluno)" : "") + "</option>").join("") + "</select>" +
             '<select data-bk-method="' + esc(b.id) + '" aria-label="Forma de pagamento">' + METHODS.map(([v, t]) => '<option value="' + v + '">' + t + "</option>").join("") + "</select>" +
             '<button class="primary" type="button" data-bk-confirm="' + esc(b.id) + '">Pagamento conferido · confirmar aula</button>'
           : '<p class="note">Nenhum professor livre neste horário. Combine outro horário com o aluno.</p>') +

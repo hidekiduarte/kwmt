@@ -79,7 +79,8 @@
     return '<article class="item calendar-lesson"><div class="calendar-lesson-top"><strong>' + escapeHtml(item.students?.name || "Aluno não identificado") + (item.lesson_types?.kind === "grupo" ? " · turma" : "") + '</strong><span class="pill ' + pill + '">' + escapeHtml(statusLabels[status] || status) + '</span></div>' +
       '<div class="sub"><b>' + when + '</b><br>Professor: ' + escapeHtml(item.teachers?.name || "Não informado") +
       '<br>Modalidade: ' + escapeHtml(item.lesson_types?.name || "Não informada") +
-      '<br>Local: ' + escapeHtml(item.school_locations?.location_name || "Não informado") + '</div></article>';
+      '<br>Local: ' + escapeHtml(item.school_locations?.location_name || "Não informado") + '</div>' +
+      (item.id ? '<div class="request-actions"><button class="secondary le-btn" type="button" data-lesson-edit="' + escapeHtml(item.id) + '">' + (status === "cancelled" ? "Apagar" : "Editar ou apagar") + "</button></div>" : "") + "</article>";
   }
   function renderMonthList() {
     const box = $("teacherMonthList");
@@ -197,5 +198,7 @@
   document.querySelectorAll('[data-tab="calendar"]').forEach(button => button.addEventListener("click", () => {
     if (!state.loaded) { state.loaded = true; loadMonth().catch(showError); }
   }));
+  // aula editada ou apagada (lesson-edit.js), agendada ou mudada em outra tela: recarrega o mês
+  document.addEventListener("kwmt:lessons-changed", () => loadMonth().catch(showError));
   loadMonth().then(() => { $("calendarStatus").textContent = "Agenda carregada do banco de dados."; state.loaded = true; }).catch(showError);
 })();

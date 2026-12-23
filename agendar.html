@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0A1628">
 <meta name="description" content="Agende sua aula de surf online, sem criar conta.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=e26">
+<link rel="stylesheet" href="styles.css?v=e38">
 <title>Agendar aula de surf</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
@@ -28,7 +28,7 @@
   </section>
 
   <section id="bkWizard" class="panel" hidden>
-    <div class="bk-progress"><span id="bkStepLabel">Passo 1 de 6</span><button id="bkBack" class="bk-back" type="button">← Voltar</button></div>
+    <div class="bk-progress"><span id="bkStepLabel">Passo 1 de 7</span><button id="bkBack" class="bk-back" type="button">← Voltar</button></div>
     <div class="bk-bar"><i id="bkBar"></i></div>
 
     <div class="bk-step" data-step="1">
@@ -68,12 +68,19 @@
     </div>
 
     <div class="bk-step" data-step="5">
+      <h2 id="bkTeacherTitle">Com quem você quer fazer a aula?</h2>
+      <p class="note">Conheça os professores. Se tanto faz, escolha "Qualquer professor" e veja mais horários.</p>
+      <div id="bkTeachers" class="bk-teachers" role="list"></div>
+    </div>
+
+    <div class="bk-step" data-step="6">
       <h2>Escolha o dia e o horário</h2>
+      <p id="bkTeacherPick" class="note" hidden></p>
       <div id="bkDays" class="bk-days" role="listbox" aria-label="Dias"></div>
       <div id="bkSlots" class="bk-slots"><p class="note">Escolha um dia.</p></div>
     </div>
 
-    <div class="bk-step form" data-step="6">
+    <div class="bk-step form" data-step="7">
       <h2>Seus dados</h2>
       <label id="bkNameLabel">Seu nome<input id="bkName" autocomplete="name" placeholder="Nome completo"></label>
       <label id="bkContactWrap" hidden>Seu nome (quem está agendando)<input id="bkContact" autocomplete="name" placeholder="Nome completo"></label>
@@ -93,6 +100,6 @@
   <p class="bk-foot">Agendamento feito pela KWMT · seus dados vão só para a escola · <a id="bkFootPrivacy" href="privacidade.html">Privacidade</a></p>
 </main>
 </div>
-<script src="./agendar.js?v=3"></script>
+<script src="./agendar.js?v=4"></script>
 </body>
 </html>

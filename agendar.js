@@ -1,4 +1,4 @@
-/* KWMT — agendamento online sem conta (migration 018).
+/* KWMT — agendamento online sem conta (migrations 018 e 036: escolher o professor).
  * agendar.html?escola=<endereço>            → agendar
  * agendar.html?escola=<endereço>&reserva=X  → acompanhar a reserva
  */
@@ -12,7 +12,8 @@
   const MON = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const DOW_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   const LEVEL = { nunca: "Nunca surfou", poucas: "Já surfou algumas vezes", em_pe: "Já fica em pé", sozinho: "Surfa sozinho" };
-  const STEPS = 6;
+  const LAST = 7;                     // 1 para quem · 2 adulto/criança · 3 experiência · 4 prancha · 5 professor · 6 dia/hora · 7 dados
+  const BUCKET = "school-media";
   const params = new URLSearchParams(location.search);
   const pathSlug = (location.pathname.match(/^\/[ae]\/([a-z0-9-]+)/i) || [])[1];
   const slug = (pathSlug || params.get("escola") || "").trim().toLowerCase();
@@ -22,7 +23,14 @@
     ? window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 
   let page = null, step = 1;
-  const st = { for_whom: null, lesson_type_id: null, audience: null, level: null, has_board: null, date: null, slot: null };
+  const st = { for_whom: null, lesson_type_id: null, audience: null, level: null, has_board: null, teacher: null, date: null, slot: null };
+  const ANY = "any";
+  const teachers = () => page?.teachers || [];
+  // passos que aparecem: sem escolha de adulto/criança quando só há um preço; sem professor quando nenhum aparece no site
+  const order = () => [1, page.prices.length > 1 ? 2 : 0, 3, 4, teachers().length ? 5 : 0, 6, 7].filter(Boolean);
+  const teacherById = id => teachers().find(t => t.id === id) || null;
+  const photoUrl = path => cfg.url.replace(/\/$/, "") + "/storage/v1/object/public/" + BUCKET + "/" + String(path).split("/").map(encodeURIComponent).join("/");
+  const initials = n => String(n || "").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 
   function fatal(msg) { const el = $("bkFatal"); el.textContent = msg; el.hidden = false; $("bkIntro").hidden = true; $("bkWizard").hidden = true; }
   function friendly(error) {
@@ -76,8 +84,9 @@
       case 2: return !!st.lesson_type_id;
       case 3: return !!st.level;
       case 4: { const w = Number($("bkWeight").value), h = Number($("bkHeight").value); return w >= 10 && w <= 200 && h >= 80 && h <= 230 && st.has_board !== null; }
-      case 5: return !!st.slot;
-      case 6: return $("bkName").value.trim().length >= 2 && (st.for_whom === "self" || $("bkContact").value.trim().length >= 2) &&
+      case 5: return !!st.teacher;
+      case 6: return !!st.slot;
+      case 7: return $("bkName").value.trim().length >= 2 && (st.for_whom === "self" || $("bkContact").value.trim().length >= 2) &&
         $("bkPhone").value.replace(/\D/g, "").length >= 10 && $("bkAgree").checked && $("bkPrivacy").checked;
     }
     return false;
@@ -86,20 +95,28 @@
   function showStep(n) {
     step = n;
     document.querySelectorAll("#bkWizard .bk-step").forEach(s => { s.hidden = Number(s.dataset.step) !== n; });
-    $("bkStepLabel").textContent = "Passo " + n + " de " + STEPS;
-    $("bkBar").style.width = (n / STEPS * 100) + "%";
-    $("bkNext").textContent = n === STEPS ? "Reservar horário" : "Continuar";
+    const ord = order(), pos = ord.indexOf(n) + 1;
+    $("bkStepLabel").textContent = "Passo " + pos + " de " + ord.length;
+    $("bkBar").style.width = (pos / ord.length * 100) + "%";
+    $("bkNext").textContent = n === LAST ? "Reservar horário" : "Continuar";
     $("bkError").hidden = true;
     const other = st.for_whom === "other";
     $("bkAudTitle").textContent = other ? "A aula é para adulto ou criança?" : "Adulto ou criança?";
     $("bkLevelTitle").textContent = other ? "Essa pessoa já surfou antes?" : "Você já surfou antes?";
-    if (n === 5 && !$("bkDays").children.length) renderDays();
+    if (n === 5) { $("bkTeacherTitle").textContent = other ? "Com quem vai ser a aula?" : "Com quem você quer fazer a aula?"; renderTeachers(); }
     if (n === 6) {
+      if (!$("bkDays").children.length) renderDays();
+      const t = teacherById(st.teacher);
+      $("bkTeacherPick").hidden = !t;
+      if (t) $("bkTeacherPick").innerHTML = "Horários livres de <b>" + esc(t.name) + '</b> · <button type="button" class="link-button" data-change-teacher>trocar professor</button>';
+    }
+    if (n === 7) {
       $("bkNameLabel").firstChild.textContent = other ? "Nome de quem vai para a água" : "Seu nome";
       $("bkContactWrap").hidden = !other;
       const price = page.prices.find(p => p.lesson_type_id === st.lesson_type_id);
       $("bkSummary").innerHTML = "<b>" + esc(DOW_LONG[dow(st.date)]) + ", " + dayLabel(st.date) + " às " + esc(st.slot.label) + "</b>" +
         "<span>" + esc((AUD[st.audience] || [""])[0]) + " · " + esc(LEVEL[st.level]) + " · " + money(price?.price) + "</span>" +
+        "<span>" + (teacherById(st.teacher) ? "Professor: " + esc(teacherById(st.teacher).name) : "Professor: a escola escolhe o que estiver livre") + "</span>" +
         '<span class="note">' + esc(page.policy) + "</span>";
     }
     refreshNext();
@@ -109,6 +126,33 @@
     $("bkAudOptions").innerHTML = page.prices.map(p =>
       '<button type="button" class="bk-option" data-type="' + esc(p.lesson_type_id) + '" data-aud="' + esc(p.audience) + '"><b>' +
       esc((AUD[p.audience] || [p.audience])[0]) + " · " + esc(p.duration_minutes) + " min</b><small>" + esc((AUD[p.audience] || ["", ""])[1]) + " · " + money(p.price) + "</small></button>").join("");
+  }
+  function avatar(t) {
+    return t.photo ? '<img class="bk-teacher-photo" src="' + esc(photoUrl(t.photo)) + '" alt="Foto de ' + esc(t.name) + '" loading="lazy">'
+      : '<span class="bk-teacher-photo bk-teacher-initials" aria-hidden="true">' + esc(initials(t.name)) + "</span>";
+  }
+  function renderTeachers() {
+    const box = $("bkTeachers");
+    box.innerHTML = teachers().map(t => {
+      const facts = [t.age ? t.age + " anos" : "", t.surf_years ? "surfa há " + t.surf_years + " anos" : ""].filter(Boolean).join(" · ");
+      const spec = (t.specialties || []).filter(Boolean).slice(0, 6);
+      const bio = String(t.bio || "").trim();
+      const long = bio.length > 170;
+      return '<div class="bk-teacher' + (st.teacher === t.id ? " selected" : "") + '" role="listitem">' +
+        '<button type="button" class="bk-teacher-pick" data-teacher="' + esc(t.id) + '" aria-pressed="' + (st.teacher === t.id) + '">' +
+          avatar(t) +
+          '<span class="bk-teacher-head"><b>' + esc(t.name) + "</b>" + (t.role ? "<small>" + esc(t.role) + "</small>" : "") +
+          (facts ? '<small class="bk-teacher-facts">' + esc(facts) + "</small>" : "") + "</span>" +
+          '<span class="bk-teacher-check" aria-hidden="true"></span></button>' +
+        (spec.length ? '<div class="bk-teacher-tags">' + spec.map(x => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") +
+        (bio ? '<p class="bk-teacher-bio' + (long ? " clamp" : "") + '">' + esc(bio) + "</p>" +
+          (long ? '<button type="button" class="link-button" data-bio-more>ler mais</button>' : "") : "") +
+        (t.instagram ? '<a class="bk-teacher-insta" href="https://instagram.com/' + esc(String(t.instagram).replace(/^@/, "")) + '" target="_blank" rel="noopener">@' + esc(String(t.instagram).replace(/^@/, "")) + "</a>" : "") +
+        "</div>";
+    }).join("") +
+    '<div class="bk-teacher bk-teacher-any' + (st.teacher === ANY ? " selected" : "") + '" role="listitem"><button type="button" class="bk-teacher-pick" data-teacher="' + ANY + '" aria-pressed="' + (st.teacher === ANY) + '">' +
+      '<span class="bk-teacher-photo bk-teacher-initials" aria-hidden="true">🤙</span><span class="bk-teacher-head"><b>Qualquer professor</b><small>A escola escolhe quem estiver livre · mais horários</small></span>' +
+      '<span class="bk-teacher-check" aria-hidden="true"></span></button></div>';
   }
   function renderDays() {
     const today = spToday(), out = [];
@@ -122,11 +166,13 @@
     const box = $("bkSlots");
     box.innerHTML = '<p class="note">Procurando horários livres…</p>';
     try {
-      const slots = await rpc("public_booking_slots", { p_slug: slug, p_date: date, p_lesson_type_id: st.lesson_type_id });
+      const args = { p_slug: slug, p_date: date, p_lesson_type_id: st.lesson_type_id };
+      if (teacherById(st.teacher)) args.p_teacher_id = st.teacher;
+      const slots = await rpc("public_booking_slots", args);
       if (st.date !== date) return;
       box.innerHTML = slots.length
         ? slots.map(s => '<button type="button" class="bk-slot" data-start="' + esc(s.starts_at) + '" data-label="' + esc(s.label) + '">' + esc(s.label) + "</button>").join("")
-        : '<p class="note">Sem horário livre neste dia. Escolha outro dia.</p>';
+        : '<p class="note">Sem horário livre neste dia' + (teacherById(st.teacher) ? " com " + esc(teacherById(st.teacher).name.split(" ")[0]) + '. Escolha outro dia ou <button type="button" class="link-button" data-change-teacher>outro professor</button>.' : ". Escolha outro dia.") + "</p>";
     } catch (e) { box.innerHTML = '<p class="bk-error">' + esc(friendly(e)) + "</p>"; }
   }
 
@@ -139,7 +185,8 @@
         lesson_type_id: st.lesson_type_id, starts_at: st.slot.starts_at, for_whom: st.for_whom,
         student_name: $("bkName").value.trim(), contact_name: other ? $("bkContact").value.trim() : null,
         phone: $("bkPhone").value.trim(), email: $("bkEmail").value.trim() || null,
-        privacy_ok: $("bkPrivacy").checked, level: st.level, weight_kg: Number($("bkWeight").value), height_cm: Number($("bkHeight").value), has_board: st.has_board
+        privacy_ok: $("bkPrivacy").checked, level: st.level, weight_kg: Number($("bkWeight").value), height_cm: Number($("bkHeight").value), has_board: st.has_board,
+        teacher_id: teacherById(st.teacher) ? st.teacher : null
       } });
       try { localStorage.setItem("kwmt_booking_" + slug, res.code); } catch (_) { /* sem armazenamento */ }
       history.replaceState(null, "", location.pathname + "?escola=" + encodeURIComponent(slug) + "&reserva=" + encodeURIComponent(res.code));
@@ -148,7 +195,8 @@
     } catch (e) {
       const msg = friendly(e);
       $("bkError").textContent = msg; $("bkError").hidden = false;
-      if (/não está mais disponível/i.test(msg)) { st.slot = null; showStep(5); loadSlots(st.date); }
+      if (/não está mais disponível/i.test(msg)) { st.slot = null; showStep(6); loadSlots(st.date); }
+      if (/professor não está disponível/i.test(msg)) { st.teacher = null; st.slot = null; showStep(teachers().length ? 5 : 6); }
       btn.textContent = "Reservar horário"; refreshNext();
     }
   }
@@ -164,7 +212,7 @@
       const wa = s.whatsapp ? "https://wa.me/" + s.whatsapp + "?text=" + encodeURIComponent("Oi! Fiz o agendamento online para " + s.student_name + " em " + when +
         " (" + money(s.price) + "). Segue o comprovante do Pix. Acompanhar: " + statusLink(code)) : null;
       html = '<p class="eyebrow">' + (justCreated ? "HORÁRIO RESERVADO" : "AGUARDANDO PAGAMENTO") + "</p><h2>Falta só o Pix</h2>" +
-        '<p class="bk-when"><b>' + esc(when) + "</b> · " + esc(s.student_name) + " · " + money(s.price) + "</p>" +
+        '<p class="bk-when"><b>' + esc(when) + "</b> · " + esc(s.student_name) + (s.teacher ? " · com " + esc(s.teacher) : "") + " · " + money(s.price) + "</p>" +
         '<p class="note">Seu horário fica guardado até <b>' + esc(expires) + "</b>. A aula é confirmada quando a escola conferir o pagamento.</p>";
       if (s.pix) {
         html += '<div class="pix-card"><p class="eyebrow">PIX DA ESCOLA · ' + money(s.price) + "</p>" +
@@ -213,6 +261,18 @@
       refreshNext();
       return;
     }
+    const pick = e.target.closest("[data-teacher]");
+    if (pick) {
+      if (st.teacher !== pick.dataset.teacher) { st.teacher = pick.dataset.teacher; st.slot = null; st.date = null; $("bkDays").innerHTML = ""; $("bkSlots").innerHTML = '<p class="note">Escolha um dia.</p>'; }
+      document.querySelectorAll(".bk-teacher").forEach(c => {
+        const on = c.querySelector("[data-teacher]")?.dataset.teacher === st.teacher;
+        c.classList.toggle("selected", on); c.querySelector("[data-teacher]")?.setAttribute("aria-pressed", String(on));
+      });
+      refreshNext(); return;
+    }
+    const more = e.target.closest("[data-bio-more]");
+    if (more) { const bio = more.previousElementSibling; const open = bio.classList.toggle("clamp"); more.textContent = open ? "ler mais" : "ler menos"; return; }
+    if (e.target.closest("[data-change-teacher]")) { showStep(5); return; }
     const day = e.target.closest(".bk-day");
     if (day) {
       st.date = day.dataset.date; st.slot = null;
@@ -237,13 +297,15 @@
     showStep(1);
   });
   $("bkBack").addEventListener("click", () => {
-    if (step === 1) { $("bkWizard").hidden = true; $("bkIntro").hidden = false; return; }
-    showStep(step === 3 && page.prices.length === 1 ? 1 : step - 1);
+    const ord = order(), i = ord.indexOf(step);
+    if (i <= 0) { $("bkWizard").hidden = true; $("bkIntro").hidden = false; return; }
+    showStep(ord[i - 1]);
   });
   $("bkNext").addEventListener("click", () => {
     if (!stepValid()) return;
-    if (step === STEPS) { submit(); return; }
-    showStep(step === 1 && page.prices.length === 1 ? 3 : step + 1);
+    if (step === LAST) { submit(); return; }
+    const ord = order();
+    showStep(ord[ord.indexOf(step) + 1]);
   });
 
   // ------------------------------------------------------------ início
