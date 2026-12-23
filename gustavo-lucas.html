@@ -37,6 +37,7 @@ section{position:relative}
 .brand img{width:34px;height:auto}
 .brand b{font-family:Anton,sans-serif;font-weight:400;font-size:19px;letter-spacing:.02em}
 .top .btn{padding:7px 14px;font-size:14px;border-radius:7px}
+.topnav{display:flex;align-items:center;gap:16px}.topnav .enter{color:#ddd;text-decoration:none;font-size:14px;font-weight:500}.topnav .enter:hover{color:#fff}
 /* hero */
 .hero{min-height:min(860px,calc(100svh - 56px));display:flex;align-items:center;overflow:hidden;padding:80px 0 120px}
 .hero-bg{position:absolute;inset:0;background:url(/site/gl/hero.webp) center 40%/cover no-repeat;filter:grayscale(.15)}
@@ -233,7 +234,7 @@ footer a{color:#999}
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="#inicio"><img src="/site/gl/logo-96.png" alt=""><b>GUSTAVO LUCAS</b></a>
-  <a class="btn" data-book href="#agendar">Agendar aula</a>
+  <nav class="topnav"><a class="enter" href="/login.html">Entrar</a><a class="btn" data-book href="#agendar">Agendar aula</a></nav>
 </div></header>
 
 <main id="inicio">
@@ -419,7 +420,7 @@ footer a{color:#999}
 
 <footer><div class="wrap">
   <span>Escola Gustavo Lucas Surf Coach · Litoral Norte · SP</span>
-  <span><a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a> · <a data-wa="Oi! Vi no site da escola. 🤙" href="#" target="_blank" rel="noopener">WhatsApp</a></span>
+  <span><a href="/login.html">Área do aluno e do professor</a> · <a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a> · <a data-wa="Oi! Vi no site da escola. 🤙" href="#" target="_blank" rel="noopener">WhatsApp</a></span>
 </div></footer>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">

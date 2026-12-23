@@ -16,7 +16,8 @@
   client.auth.getSession().then(async ({ data, error }) => {
     if (error) throw error;
     if (!data.session?.user) {
-      window.location.replace(loginUrl);
+      // visitante sem login vê a página de entrada da escola; o login fica no botão "Entrar" de lá
+      window.location.replace("/p/gustavo-lucas");
       return;
     }
     const { data: memberships, error: memberError } = await client
