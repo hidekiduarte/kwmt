@@ -526,16 +526,19 @@ footer a{color:#999}
   const setBook = href => document.querySelectorAll("[data-book]").forEach(a => {
     a.href = href; if (/^https:\/\/wa\.me/.test(href)) { a.target = "_blank"; a.rel = "noopener"; } else { a.removeAttribute("target"); }
   });
-  setBook(wa("Oi! Vi no site e quero agendar uma aula de surf com o Gustavo. 🤙"));
+  const WA_BOOK = wa("Oi! Vi no site e quero agendar uma aula de surf com o Gustavo. 🤙");
+  const cfg = window.KWMT_SUPABASE_CONFIG || {};
+  const online = !!(cfg.url && cfg.publishableKey && SLUG);
+  // começa já no agendamento online (sem piscar o WhatsApp); só troca para o WhatsApp se o agendamento estiver desligado
+  setBook(online ? "/agendar.html?escola=" + encodeURIComponent(SLUG) : WA_BOOK);
   // contagem anônima do caminho até o agendamento (sem dados pessoais)
   window.KWMTTrack?.(SLUG, "landing_view");
   document.querySelectorAll("[data-book]").forEach(a => a.addEventListener("click", () => window.KWMTTrack?.(SLUG, "landing_book_click")));
-  const cfg = window.KWMT_SUPABASE_CONFIG || {};
-  if (cfg.url && cfg.publishableKey && SLUG) {
+  if (online) {
     fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/public_booking_page", {
       method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.publishableKey, Authorization: "Bearer " + cfg.publishableKey },
       body: JSON.stringify({ p_slug: SLUG })
-    }).then(r => r.ok ? r.json() : null).then(p => { if (p && p.slug && (p.prices || []).length) setBook("/agendar.html?escola=" + encodeURIComponent(p.slug)); }).catch(() => {});
+    }).then(r => r.ok ? r.json() : null).then(p => { setBook(p && p.slug && (p.prices || []).length ? "/agendar.html?escola=" + encodeURIComponent(p.slug) : WA_BOOK); }).catch(() => setBook(WA_BOOK));
   }
 
   // Galerias com foto ampliada
