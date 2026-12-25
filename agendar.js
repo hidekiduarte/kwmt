@@ -18,6 +18,37 @@
   const pathSlug = (location.pathname.match(/^\/[ae]\/([a-z0-9-]+)/i) || [])[1];
   const slug = (pathSlug || params.get("escola") || "").trim().toLowerCase();
   const reserva = (params.get("reserva") || "").trim();
+
+  // ------------------------------------------------------------ visual do site próprio da escola
+  // Quando a escola tem site próprio, o agendamento ganha a mesma cara do site e um botão de voltar.
+  const BRANDS = {
+    "gustavo-lucas": { cls: "brand-gl", name: "GUSTAVO LUCAS", school: "Escola Gustavo Lucas Surf Coach", logo: "/site/gl/logo-96.png",
+      home: "/gustavo-lucas.html", color: "#0a0a0a",
+      fonts: "https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" }
+  };
+  const brand = BRANDS[slug] || null;
+  if (brand) applyBrand(brand);
+  function applyBrand(b) {
+    const body = document.body;
+    body.classList.add("brand", b.cls);
+    body.classList.remove("has-scene");
+    document.querySelector(".scene-bg")?.remove();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", b.color);
+    document.title = "Agendar aula · " + b.school;
+    if (b.fonts && !document.querySelector('link[data-brand-fonts]')) {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = b.fonts; l.dataset.brandFonts = "1"; document.head.appendChild(l);
+    }
+    const top = document.createElement("header");
+    top.className = "brand-top";
+    top.innerHTML = '<div class="brand-wrap"><a class="brand-logo" href="' + b.home + '"><img src="' + b.logo + '" alt=""><b>' + b.name + "</b></a>" +
+      '<a class="brand-home" href="' + b.home + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Voltar para o site</a></div>';
+    const app = document.querySelector(".app");
+    app.insertBefore(top, app.firstChild);
+    const foot = document.querySelector(".bk-foot");
+    if (foot) foot.insertAdjacentHTML("afterbegin", '<a class="brand-foot-home" href="' + b.home + '">' + b.school + "</a><br>");
+  }
+  // com visual próprio, o nome mostrado é o da marca (não o cadastro interno)
+  const schoolLabel = name => brand ? brand.school : name;
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   const client = cfg.url && cfg.publishableKey && window.supabase?.createClient
     ? window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
@@ -59,8 +90,8 @@
 
   // ------------------------------------------------------------ intro
   function renderIntro() {
-    $("bkSchool").textContent = page.school;
-    document.title = "Agendar aula · " + page.school;
+    $("bkSchool").textContent = schoolLabel(page.school);
+    document.title = "Agendar aula · " + schoolLabel(page.school);
     $("bkRegion").textContent = (page.region || "Aula de surf").toUpperCase();
     $("bkHours").textContent = hoursText(page); $("bkHours").hidden = false;
     $("bkPolicy").textContent = page.policy;
@@ -245,7 +276,7 @@
       html += '<button class="bk-back" type="button" data-copy="' + esc(statusLink(code)) + '">Copiar o link desta reserva</button>';
     box.innerHTML = html; box.hidden = false;
     $("bkIntro").hidden = true;
-    if (s.school) $("bkSchool").textContent = s.school;
+    if (s.school) $("bkSchool").textContent = schoolLabel(s.school);
   }
 
   // ------------------------------------------------------------ eventos
