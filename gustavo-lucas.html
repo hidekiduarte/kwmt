@@ -200,6 +200,20 @@ figcaption{color:#777;font-size:13px;margin-top:8px}
 .review span{display:block;color:var(--muted);font-size:14px;max-width:520px}
 .review .stars{color:#f5b301;font-size:18px;letter-spacing:3px;margin-bottom:4px}
 .btn.gold{background:#f5b301;color:#0a0a0a}
+.reel{background:var(--bg);padding:80px 0}
+.reel .intro{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:28px}
+.reel .intro h2{font-size:clamp(44px,6vw,60px)}
+.reel .intro p{color:#cfcfcf;max-width:560px;margin:8px 0 0}
+.reel .reelbox{position:relative;width:100%;max-width:400px;aspect-ratio:9/16;margin:0 auto;border-radius:18px;overflow:hidden;background:#111;border:1px solid var(--line)}
+.reel .reelbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.reel .reelplay{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:#000;color:#fff}
+.reel .reelplay img{width:100%;height:100%;object-fit:cover;opacity:.7;transition:opacity .2s}
+.reel .reelplay:hover img{opacity:.85}
+.reel .reelplay .play{position:absolute;top:50%;left:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:var(--red);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.reel .reelplay .play svg{width:34px;height:34px;margin-left:4px}
+.reel .reelplay small{position:absolute;left:0;right:0;bottom:18px;text-align:center;font-size:13px;color:#e5e5e5}
+.reel .ig{display:flex;justify-content:center;color:#fff;margin-top:18px}
+.reel .ig svg{width:18px;height:18px}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:#777;font-size:13px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{color:#999}
@@ -298,6 +312,20 @@ footer a{color:#999}
     </div>
     <a class="ig" href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>gustavo_lucas_surf_coach</a>
   </div>
+</div></section>
+
+<!-- ===== Vídeo (reel do Instagram; só carrega o Instagram quando a pessoa toca) ===== -->
+<section class="reel" id="video"><div class="wrap">
+  <div class="intro"><p class="eyebrow">Vídeo</p><h2 class="display">Veja na água</h2>
+  <p>Um pouco do trabalho do Gustavo, direto do Instagram dele.</p></div>
+  <div class="reelbox" data-reel="DQxWlKBDv0Y">
+    <button type="button" class="reelplay" aria-label="Assistir o vídeo do Gustavo (Instagram)">
+      <img src="/site/gl/agua-1.webp" alt="" loading="lazy">
+      <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <small>Toque para assistir · vídeo do Instagram</small>
+    </button>
+  </div>
+  <a class="ig" href="https://www.instagram.com/reel/DQxWlKBDv0Y/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>Ver no Instagram</a>
 </div></section>
 
 <!-- ===== Atletas ===== -->
@@ -441,6 +469,21 @@ footer a{color:#999}
 <script>
 (() => {
   "use strict";
+  // vídeo do Instagram: troca a capa pelo player oficial só quando a pessoa toca
+  document.addEventListener("click", e => {
+    const btn = e.target.closest(".reelplay");
+    if (!btn) return;
+    const box = btn.closest("[data-reel]");
+    const id = (box.dataset.reel || "").replace(/[^A-Za-z0-9_-]/g, "");
+    if (!id) return;
+    const f = document.createElement("iframe");
+    f.src = "https://www.instagram.com/reel/" + id + "/embed/";
+    f.title = "Vídeo do Gustavo no Instagram";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; clipboard-write";
+    f.setAttribute("allowfullscreen", "");
+    f.loading = "eager";
+    box.replaceChildren(f);
+  });
   // ===== Configuração da página (mude aqui se precisar) =====
   const WHATS = "5512978130938";          // WhatsApp da escola
   const SLUG = "gustavo-lucas";           // endereço do agendamento online no KWMT (Ajustes → Agendamento)
