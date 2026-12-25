@@ -275,7 +275,7 @@
     return '<form class="panel pkg-block form" id="pkgCfgForm"><div class="pkg-block-head"><h3>Configuração das aulas</h3>' +
       (set.updated_at ? '<small class="note">salva em ' + spParts(set.updated_at).dm + "</small>" : "") + "</div>" +
       '<p class="note">O jeito de sempre deste aluno. Usado para agendar as aulas do pacote.</p>' +
-      '<label>Professor<select id="pkgCfgTeacher">' + opt(o.teachers || [], set.teacher_id, r => r.name, (o.teachers || []).length ? "Escolha o professor" : "Cadastre professores em Ajustes") + "</select></label>" +
+      '<label>Professor<select id="pkgCfgTeacher">' + opt(o.teachers || [], set.teacher_id, r => r.name, "A definir (escolher até a hora da aula)") + "</select></label>" +
       '<label>Aula<select id="pkgCfgType">' + opt(o.lesson_types || [], set.lesson_type_id, r => r.label + (Number(r.price) ? " · " + money(r.price) : ""), (o.lesson_types || []).length ? "Adulto ou criança?" : "Defina o preço da aula de pacote em Ajustes") + "</select></label>" +
       '<label>Local<select id="pkgCfgLocation">' + opt(o.locations || [], set.location_id, r => r.name, "Escolha o local") + "</select></label>" +
       '<fieldset class="pkg-days"><legend>Dias e horários fixos</legend><div class="pkg-day-row">' +
@@ -303,7 +303,7 @@
 
   function lessonRow(l, kind) {
     const p = spParts(l.starts_at);
-    const sub = [l.teacher, l.location, l.minutes ? l.minutes + " min" : ""].filter(Boolean).join(" · ");
+    const sub = [l.teacher || (l.status === "scheduled" ? "Professor a definir" : ""), l.location, l.minutes ? l.minutes + " min" : ""].filter(Boolean).join(" · ");
     let actions = "";
     if (kind === "confirm") actions = '<button type="button" class="primary" data-pkg-confirm="' + esc(l.id) + '">Confirmar presença</button><button type="button" class="secondary" data-pkg-cancel-lesson="' + esc(l.id) + '">Cancelar</button>';
     else if (kind === "next") actions = '<button type="button" class="secondary" data-pkg-resched="' + esc(l.id) + '">Remarcar</button><button type="button" class="secondary" data-pkg-cancel-lesson="' + esc(l.id) + '">Cancelar</button>';
@@ -320,7 +320,7 @@
     const teachers = detail.options?.teachers || [];
     return '<form class="form pkg-inline" data-resched-form="' + esc(l.id) + '"><div class="pkg-sched-row">' +
       '<label>Novo dia<input type="date" name="d" value="' + esc(p.date) + '" required></label><label>Horário<input type="time" name="t" value="' + esc(p.time) + '" required></label></div>' +
-      '<label>Professor<select name="teacher">' + teachers.map(t => '<option value="' + esc(t.id) + '"' + (t.id === l.teacher_id ? " selected" : "") + ">" + esc(t.name) + "</option>").join("") + "</select></label>" +
+      '<label>Professor<select name="teacher">' + (l.teacher_id ? "" : '<option value="" selected>A definir</option>') + teachers.map(t => '<option value="' + esc(t.id) + '"' + (t.id === l.teacher_id ? " selected" : "") + ">" + esc(t.name) + "</option>").join("") + "</select></label>" +
       '<div class="pkg-actions"><button class="primary" type="submit">Salvar novo horário</button><button class="secondary" type="button" data-pkg-resched="">Fechar</button></div></form>';
   }
   function lessonsBlock(p) {
@@ -422,7 +422,7 @@
     const box = $("pkgPreview"), go = $("pkgSchedGo");
     if (!box || !go) return;
     const p = current(), c = readConfig();
-    const missing = [!c.teacher && "professor", !c.type && "aula", !c.location && "local"].filter(Boolean);
+    const missing = [!c.type && "aula", !c.location && "local"].filter(Boolean);   // professor pode ficar a definir (042)
     if (missing.length) { box.innerHTML = '<p class="note">Escolha ' + missing.join(", ") + " na configuração acima.</p>"; go.disabled = true; go.textContent = "Agendar"; return; }
     if (!c.slots.length) { box.innerHTML = '<p class="note">Marque os dias fixos na configuração acima para agendar várias aulas de uma vez.</p>'; go.disabled = true; go.textContent = "Agendar"; return; }
     const count = Math.min(Math.max(0, Number(p.free)), Math.max(0, Number($("pkgSchedCount").value) || 0));
@@ -437,11 +437,11 @@
 
   async function schedule(starts, button) {
     const p = current(), c = readConfig();
-    if (!c.teacher || !c.type || !c.location) { toast("Escolha professor, aula e local na configuração."); return; }
+    if (!c.type || !c.location) { toast("Escolha a aula e o local na configuração."); return; }
     button.disabled = true;
     const label = button.textContent; button.textContent = "Agendando...";
     try {
-      const r = await rpc("schedule_package_lessons", { p_package_id: p.id, p_starts: starts, p_teacher_id: c.teacher, p_lesson_type_id: c.type, p_location_id: c.location });
+      const r = await rpc("schedule_package_lessons", { p_package_id: p.id, p_starts: starts, p_teacher_id: c.teacher || null, p_lesson_type_id: c.type, p_location_id: c.location });
       const ok = (r.created || []).length, skipped = r.skipped || [];
       await refreshAfterChange();
       toast(ok ? plural(ok, "aula agendada", "aulas agendadas") + (skipped.length ? " · " + skipped.length + " não deu" : "") + "." : "Nenhuma aula agendada.");

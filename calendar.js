@@ -37,7 +37,7 @@
     render();
   }
   // Filtro por professor ("" = todos)
-  const visible = () => state.teacher ? state.lessons.filter(x => x.teacher_id === state.teacher) : state.lessons;
+  const visible = () => state.teacher ? state.lessons.filter(x => (x.teacher_id || "none") === state.teacher) : state.lessons;
   function lessonsOn(day) { return visible().filter(item => localDateKey(new Date(item.starts_at)) === day); }
   const firstName = n => String(n || "Sem professor").trim().split(/\s+/)[0];
   const statusLabels = { scheduled: "Agendada", completed: "Realizada", cancelled: "Cancelada" };
@@ -45,7 +45,7 @@
     const map = new Map();
     for (const x of state.lessons) {
       const id = x.teacher_id || "none";
-      if (!map.has(id)) map.set(id, { id, name: x.teachers?.name || "Sem professor", done: 0, scheduled: 0, cancelled: 0 });
+      if (!map.has(id)) map.set(id, { id, name: x.teachers?.name || "A definir", done: 0, scheduled: 0, cancelled: 0 });
       const t = map.get(id);
       if (x.status === "completed") t.done++; else if (x.status === "cancelled") t.cancelled++; else t.scheduled++;
     }
@@ -77,7 +77,7 @@
     const status = item.status || "scheduled";
     const pill = status === "completed" ? "good" : status === "cancelled" ? "bad" : "warn";
     return '<article class="item calendar-lesson"><div class="calendar-lesson-top"><strong>' + escapeHtml(item.students?.name || "Aluno não identificado") + (item.lesson_types?.kind === "grupo" ? " · turma" : "") + '</strong><span class="pill ' + pill + '">' + escapeHtml(statusLabels[status] || status) + '</span></div>' +
-      '<div class="sub"><b>' + when + '</b><br>Professor: ' + escapeHtml(item.teachers?.name || "Não informado") +
+      '<div class="sub"><b>' + when + '</b><br>Professor: ' + escapeHtml(item.teachers?.name || "a definir") +
       '<br>Modalidade: ' + escapeHtml(item.lesson_types?.name || "Não informada") +
       '<br>Local: ' + escapeHtml(item.school_locations?.location_name || "Não informado") + '</div>' +
       (item.id ? '<div class="request-actions"><button class="secondary le-btn" type="button" data-lesson-edit="' + escapeHtml(item.id) + '">' + (status === "cancelled" ? "Apagar" : "Editar ou apagar") + "</button></div>" : "") + "</article>";
@@ -85,7 +85,7 @@
   function renderMonthList() {
     const box = $("teacherMonthList");
     if (!box) return;
-    const t = state.lessons.find(x => x.teacher_id === state.teacher)?.teachers?.name;
+    const t = state.teacher === "none" ? "professor a definir" : state.lessons.find(x => x.teacher_id === state.teacher)?.teachers?.name;
     if ($("teacherMonthTitle")) $("teacherMonthTitle").textContent = state.teacher ? "Aulas de " + (t || "professor") + " no mês" : "Todas as aulas do mês";
     const rows = visible();
     box.className = rows.length ? "month-list" : "empty month-list";
@@ -105,7 +105,7 @@
       html += '<button type="button" class="calendar-lesson month-row status-' + status + '" data-month-day="' + key + '">' +
         '<span class="month-time">' + hm(start) + "</span>" +
         '<span class="month-who"><b>' + escapeHtml(x.students?.name || "Aluno não identificado") + (x.lesson_types?.kind === "grupo" ? " · turma" : "") + "</b>" +
-        "<small>" + escapeHtml(x.teachers?.name || "Professor não informado") + " · " + escapeHtml(x.lesson_types?.name || "Modalidade não informada") + "</small></span>" +
+        "<small>" + escapeHtml(x.teachers?.name || "Professor a definir") + " · " + escapeHtml(x.lesson_types?.name || "Modalidade não informada") + "</small></span>" +
         '<span class="pill ' + pill + '">' + escapeHtml(statusLabels[status] || status) + "</span></button>";
     }
     box.innerHTML = html;

@@ -185,6 +185,7 @@
 
   // ---------------------------------------------------------------- aulas particulares
   let lessonTypesCache = [];
+  let privateTeacherList = [];
   let groupStudentRows = [];
   // Turma de 2 a 10: uma linha (aluno da lista ou novo) para cada pessoa além da 1ª.
   const groupSize = () => Math.min(10, Math.max(2, Number($("privateGroupSize")?.value) || 2));
@@ -228,7 +229,9 @@
     } else fill($("privateStudent"), "＋ Novo aluno (digite o nome abaixo)", studentRows, x => x.name);
     groupStudentRows = studentRows || [];
     buildGroupRows(true);
-    fill($("privateTeacher"), teachers.data?.length ? "Selecione o professor" : "Cadastre um professor em Ajustes", teachers.data, x => x.name);
+    // professor pode ficar "a definir" e ser escolhido até a hora da aula (042)
+    fill($("privateTeacher"), "A definir (escolher até a hora da aula)", teachers.data, x => x.name);
+    privateTeacherList = teachers.data || [];
     const AUD = { adulto: "Adulto", crianca: "Criança" };
     const avulsas = activeTypes.filter(t => t.kind === "avulsa" || !t.kind)
       .concat(activeTypes.filter(t => t.kind === "grupo"));
@@ -420,7 +423,8 @@
     const payTone = l.status === "cancelled" ? "" : l.student_package_id ? "good" : group ? ((l.paid_count || 0) >= (l.student_count || 0) ? "good" : "warn") : (paid ? "good" : "warn");
     return '<div class="item lesson-row status-' + esc(l.status) + '"><div class="lr-time">' + hm + '</div><div class="lr-body"><strong>' + esc(l.student) + ' · ' + priceText +
       ' <span class="pill ' + statusTone + '">' + esc(STATUS_LABEL[l.status] || l.status) + '</span></strong>' +
-      '<div class="sub">' + esc(kindLabel) + ' · ' + esc(l.teacher) + (l.location ? ' · ' + esc(l.location) : '') +
+      '<div class="sub">' + esc(kindLabel) + ' · ' + (l.teacher ? esc(l.teacher) : '<span class="pill warn">Professor a definir</span>') + (l.location ? ' · ' + esc(l.location) : '') +
+      (!l.teacher && l.status === "scheduled" ? teacherPick(l.lesson_id) : '') +
       (l.status === "cancelled" ? '' : '<br><span class="pay-tag ' + payTone + '">' + payText + '</span>') +
       '</div>' + payBlock + (actions.length ? '<div class="request-actions">' + actions.join("") + '</div>' : '') + '</div></div>';
   }
@@ -428,6 +432,25 @@
   // Histórico organizado em partes: Próximas · Confirmar presença · Aulas dadas (por mês e dia) · Canceladas.
   // Abas por professor, filtros rápidos (com contagem) e busca por aluno.
   let privateRows = [], privateTeacher = "", privateFilter = "all", privateQuery = "";
+  // aula com professor a definir: escolher direto na lista
+  function teacherPick(lessonId) {
+    if (!privateTeacherList.length) return "";
+    return '<label class="tbd-pick">Escolher professor<select data-set-teacher="' + esc(lessonId) + '"><option value="">A definir</option>' +
+      privateTeacherList.map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>").join("") + "</select></label>";
+  }
+  document.addEventListener("change", async event => {
+    const sel = event.target.closest && event.target.closest("[data-set-teacher]");
+    if (!sel || !sel.value) return;
+    sel.disabled = true;
+    try {
+      const r = await rpc("set_lesson_teacher", { p_lesson_id: sel.dataset.setTeacher, p_teacher_id: sel.value });
+      toast("Professor escolhido: " + (r?.teacher || "ok") + ". Ele foi avisado.");
+      document.dispatchEvent(new CustomEvent("kwmt:lessons-changed", { detail: { id: sel.dataset.setTeacher, action: "updated" } }));
+    } catch (error) {
+      sel.disabled = false; sel.value = "";
+      toast(/já tem uma aula nesse horário|teacher_no_overlap/i.test(error?.message || "") ? "Esse professor já tem aula nesse horário. Escolha outro." : (error?.message || "Não foi possível escolher o professor."));
+    }
+  });
   const openMonths = new Set();
   const monthKey = iso => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
   const dayKey = iso => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -496,7 +519,7 @@
     const target = $("privateHistory"), tabs = $("privateTeacherTabs"), filters = $("privateFilters");
     if (!target) return;
     const counts = new Map();
-    privateRows.forEach(r => { const k = r.teacher || "Sem professor"; counts.set(k, (counts.get(k) || 0) + 1); });
+    privateRows.forEach(r => { const k = r.teacher || "A definir"; counts.set(k, (counts.get(k) || 0) + 1); });
     if (privateTeacher && !counts.has(privateTeacher)) privateTeacher = "";
     if (tabs) {
       const names = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b, "pt-BR"));
@@ -504,7 +527,7 @@
         names.map(n => '<button type="button" role="tab" data-private-teacher="' + esc(n) + '" class="' + (privateTeacher === n ? "selected" : "") + '">' + esc(n.split(" ")[0]) + " <b>" + counts.get(n) + "</b></button>").join("") : "";
     }
     const q = privateQuery.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const base = privateRows.filter(r => (!privateTeacher || (r.teacher || "Sem professor") === privateTeacher) &&
+    const base = privateRows.filter(r => (!privateTeacher || (r.teacher || "A definir") === privateTeacher) &&
       (!q || String(r.student || "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)));
     const groups = { next: [], confirm: [], done: [], cancelled: [] };
     base.forEach(l => groups[bucketOf(l)].push(l));
@@ -617,7 +640,7 @@
         const created = await rpc("create_private_lesson", {
           p_student_id: $("privateStudent").value || null,
           p_student_name: $("privateStudent").value ? null : $("privateNewStudent").value.trim(),
-          p_teacher_id: $("privateTeacher").value,
+          p_teacher_id: $("privateTeacher").value || null,
           p_lesson_type_id: $("privateLessonType").value,
           p_location_id: $("privateLocation").value,
           p_starts_at: startsAt.toISOString(),

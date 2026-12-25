@@ -1344,3 +1344,7 @@ body.tp[data-scene=tblue] .scene-shade{background:linear-gradient(180deg,rgba(4,
 .past-auto select{font:inherit;font-size:14px;padding:6px 8px;border-radius:10px;border:1px solid var(--line-strong);background:rgba(255,255,255,.06);color:var(--ink);color-scheme:dark}
 .past-undo{margin-top:8px}
 .past-all input{width:18px;height:18px;accent-color:var(--coral)}
+
+/* 042 · professor a definir */
+.tbd-pick{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.86rem;font-weight:600}
+.tbd-pick select{flex:1;min-width:0;max-width:260px;padding:6px 10px;font-size:.88rem}

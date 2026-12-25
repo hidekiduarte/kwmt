@@ -123,7 +123,7 @@
       html += '<div class="bk-admin-actions">' +
         (digits ? '<a class="secondary" href="https://wa.me/' + esc(digits) + "?text=" + encodeURIComponent(msg) + '" target="_blank" rel="noopener">WhatsApp do aluno</a>' : "") +
         (free.length
-          ? '<select data-bk-teacher="' + esc(b.id) + '" aria-label="Professor">' + free.map(t => '<option value="' + esc(t.id) + '"' + (t.name === b.teacher ? " selected" : "") + ">" + esc(t.name) + (t.name === b.teacher ? " (pedido pelo aluno)" : "") + "</option>").join("") + "</select>" +
+          ? '<select data-bk-teacher="' + esc(b.id) + '" aria-label="Professor">' + (b.teacher ? "" : '<option value="">Professor a definir</option>') + free.map(t => '<option value="' + esc(t.id) + '"' + (t.name === b.teacher ? " selected" : "") + ">" + esc(t.name) + (t.name === b.teacher ? " (pedido pelo aluno)" : "") + "</option>").join("") + "</select>" +
             '<select data-bk-method="' + esc(b.id) + '" aria-label="Forma de pagamento">' + METHODS.map(([v, t]) => '<option value="' + v + '">' + t + "</option>").join("") + "</select>" +
             '<button class="primary" type="button" data-bk-confirm="' + esc(b.id) + '">Pagamento conferido · confirmar aula</button>'
           : '<p class="note">Nenhum professor livre neste horário. Combine outro horário com o aluno.</p>') +
@@ -191,7 +191,7 @@
         const method = document.querySelector('[data-bk-method="' + id + '"]')?.value || "pix";
         if (!window.confirm("Confirmar que o pagamento caiu? A aula entra na agenda e o pagamento fica registrado.")) return;
         button.disabled = true;
-        await rpc("confirm_public_booking", { p_booking_id: id, p_teacher_id: teacher, p_payment_method: method });
+        await rpc("confirm_public_booking", { p_booking_id: id, p_teacher_id: teacher || null, p_payment_method: method });
         toast("Aula confirmada e na agenda. O aluno já vê “confirmada” no link dele.");
         document.dispatchEvent(new CustomEvent("kwmt:students-changed"));
       } else {

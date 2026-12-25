@@ -50,7 +50,7 @@
       const f = failed[l.lesson_id];
       return '<li class="past-row' + (f ? " past-fail" : "") + '"><label><input type="checkbox" data-past-id="' + esc(l.lesson_id) + '" checked>' +
         '<span><b>' + esc(when(l.starts_at)) + "</b> · " + esc((l.students || []).filter(Boolean).join(", ") || "Aluno") +
-        "<small>" + esc(KIND[l.kind] || "Aula") + (l.teacher ? " · " + esc(l.teacher) : "") + (l.location ? " · " + esc(l.location) : "") + "</small>" +
+        "<small>" + esc(KIND[l.kind] || "Aula") + (l.teacher ? " · " + esc(l.teacher) : " · professor a definir") + (l.location ? " · " + esc(l.location) : "") + "</small>" +
         (f ? '<small class="past-reason">Não deu: ' + esc(f) + "</small>" : "") + "</span></label></li>";
     }).join("");
     box.innerHTML = '<div class="past-head"><div><p class="eyebrow">AULAS QUE JÁ PASSARAM</p><h2>' + items.length + (items.length === 1 ? " aula esperando" : " aulas esperando") + "</h2></div>" +

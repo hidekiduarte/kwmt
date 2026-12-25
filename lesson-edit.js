@@ -107,7 +107,7 @@
         studentField +
         '<div class="le-two"><label>Dia<input id="leDate" type="date" value="' + dateKey(start) + '"' + (lockMoney ? " disabled" : "") + "></label>" +
         '<label>Horário<input id="leTime" type="time" step="300" value="' + timeKey(start) + '"' + (lockMoney ? " disabled" : "") + "></label></div>" +
-        '<label>Professor<select id="leTeacher"' + (lockMoney ? " disabled" : "") + ">" + options(O.teachers, L.teacher_id, t => t.name) + "</select></label>" +
+        '<label>Professor<select id="leTeacher"' + (lockMoney ? " disabled" : "") + ">" + (L.status === "scheduled" || !L.teacher_id ? '<option value=""' + (L.teacher_id ? "" : " selected") + '>A definir (escolher até a hora da aula)</option>' : "") + options(O.teachers, L.teacher_id, t => t.name) + "</select></label>" +
         (types.length ? '<label>Tipo de aula<select id="leType"' + (lockMoney ? " disabled" : "") + ">" +
           (L.lesson_type_id ? "" : '<option value="">Sem tipo</option>') + options(types, L.lesson_type_id, typeLabel) + "</select></label>" : "") +
         '<label>Local<select id="leLocation">' + (L.location_id ? "" : '<option value="">Sem local</option>') + options(O.locations, L.location_id, x => x.name) + "</select></label>" +
@@ -155,6 +155,7 @@
     if (Number.isNaN(start.getTime())) return fail("Dia ou horário inválido.");
     if (start.getTime() !== new Date(L.starts_at).getTime()) args.p_starts_at = start.toISOString();
     const teacher = $("leTeacher")?.value; if (teacher && teacher !== L.teacher_id) args.p_teacher_id = teacher;
+    const clearTeacher = $("leTeacher") && !teacher && !!L.teacher_id && L.status === "scheduled";   // voltar para "a definir" (042)
     const type = $("leType")?.value; if (type && type !== L.lesson_type_id) args.p_lesson_type_id = type;
     const loc = $("leLocation")?.value; if (loc && loc !== L.location_id) args.p_location_id = loc;
     const st = $("leStudent")?.value;
@@ -163,12 +164,13 @@
       if (name.length < 2) return fail("Escreva o nome do aluno novo.");
       args.p_student_name = name;
     } else if (st && st !== L.student_id) args.p_student_id = st;
-    if (Object.keys(args).length === 1) { close(); return; }
+    if (Object.keys(args).length === 1 && !clearTeacher) { close(); return; }
     if (L.status === "completed" && (args.p_teacher_id || args.p_lesson_type_id) &&
         !window.confirm("Esta aula já foi dada. O valor do professor vai ser recalculado. Salvar?")) return;
     busy = true; btn.disabled = true; btn.textContent = "Salvando…";
     try {
-      const r = await rpc("update_lesson", args);
+      const r = Object.keys(args).length > 1 ? await rpc("update_lesson", args) : { changed: [] };
+      if (clearTeacher) { await rpc("set_lesson_teacher", { p_lesson_id: L.id, p_teacher_id: null }); r.changed = (r.changed || []).concat("professor a definir"); r.teacher_notified = true; }
       const what = (r?.changed || []).map(c => ({ horario: "horário", professor: "professor", tipo: "tipo", local: "local", aluno: "aluno" })[c] || c);
       let msg = what.length ? "Aula atualizada (" + what.join(", ") + ")." : "Nada mudou.";
       if (r?.teacher_notified) msg += " O professor foi avisado.";
