@@ -262,6 +262,7 @@
       '<label id="pkgRenInstWrap" hidden>Parcelas no cartão<select id="pkgRenInst"></select></label>' +
       '<p id="pkgRenQuote" class="pay-quote" hidden></p>' +
       '<label>Data da venda<input id="pkgRenDate" type="date" value="' + today() + '" required></label>' +
+      '<p class="note" id="pkgRenValidity">' + esc(validityText(today())) + "</p>" +
       (isActive(p) && Number(p.free) > 0 ? '<p class="note">O pacote atual ainda tem ' + plural(p.free, "aula livre", "aulas livres") + ". Os dois ficam ativos; as aulas novas usam o pacote que você escolher ao agendar.</p>" : "") +
       '<div class="pkg-actions"><button class="primary" type="submit">Criar novo pacote</button><button class="secondary" type="button" data-pkg-form="">Fechar</button></div></form>';
   }
@@ -588,12 +589,40 @@
     } catch (e) { toast(messageOf(e)); done(); }
   }, true);
 
+  // validade padrão do pacote: 6 meses depois da data da venda (igual ao banco: package_default_expires_at)
+  function sixMonthsAfter(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return null;
+    let y = +m[1], mo = +m[2] - 1 + 6, d = +m[3];
+    y += Math.floor(mo / 12); mo %= 12;
+    const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    return y + "-" + String(mo + 1).padStart(2, "0") + "-" + String(Math.min(d, last)).padStart(2, "0");
+  }
+  function validityText(iso) {
+    let end = sixMonthsAfter(iso);
+    if (!end) return "";
+    if (end < today()) end = sixMonthsAfter(today());
+    const [y, mo, d] = end.split("-");
+    return "Vale 6 meses: até " + d + "/" + mo + "/" + y + ". Dá para mudar depois em “Ajustar pacote”.";
+  }
+  function syncValidity(input, out) { if (input && out) out.textContent = validityText(input.value); }
+  document.addEventListener("input", e => {
+    if (e.target.id === "packageDate") syncValidity(e.target, $("packageValidity"));
+    else if (e.target.id === "pkgRenDate") syncValidity(e.target, $("pkgRenValidity"));
+  });
+  document.addEventListener("change", e => {
+    if (e.target.id === "packageDate") syncValidity(e.target, $("packageValidity"));
+    else if (e.target.id === "pkgRenDate") syncValidity(e.target, $("pkgRenValidity"));
+  });
+  window.KWMTPackageValidity = Object.freeze({ text: validityText, sixMonthsAfter });
+
   function toggleNew(show, noScroll) {
     const wrap = $("pkgNewWrap");
     if (!wrap) return;
     wrap.hidden = !show;
     const btn = $("pkgNewBtn");
     if (btn) btn.hidden = !!show;
+    if (show) syncValidity($("packageDate"), $("packageValidity"));
     if (show && !noScroll && typeof wrap.scrollIntoView === "function") wrap.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 

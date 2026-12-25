@@ -148,10 +148,14 @@
       ? "Excluir " + s.name + "?\n\nO cadastro é apagado de vez. Não dá para desfazer."
       : "Remover " + s.name + "?\n\nO nome e o celular são apagados e o acesso ao app é desligado." +
         (Number(s.active_packages) > 0 ? " Pacotes ativos são encerrados." : "") +
-        " Aulas e pagamentos continuam no financeiro como “Aluno removido”. Não dá para desfazer.";
+        " Aulas que já passaram e não foram marcadas como realizadas são canceladas." +
+        " Aulas realizadas e pagamentos continuam no financeiro como “Aluno removido”. Não dá para desfazer.";
     if (!window.confirm(text)) return;
     const result = await rpc("remove_student", { p_student_id: id });
-    toast(result?.action === "deleted" ? s.name + " foi excluído." : s.name + " foi removido.");
+    const cleared = Number(result?.lessons_cancelled) || 0;
+    toast((result?.action === "deleted" ? s.name + " foi excluído." : s.name + " foi removido.") +
+      (cleared ? " " + cleared + (cleared === 1 ? " aula passada saiu" : " aulas passadas saíram") + " da lista." : ""));
+    if (cleared) document.dispatchEvent(new CustomEvent("kwmt:lessons-changed", { detail: { action: "cancelled" } }));
     await refreshAll(true);
     document.dispatchEvent(new CustomEvent("kwmt:students-changed-external"));
   }
