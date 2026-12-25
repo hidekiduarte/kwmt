@@ -195,6 +195,11 @@ figcaption{color:#777;font-size:13px;margin-top:8px}
 .bora strong{display:block;font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;font-size:30px}
 .bora span{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 .bora span svg{width:15px;height:15px}
+.review{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:#141414;border:1px solid var(--line);border-radius:18px;padding:24px 32px;margin-top:16px}
+.review strong{display:block;font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;font-size:24px}
+.review span{display:block;color:var(--muted);font-size:14px;max-width:520px}
+.review .stars{color:#f5b301;font-size:18px;letter-spacing:3px;margin-bottom:4px}
+.btn.gold{background:#f5b301;color:#0a0a0a}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:#777;font-size:13px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{color:#999}
@@ -227,7 +232,7 @@ footer a{color:#999}
   .gal{grid-template-rows:300px 160px 160px}
   .cancel{padding:20px}
   .dna{padding:22px}
-  .bora{padding:22px}
+  .bora,.review{padding:22px}
 }
 </style>
 </head>
@@ -415,12 +420,15 @@ footer a{color:#999}
   </ol>
   <div class="bora"><div><strong>Bora pra água?</strong><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Litoral Norte · SP · Segunda a domingo · 8h às 17h</span></div>
     <a class="btn" data-book href="#agendar">Agendar aula <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  <!-- avaliação no Google (perfil da escola) -->
+  <div class="review" id="avaliar"><div><span class="stars" aria-hidden="true">★★★★★</span><strong>Já fez aula com a gente?</strong><span>Avalie a escolinha no Google e conte com qual professor você fez aula. Ajuda muito quem está chegando.</span></div>
+    <a class="btn gold" href="https://share.google/PxwKSO26Sk5ywsZHE" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>Avaliar no Google</a></div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
   <span>Escola Gustavo Lucas Surf Coach · Litoral Norte · SP</span>
-  <span><a href="/login.html">Área do aluno e do professor</a> · <a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a> · <a data-wa="Oi! Vi no site da escola. 🤙" href="#" target="_blank" rel="noopener">WhatsApp</a></span>
+  <span><a href="/login.html">Área do aluno e do professor</a> · <a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a> · <a href="https://share.google/PxwKSO26Sk5ywsZHE" target="_blank" rel="noopener">Avaliar no Google</a> · <a data-wa="Oi! Vi no site da escola. 🤙" href="#" target="_blank" rel="noopener">WhatsApp</a></span>
 </div></footer>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
