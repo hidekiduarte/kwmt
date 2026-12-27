@@ -74,9 +74,14 @@ select teste.recusa($$select public.save_weekly_slot((select v from ids where k=
 select public.save_school_settings((select v from ids where k='escola'), null, null, null, null, null, null, 'direct', null);
 insert into ids values ('qua', public.save_weekly_slot((select v from ids where k='t1'), null, 3, '08:00', '09:00'));
 select teste.ok((select status from public.teacher_weekly_slots where id = (select v from ids where k='qua')) = 'active', 'no modo direto a mudança vale na hora');
+reset role;
 select teste.ok(public.kwmt_teacher_teaches((select v from ids where k='t1'), (select v from ids where k='grupo')), 'sem lista, professor dá todas as modalidades');
+select teste.como((select v from ids where k='dona'));
 select public.set_teacher_lesson_types((select v from ids where k='t1'), array[(select v from ids where k='part')]);
+reset role;
 select teste.ok(not public.kwmt_teacher_teaches((select v from ids where k='t1'), (select v from ids where k='grupo')), 'com lista, só as modalidades marcadas');
+select teste.como((select v from ids where k='dona'));
+select teste.recusa($$select public.kwmt_teacher_teaches(null, null)$$, 'funções internas não ficam expostas ao site', 'permission denied');
 select teste.recusa($$select public.set_teacher_lesson_types((select v from ids where k='t1'), array[gen_random_uuid()])$$, 'modalidade de fora da escola é recusada', 'KWMT_NOT_FOUND');
 
 rollback;

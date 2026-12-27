@@ -23,4 +23,9 @@ for t in "$DIR"/t*.sql; do
   printf '%s\n' "$out" | sed -n 's/.*NOTICE:  /   /p'
   if printf '%s\n' "$out" | grep -q 'ERROR'; then printf '%s\n' "$out" | grep 'ERROR'; echo "!! $(basename "$t") FALHOU"; falhas=1; fi
 done
+# Por último, a concorrência (grava dados de verdade no banco de teste, por isso vem depois).
+for c in "$DIR"/c*.sh; do
+  echo "== teste $(basename "$c")"
+  bash "$c" "$SOCK" "$PORT" || { echo "!! $(basename "$c") FALHOU"; falhas=1; }
+done
 [ "$falhas" = 0 ] && echo "== TODOS OS TESTES PASSARAM" || { echo "== HÁ TESTES FALHANDO"; exit 1; }

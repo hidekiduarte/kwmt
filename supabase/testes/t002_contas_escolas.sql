@@ -17,8 +17,8 @@ select teste.ok((select phone from public.profiles where id = (select v from ids
 
 -- Visitante sem login
 select teste.como(null);
-select teste.recusa($$select public.create_school('Escola X')$$, 'visitante não cria escola', 'KWMT_NOT_AUTHENTICATED');
-select teste.ok((select count(*) from public.profiles) = 0, 'visitante não vê perfis');
+select teste.recusa($$select public.create_school('Escola X')$$, 'visitante não cria escola', 'permission denied');
+select teste.recusa($$select count(*) from public.profiles$$, 'visitante não lê nenhuma tabela', 'permission denied');
 
 -- Dona cria a escola
 select teste.como((select v from ids where k='dona'));
@@ -34,8 +34,8 @@ select teste.recusa($$select public.save_student((select v from ids where k='esc
 
 -- Escrita direta nas tabelas é bloqueada
 select teste.recusa($$insert into public.teachers (school_id, name) values ((select v from ids where k='escola'), 'Direto')$$, 'não grava direto na tabela de professores');
-update public.schools set name = 'Hack' where id = (select v from ids where k='escola');
-delete from public.memberships;
+select teste.recusa($$update public.schools set name = 'Hack' where id = (select v from ids where k='escola')$$, 'proprietária não altera a escola direto na tabela', 'permission denied');
+select teste.recusa($$delete from public.memberships$$, 'ninguém apaga vínculos direto na tabela', 'permission denied');
 select teste.ok((select name from public.schools where id = (select v from ids where k='escola')) = 'Escola Exemplo', 'alteração direta na escola não tem efeito (RLS)');
 
 -- Convites
