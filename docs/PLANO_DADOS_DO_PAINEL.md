@@ -45,8 +45,25 @@ Consequências:
    que mostra o que vai ser enviado e pede confirmação antes. Só se houver dados reais guardados
    em algum aparelho.
 
-Cada etapa vira uma migration nova em `supabase/migrations/` (a partir de `011_`), com teste
-em `supabase/tests/`, e só é aplicada no staging com autorização expressa.
+### Onde cada etapa entra (alinhado ao `PLANO_RECOMECO_DO_ZERO.md`)
+
+O recomeço do zero apaga o banco atual e cria uma série nova de migrations. Por isso **não** será
+criada uma migration `011_` sobre o banco antigo: cada etapa acima entra na base nova.
+
+| Etapa | Migration da base nova |
+|---|---|
+| 1. Pacotes e aulas da Escolinha | `005_agenda` + `006_pacotes_saldo` |
+| 2. Aulas particulares com preço do banco | `003_catalogo_regras` (modalidade particular com preço) + `005_agenda` |
+| 3. Despesas | `007_financeiro` |
+| 4. Cartões financeiros calculados no banco | `008_funcoes_portais` (painel do proprietário) |
+| 5. Equipe e remuneração | `002_contas_escolas` + `007_financeiro` (repasses) |
+| 6. Migração dos dados antigos do aparelho | só se a resposta abaixo for "sim" |
+
+O `app.js` (que grava no navegador) sai quando o painel for refeito sobre a base nova.
+Até lá, ele continua como está: nada que esteja guardado em algum aparelho é apagado.
+
+Tudo vem com testes locais e só é aplicado no staging com autorização expressa,
+depois da limpeza (passos 7 e 8 do plano de recomeço).
 
 ## O que precisa da decisão da proprietária
 
