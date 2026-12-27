@@ -14,7 +14,8 @@
     console.error("[KWMT] Supabase não inicializado.");
     return;
   }
-  const client = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+  // Usa a mesma conexão do núcleo (kwmt-core.js) para não abrir várias sessões ao mesmo tempo.
+  const client = window.KWMT ? window.KWMT.client() : window.supabase.createClient(cfg.url, cfg.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   const fail = (message, cause) => { const e = new Error(message); e.cause = cause; throw e; };

@@ -8,6 +8,8 @@
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const dateLabel=v=>new Date(v).toLocaleString("pt-BR",{dateStyle:"full",timeStyle:"short"});
   const statusLabel={pending:"Aguardando confirmação",approved:"Horário confirmado",rejected:"Solicitação recusada",cancelled:"Cancelada"};
+  const statusShort={pending:"Aguardando",approved:"Confirmado",rejected:"Recusado",cancelled:"Cancelado"};
+  const packageStatus={active:"Ativo",completed:"Concluído",expired:"Vencido",cancelled:"Cancelado"};
   const statusTone={pending:"warn",approved:"good",rejected:"bad",cancelled:"bad"};
   function showFatal(msg){const s=$("studentStatus");if(s)s.textContent=msg;document.body.style.visibility="visible";}
   function message(msg){$("studentStatus").textContent=msg;}
@@ -45,14 +47,14 @@
     target.className="";
     target.innerHTML=data.length?data.map(p=>{
       const left=Math.max(0,Number(p.lessons_purchased)-Number(p.lessons_used||0));
-      return '<article class="item portal-item"><strong>'+esc(p.package_offers?.name||"Pacote")+' <span class="pill '+(left<=1?"bad":left<=5?"warn":"good")+'">'+left+' restante(s)</span></strong><div class="portal-meta">'+Number(p.lessons_used||0)+' de '+Number(p.lessons_purchased)+' aulas utilizadas · '+esc(p.status)+'</div></article>';
+      return '<article class="item portal-item"><strong>'+esc(p.package_offers?.name||"Pacote")+' <span class="pill '+(left<=1?"bad":left<=5?"warn":"good")+'">'+left+' restante(s)</span></strong><div class="portal-meta">'+Number(p.lessons_used||0)+' de '+Number(p.lessons_purchased)+' aulas utilizadas · '+esc(packageStatus[p.status]||p.status)+'</div></article>';
     }).join(""):'<div class="empty">Você ainda não tem pacotes cadastrados.</div>';
   }
   async function loadRequests(){
     const {data,error}=await client.from("booking_requests").select("id,starts_at,ends_at,status,note,review_note,teachers(name),lesson_types(name),school_locations(location_name)").eq("school_id",account.school_id).eq("student_id",account.student_id).order("created_at",{ascending:false});
     if(error)throw error;
     const target=$("studentRequests");target.className="";
-    target.innerHTML=data?.length?data.map(r=>'<article class="item portal-item"><strong>'+esc(statusLabel[r.status]||r.status)+' <span class="pill '+(statusTone[r.status]||"warn")+'">'+esc(r.status)+'</span></strong><div class="portal-meta">'+esc(dateLabel(r.starts_at))+'<br>Professor: '+esc(r.teachers?.name||"A definir")+'<br>'+esc(r.lesson_types?.name||"Aula")+' · '+esc(r.school_locations?.location_name||"Local")+'</div>'+(r.review_note?'<p>'+esc(r.review_note)+'</p>':'')+'</article>').join(""):'<div class="empty">Você ainda não enviou solicitações.</div>';
+    target.innerHTML=data?.length?data.map(r=>'<article class="item portal-item"><strong>'+esc(statusLabel[r.status]||r.status)+' <span class="pill '+(statusTone[r.status]||"warn")+'">'+esc(statusShort[r.status]||r.status)+'</span></strong><div class="portal-meta">'+esc(dateLabel(r.starts_at))+'<br>Professor: '+esc(r.teachers?.name||"A definir")+'<br>'+esc(r.lesson_types?.name||"Aula")+' · '+esc(r.school_locations?.location_name||"Local")+'</div>'+(r.review_note?'<p>'+esc(r.review_note)+'</p>':'')+'</article>').join(""):'<div class="empty">Você ainda não enviou solicitações.</div>';
   }
   async function loadLessons(){
     const {data,error}=await client.from("lessons").select("id,starts_at,ends_at,status,teachers(name),lesson_types(name),school_locations(location_name)").eq("school_id",account.school_id).eq("student_id",account.student_id).order("starts_at",{ascending:true});

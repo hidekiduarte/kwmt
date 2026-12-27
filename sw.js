@@ -1,7 +1,7 @@
 /* KWMT — service worker.
    Páginas, scripts e estilos: sempre da rede primeiro (o cache só serve sem internet).
    Supabase (dados e login): nunca passa pelo cache. */
-const CACHE = "kwmt-cache-v10";
+const CACHE = "kwmt-cache-v11";
 const OFFLINE = ["./login.html", "./kwmt-ui.css", "./kwmt-core.js", "./supabase-config.js", "./vendor/supabase-2.119.2.js", "./manifest.json"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(OFFLINE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(

@@ -44,7 +44,7 @@ main{padding:18px}
 .heading p:last-child{color:var(--muted);font-size:13px;line-height:1.55}
 .form label{display:block;font-size:12px;font-weight:700;color:#c4c7cd;margin:14px 0;letter-spacing:.02em}
 .form input,.form select,.saycontrols input,.filelabel input,.login-field input{display:block;width:100%;padding:13px;margin-top:7px;border:1px solid var(--line-strong);border-radius:4px;background:#0b0d11;font:inherit;color:var(--ink);outline:none;min-height:46px}
-.form input:focus,.form select:focus,.saycontrols input:focus,.login-field input:focus{border-color:#aab0bb;box-shadow:0 0 0 3px #ffffff0c}
+.form input:focus,.form select:focus,.form textarea:focus,.saycontrols input:focus,.login-field input:focus{border-color:#aab0bb;box-shadow:0 0 0 3px #ffffff0c}
 .form input::placeholder,.saycontrols input::placeholder,.login-field input::placeholder{color:#777d88}
 .form select{color-scheme:dark}
 .primary,.danger{border:1px solid #d85a5a;border-radius:4px;padding:13px 15px;background:linear-gradient(110deg,#a92e38,#76232c);color:#fff;font-weight:800;width:100%;margin-top:8px;letter-spacing:.02em}
@@ -153,3 +153,7 @@ a{color:#e58a8a}
 .calendar-lesson .sub b{color:var(--ink)}
 #calendarStatus{margin:8px 2px}
 @media(max-width:390px){.calendar-cell{min-height:40px;font-size:12px}.calendar-weekdays{font-size:9px;gap:3px}.calendar-grid{gap:3px}.calendar-actions{gap:5px}.calendar-actions button{padding:8px 7px;font-size:10px}}
+/* Campo de texto longo (ex.: Observação do aluno) com o mesmo visual dos outros campos */
+.form textarea{display:block;width:100%;padding:13px;margin-top:7px;border:1px solid var(--line-strong);border-radius:4px;background:#0b0d11;font:inherit;color:var(--ink);outline:none;min-height:92px;resize:vertical}
+/* Faixa de "versão de teste" (criada pelo kwmt-core.js fora do endereço oficial) */
+.env-banner{background:#ffe9a8;color:#4a3700;font-size:13px;text-align:center;padding:5px 10px;position:relative;z-index:30}

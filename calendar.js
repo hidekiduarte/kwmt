@@ -4,12 +4,14 @@
   const $ = id => document.getElementById(id);
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   if (!cfg.url || !cfg.publishableKey || !window.supabase?.createClient) return;
-  const client = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+  // Usa a mesma conexão do núcleo (kwmt-core.js) para não abrir várias sessões ao mesmo tempo.
+  const client = window.KWMT ? window.KWMT.client() : window.supabase.createClient(cfg.url, cfg.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
-  const state = { year: new Date().getFullYear(), month: new Date().getMonth(), selected: localDateKey(new Date()), lessons: [] };
+  // "pad" e "localDateKey" precisam existir antes de "state" (que já usa a data de hoje).
   const pad = n => String(n).padStart(2, "0");
   function localDateKey(date) { return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()); }
+  const state = { year: new Date().getFullYear(), month: new Date().getMonth(), selected: localDateKey(new Date()), lessons: [] };
   function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]); }
   function monthLabel() { return new Date(state.year, state.month, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); }
   function toast(message) { const el = $("toast"); if (el) { el.textContent = message; el.style.display = "block"; } }

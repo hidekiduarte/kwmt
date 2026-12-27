@@ -1,1 +1,1 @@
-{"name":"KWMT","short_name":"KWMT","start_url":"./index.html","display":"standalone","background_color":"#07152f","theme_color":"#07152f","icons":[{"src":"kwmt-wave.png","sizes":"any","type":"image/png","purpose":"any maskable"}]}
+{"name":"KWMT","short_name":"KWMT","start_url":"./index.html","display":"standalone","background_color":"#07152f","theme_color":"#07152f","icons":[{"src":"kwmt-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
