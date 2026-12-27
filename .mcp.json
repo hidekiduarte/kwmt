@@ -12,6 +12,12 @@
         "--chromeArg=--no-sandbox",
         "--chromeArg=--disable-setuid-sandbox"
       ]
+    },
+    "markitdown": {
+      "command": "uvx",
+      "args": [
+        "markitdown-mcp"
+      ]
     }
   }
 }
