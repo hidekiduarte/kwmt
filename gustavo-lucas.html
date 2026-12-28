@@ -250,10 +250,82 @@ footer a{color:#999}
   .bora,.review{padding:22px}
 }
 </style>
+<style id="visual-gl">
+/* ===== Visual Gustavo Lucas: azul-escuro, preto e vermelho ===== */
+:root{--bg:#04070D;--navy:#0A1830;--navy2:#0F2547;--card:rgba(15,37,71,.38);--line:rgba(255,255,255,.09);--red:#E11D2E;--red2:#FF3B4D;--ink:#F5F7FB;--muted:#9AA6BA;--glass:rgba(12,28,56,.42);--sp:clamp(96px,12vw,168px)}
+body{background:radial-gradient(1200px 700px at 85% -10%,rgba(15,37,71,.55),transparent 60%),var(--bg)}
+.wrap{width:min(1200px,calc(100% - clamp(40px,8vw,112px)))}
+/* vidro fosco */
+.top,.stats,.icard,.wins li,.dates a,.box,.cancel,.ctile,.pillar,.card,.bora,.review,.sgrid li,.dna{background:var(--glass)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 50px -30px rgba(0,0,0,.8)}
+.top{background:rgba(4,7,13,.55)!important;border-width:0 0 1px!important}
+/* botões e hover */
+.btn{border-radius:999px;padding:15px 26px;transition:transform .35s cubic-bezier(.2,.7,.1,1),box-shadow .35s,background .35s,color .35s}
+.btn:not(.ghost):not(.gold):not(.green){background:var(--red);color:#fff;box-shadow:0 10px 30px -10px rgba(225,29,46,.7)}
+.btn:not(.ghost):not(.gold):not(.green):hover{background:var(--red2);transform:translateY(-2px);box-shadow:0 16px 40px -12px rgba(225,29,46,.9)}
+.btn.ghost{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px)}
+.btn.ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+.btn.sm{padding:10px 18px;font-size:14px;margin-top:10px;width:max-content}
+.top .btn{padding:8px 16px}
+.icard,.wins li,.dates a,.ctile,.pillar,.card,.sgrid li{transition:transform .45s cubic-bezier(.2,.7,.1,1),border-color .45s,box-shadow .45s}
+.icard:hover,.wins li:hover,.dates a:hover,.ctile:hover,.pillar:hover,.card:hover,.sgrid li:hover{transform:translateY(-4px);border-color:rgba(225,29,46,.45)!important;box-shadow:0 24px 60px -28px rgba(225,29,46,.55)}
+.gal button,.tgal button,.ath .ph,.poster,.lesson figure img{border-radius:20px}
+.gal button img,.tgal button img{transition:transform 1s cubic-bezier(.2,.7,.1,1),filter .6s}
+.gal button:hover img,.tgal button:hover img{transform:scale(1.06);filter:saturate(1.1)}
+a:not(.btn){transition:color .25s}
+.topnav .enter:hover,.foot a:hover{color:var(--red2)}
+/* hero */
+.hero{min-height:min(920px,100svh);padding:clamp(96px,12vh,140px) 0 clamp(140px,16vh,180px)}
+.hero-bg{filter:grayscale(1) sepia(.4) hue-rotate(185deg) saturate(1.6) brightness(.75)}
+.hero-bg::after{background:linear-gradient(100deg,rgba(4,7,13,.96) 0%,rgba(6,14,30,.82) 48%,rgba(10,24,48,.55) 100%),linear-gradient(0deg,var(--bg) 0%,rgba(4,7,13,0) 45%)}
+.hero .wrap{grid-template-columns:1.1fr .9fr;gap:clamp(40px,6vw,96px)}
+.hero h1{font-size:clamp(60px,9.5vw,128px);letter-spacing:-.005em}
+.hero h1 .red{color:var(--red)}
+.hero p.lead{font-size:clamp(17px,1.4vw,20px);color:#C9D2E1;max-width:520px;margin:28px 0 36px}
+.hero .acts{gap:14px}
+.hero-mark{position:relative;justify-self:center;display:grid;place-items:center}
+.hero-glow{position:absolute;width:120%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(225,29,46,.35),rgba(15,37,71,.35) 45%,transparent 70%);filter:blur(30px)}
+.hero-logo{position:relative;width:min(100%,400px);filter:drop-shadow(0 30px 60px rgba(0,0,0,.7))}
+.wave path{stroke:var(--red)}
+/* números como faixa de vidro sobre o hero */
+.stats{position:relative;z-index:2;margin:-96px auto 0;width:min(1200px,calc(100% - clamp(40px,8vw,112px)));border-radius:24px;overflow:hidden}
+.stats .wrap{width:100%;padding:0 12px}
+.stat{padding:30px 24px!important;border-color:var(--line)!important}
+.stat .num{font-size:48px}
+/* espaço negativo e grid */
+.water,.who,.athletes,.lesson,.trips,.does,.steps,.reel{padding:var(--sp) 0}
+.sec-head,.athletes .intro,.reel .intro{margin-bottom:48px}
+.lesson h2,.does h2{margin-bottom:48px}
+.gal{grid-template-rows:300px 300px;gap:16px}
+.cards,.lgrid,.dates,.cgrid,.sgrid{gap:20px}
+.light{background:linear-gradient(180deg,var(--navy) 0%,#081428 100%);color:var(--ink)}
+.light p,.who p,.card p,.dna p,.pillar span{color:#C3CCDB!important}
+.pillar strong,.card h3,.dna h3{color:#fff!important}
+.light .eyebrow,.pillars .eyebrow,.dna .eyebrow,figcaption{color:var(--muted)!important}
+.card.black{background:linear-gradient(160deg,var(--red),#9E0F1E)!important;border-color:transparent!important}
+.card.black p{color:#FFE3E6!important}
+.card.black a.btn{background:#fff!important;color:#04070D!important;box-shadow:none}
+.marquee{background:#04070D;border-color:var(--line)}
+.mtrack span.o{-webkit-text-stroke:1px #2A3B5C}
+.sgrid li{padding:26px 24px!important;border-radius:20px}
+.icard,.wins li,.dates a,.ctile,.pillar,.card,.box,.cancel,.bora,.review,.dna{border-radius:20px!important}
+/* rodapé */
+.foot{border-top:1px solid var(--line);background:linear-gradient(180deg,#04070D,#060E1C);padding:clamp(72px,9vw,120px) 0 32px;color:var(--muted);font-size:15px}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:clamp(32px,5vw,72px)}
+.foot-brand img{width:104px;height:auto;margin-bottom:18px}
+.foot-brand p{max-width:300px;margin:0;line-height:1.7}
+.foot-col{display:flex;flex-direction:column;gap:10px}
+.foot-col h4{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.06em;color:#fff;font-size:18px;margin:0 0 8px}
+.foot a{color:#C3CCDB;text-decoration:none}
+.foot-bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:clamp(56px,7vw,96px);padding-top:24px;border-top:1px solid var(--line);font-size:13px}
+.hero-logo{height:auto}
+@media (max-width:900px){.foot-grid{grid-template-columns:1fr 1fr}.hero .wrap{grid-template-columns:1fr;gap:28px}.hero-mark{order:-1;justify-self:start}.hero-logo{width:150px}.hero-glow{width:160%}.stats{margin-top:-60px}.hero{padding-top:56px}}
+@media (max-width:600px){.foot-grid{grid-template-columns:1fr}.stats{width:calc(100% - 32px);margin-top:-48px}.gal{grid-template-rows:280px 170px 170px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#inicio"><img src="/site/gl/logo-96.png" alt=""><b>GUSTAVO LUCAS</b></a>
+  <a class="brand" href="#inicio"><img src="/site/gl/marca-128.png" alt=""><b>GUSTAVO LUCAS</b></a>
   <nav class="topnav"><a class="enter" href="/login.html">Entrar</a><a class="btn" data-book href="#agendar">Agendar aula</a></nav>
 </div></header>
 
@@ -261,19 +333,19 @@ footer a{color:#999}
 <!-- ===== Abertura ===== -->
 <section class="hero">
   <div class="hero-bg" aria-hidden="true"></div>
-  <svg class="hero-v" viewBox="0 0 100 120" aria-hidden="true"><path d="M2 0 L50 110 L98 0" fill="none" stroke="#fff" stroke-width="7"/></svg>
+  
   <div class="wrap">
     <div>
       <p class="eyebrow">Surf Coach · Litoral Norte · SP</p>
-      <h1 class="display">Do primeiro<br>drop ao pódio.</h1>
+      <h1 class="display">Do primeiro<br>drop <span class="red">ao pódio.</span></h1>
       <p class="lead">Treinador de surf no Litoral Norte de São Paulo. Prepara atletas profissionais e ensina quem está começando com o mesmo método: leitura do mar, posicionamento e a prancha certa para cada surfista.</p>
       <div class="acts">
         <a class="btn" data-book href="#agendar">Agendar aula <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="link" href="#quem-e">Conheça o Gustavo</a>
+        <a class="btn ghost" href="#quem-e">Conheça o Gustavo</a>
       </div>
       <p class="hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Segunda a domingo · 8h às 17h</p>
     </div>
-    <img class="hero-logo" src="/site/gl/logo.png" alt="Logo Gustavo Lucas Surf Coach">
+    <div class="hero-mark"><span class="hero-glow" aria-hidden="true"></span><img class="hero-logo" src="/site/gl/marca.png" alt="Logo Gustavo Lucas Surf Coach" width="360" height="381"></div>
   </div>
   <svg class="wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C 360 0, 720 40, 1080 14 S 1440 10, 1440 10" fill="none" stroke="#d0102e" stroke-width="2"/></svg>
 </section>
@@ -455,10 +527,33 @@ footer a{color:#999}
 </div></section>
 </main>
 
-<footer><div class="wrap">
-  <span>Escola Gustavo Lucas Surf Coach · Litoral Norte · SP</span>
-  <span><a href="/login.html">Área do aluno e do professor</a> · <a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a> · <a href="https://share.google/PxwKSO26Sk5ywsZHE" target="_blank" rel="noopener">Avaliar no Google</a> · <a data-wa="Oi! Vi no site da escola. 🤙" href="#" target="_blank" rel="noopener">WhatsApp</a></span>
-</div></footer>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img src="/site/gl/marca.png" alt="Gustavo Lucas Surf Coach" width="120" height="127" loading="lazy">
+      <p>Do primeiro drop ao pódio. Aulas e treinos de surf no Litoral Norte de São Paulo.</p>
+    </div>
+    <nav class="foot-col" aria-label="Navegação do rodapé">
+      <h4>Navegação</h4>
+      <a href="#quem-e">Quem é o Gustavo</a><a href="#video">Vídeo</a><a href="#trips">Surf trips</a><a href="#agendar">Como agendar</a>
+    </nav>
+    <div class="foot-col">
+      <h4>Contato</h4>
+      <a href="#agendar" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://share.google/PxwKSO26Sk5ywsZHE" target="_blank" rel="noopener">Avaliar no Google</a>
+    </div>
+    <div class="foot-col">
+      <h4>Horário</h4>
+      <span>Segunda a domingo</span><span>8h às 17h</span><span>Litoral Norte · SP</span>
+      <a class="btn red sm" data-book href="#agendar">Agendar aula</a>
+    </div>
+  </div>
+  <div class="wrap foot-bar">
+    <span>© <span data-year>2026</span> Escola Gustavo Lucas Surf Coach</span>
+    <span><a href="/login.html">Área do aluno e do professor</a> · <a href="/privacidade.html">Privacidade</a></span>
+  </div>
+</footer>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
   <img id="lbImg" alt=""><p id="lbCap"></p>
@@ -557,53 +652,37 @@ footer a{color:#999}
   document.addEventListener("keydown", e => { if (lb.hidden) return; if (e.key === "Escape") close(); if (e.key === "ArrowLeft") show(idx - 1); if (e.key === "ArrowRight") show(idx + 1); });
 })();
 </script>
-<!-- Efeitos fluidos: foto do topo em movimento, aparecer ao rolar, fotos em cortina, menu de vidro e brilho. Desligados quando o aparelho pede menos movimento. -->
-<style id="fx">
-@media (prefers-reduced-motion:no-preference){
-  html{scroll-behavior:smooth}
-  /* cabeçalho de vidro fosco ao rolar */
-  header.top{transition:background .5s ease,backdrop-filter .5s ease,box-shadow .5s ease}
-  header.top.fx-glass{background:rgba(10,10,10,.55)!important;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 1px 0 rgba(255,255,255,.06)}
-  /* hero: zoom lento de cinema + parallax */
-  .hero-bg{will-change:transform;animation:fxKen 34s ease-in-out infinite alternate;transform-origin:60% 40%}
-  @keyframes fxKen{from{scale:1.03}to{scale:1.08}}
-  .hero .wrap>*>*{opacity:0;translate:0 14px;filter:blur(2px);animation:fxUp 1.4s cubic-bezier(.2,.7,.1,1) forwards}
-  .hero .wrap>*>*:nth-child(2){animation-delay:.12s}.hero .wrap>*>*:nth-child(3){animation-delay:.24s}
-  .hero .wrap>*>*:nth-child(4){animation-delay:.36s}.hero .wrap>*>*:nth-child(5){animation-delay:.48s}
-  @keyframes fxUp{to{opacity:1;translate:0 0;filter:blur(0)}}
-  /* aparecer ao rolar */
-  .fx-r{opacity:0;translate:0 18px;filter:blur(2px);transition:opacity 1.3s cubic-bezier(.2,.7,.1,1),translate 1.3s cubic-bezier(.2,.7,.1,1),filter 1.3s ease;transition-delay:var(--d,0s)}
-  .fx-r.fx-in{opacity:1;translate:0 0;filter:blur(0)}
-  /* fotos: revelação em cortina + zoom suave */
-  .fx-img{overflow:hidden;border-radius:inherit}
-  .fx-img img{transition:scale 2s cubic-bezier(.2,.7,.1,1),clip-path 1.6s cubic-bezier(.6,0,.2,1);scale:1.06;clip-path:inset(6% 3% 6% 3% round 14px)}
-  .fx-img.fx-in img{scale:1;clip-path:inset(0 0 0 0 round 0)}
-  .fx-img:hover img{scale:1.03}
-  /* brilho de onda que acompanha o mouse nos cartões */
-  .fx-glow{position:relative;isolation:isolate}
-  .fx-glow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(120,200,255,.08),transparent 60%)}
-  .fx-glow:hover::after{opacity:1}
-}
-</style>
-<script id="fx-js">
-(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-const hdr=document.querySelector('header.top');
-const bg=document.querySelector('.hero-bg');
-let ticking=false;
-addEventListener('scroll',()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{const y=scrollY;
-  hdr&&hdr.classList.toggle('fx-glass',y>40);
-  if(bg&&y<1200)bg.style.translate=`0 ${y*0.2}px`;ticking=false;});},{passive:true});
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('fx-in');io.unobserve(e.target);}}),{threshold:.14,rootMargin:'0px 0px -6% 0px'});
-document.querySelectorAll('main section:not(.hero), body > section:not(.hero)').forEach(sec=>{
-  sec.querySelectorAll('h2,h3,p,li,a.btn,button,[class*="card"],[class*="step"],[class*="item"]').forEach((el,i)=>{
-    if(el.closest('.fx-r')||el.closest('.marquee'))return;
-    el.classList.add('fx-r');el.style.setProperty('--d',(Math.min(i,6)*0.09)+'s');io.observe(el);});
-  sec.querySelectorAll('img').forEach(img=>{const box=img.parentElement;if(!box||box.closest('.marquee'))return;
-    box.classList.add('fx-img');io.observe(box);});
+<script src="/vendor/motion-15.0.3.js" defer></script>
+<script defer>
+/* Animações com Motion (a biblioteca do Framer Motion para sites sem React).
+   Desligadas quando o aparelho pede menos movimento. */
+addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
+  const M=window.Motion; if(!M||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const {animate,inView,stagger,scroll}=M, ease=[.2,.7,.1,1];
+  // hero: entrada em sequência
+  animate('.hero .wrap > div > *',{opacity:[0,1],y:[24,0],filter:['blur(4px)','blur(0px)']},{duration:1,delay:stagger(.1),ease});
+  animate('.hero-mark',{opacity:[0,1],scale:[.92,1],rotate:[-4,0]},{duration:1.4,delay:.3,ease});
+  animate('.hero-logo',{y:[0,-12,0]},{duration:6,repeat:Infinity,ease:'easeInOut',delay:1.6});
+  animate('.stats',{opacity:[0,1],y:[40,0]},{duration:1,delay:.6,ease});
+  // fundo do hero com parallax e zoom lento ao rolar
+  const hero=document.querySelector('.hero');
+  if(hero){ scroll(animate('.hero-bg',{y:[0,180],scale:[1.04,1.12]},{ease:'linear'}),{target:hero,offset:['start start','end start']});
+            scroll(animate('.hero .wrap',{opacity:[1,.2],y:[0,-60]},{ease:'linear'}),{target:hero,offset:['start start','end start']}); }
+  // cabeçalho de vidro mais forte ao rolar
+  const top=document.querySelector('.top'); addEventListener('scroll',()=>top&&top.classList.toggle('scrolled',scrollY>30),{passive:true});
+  // seções: títulos, cartões e fotos aparecem em sequência
+  document.querySelectorAll('main section:not(.hero):not(.stats):not(.marquee), .foot').forEach(sec=>{
+    const items=[...sec.querySelectorAll('.eyebrow,h2,h3,.lead,.icard,.wins li,.dates li,.ctile,.pillar,.card,.sgrid li,.bora,.review,.box,.dna,.foot-col,.foot-brand,.sec-head small')].filter(e=>!e.closest('.card .x'));
+    const imgs=[...sec.querySelectorAll('.gal button,.tgal button,.ath .ph,.poster,.lesson figure,.reelbox')];
+    items.forEach(e=>e.style.opacity=0); imgs.forEach(e=>e.style.opacity=0);
+    inView(sec,()=>{
+      animate(items,{opacity:[0,1],y:[22,0]},{duration:.9,delay:stagger(.06,{startDelay:.05}),ease});
+      animate(imgs,{opacity:[0,1],clipPath:['inset(8% 4% 8% 4% round 20px)','inset(0% 0% 0% 0% round 20px)'],scale:[1.04,1]},{duration:1.3,delay:stagger(.09),ease});
+    },{amount:.12});
+  });
 });
-document.querySelectorAll('[class*="card"],[class*="item"]').forEach(c=>{c.classList.add('fx-glow');
-  c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px');});});
-})();
 </script>
+<style>.top.scrolled{background:rgba(4,7,13,.78)!important;box-shadow:0 10px 40px -20px #000}</style>
 </body>
 </html>
