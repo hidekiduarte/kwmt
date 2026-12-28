@@ -557,5 +557,53 @@ footer a{color:#999}
   document.addEventListener("keydown", e => { if (lb.hidden) return; if (e.key === "Escape") close(); if (e.key === "ArrowLeft") show(idx - 1); if (e.key === "ArrowRight") show(idx + 1); });
 })();
 </script>
+<!-- Efeitos fluidos: foto do topo em movimento, aparecer ao rolar, fotos em cortina, menu de vidro e brilho. Desligados quando o aparelho pede menos movimento. -->
+<style id="fx">
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  /* cabeçalho de vidro fosco ao rolar */
+  header.top{transition:background .5s ease,backdrop-filter .5s ease,box-shadow .5s ease}
+  header.top.fx-glass{background:rgba(10,10,10,.55)!important;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+  /* hero: zoom lento de cinema + parallax */
+  .hero-bg{will-change:transform;animation:fxKen 34s ease-in-out infinite alternate;transform-origin:60% 40%}
+  @keyframes fxKen{from{scale:1.03}to{scale:1.08}}
+  .hero .wrap>*>*{opacity:0;translate:0 14px;filter:blur(2px);animation:fxUp 1.4s cubic-bezier(.2,.7,.1,1) forwards}
+  .hero .wrap>*>*:nth-child(2){animation-delay:.12s}.hero .wrap>*>*:nth-child(3){animation-delay:.24s}
+  .hero .wrap>*>*:nth-child(4){animation-delay:.36s}.hero .wrap>*>*:nth-child(5){animation-delay:.48s}
+  @keyframes fxUp{to{opacity:1;translate:0 0;filter:blur(0)}}
+  /* aparecer ao rolar */
+  .fx-r{opacity:0;translate:0 18px;filter:blur(2px);transition:opacity 1.3s cubic-bezier(.2,.7,.1,1),translate 1.3s cubic-bezier(.2,.7,.1,1),filter 1.3s ease;transition-delay:var(--d,0s)}
+  .fx-r.fx-in{opacity:1;translate:0 0;filter:blur(0)}
+  /* fotos: revelação em cortina + zoom suave */
+  .fx-img{overflow:hidden;border-radius:inherit}
+  .fx-img img{transition:scale 2s cubic-bezier(.2,.7,.1,1),clip-path 1.6s cubic-bezier(.6,0,.2,1);scale:1.06;clip-path:inset(6% 3% 6% 3% round 14px)}
+  .fx-img.fx-in img{scale:1;clip-path:inset(0 0 0 0 round 0)}
+  .fx-img:hover img{scale:1.03}
+  /* brilho de onda que acompanha o mouse nos cartões */
+  .fx-glow{position:relative;isolation:isolate}
+  .fx-glow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(120,200,255,.08),transparent 60%)}
+  .fx-glow:hover::after{opacity:1}
+}
+</style>
+<script id="fx-js">
+(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const hdr=document.querySelector('header.top');
+const bg=document.querySelector('.hero-bg');
+let ticking=false;
+addEventListener('scroll',()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{const y=scrollY;
+  hdr&&hdr.classList.toggle('fx-glass',y>40);
+  if(bg&&y<1200)bg.style.translate=`0 ${y*0.2}px`;ticking=false;});},{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('fx-in');io.unobserve(e.target);}}),{threshold:.14,rootMargin:'0px 0px -6% 0px'});
+document.querySelectorAll('main section:not(.hero), body > section:not(.hero)').forEach(sec=>{
+  sec.querySelectorAll('h2,h3,p,li,a.btn,button,[class*="card"],[class*="step"],[class*="item"]').forEach((el,i)=>{
+    if(el.closest('.fx-r')||el.closest('.marquee'))return;
+    el.classList.add('fx-r');el.style.setProperty('--d',(Math.min(i,6)*0.09)+'s');io.observe(el);});
+  sec.querySelectorAll('img').forEach(img=>{const box=img.parentElement;if(!box||box.closest('.marquee'))return;
+    box.classList.add('fx-img');io.observe(box);});
+});
+document.querySelectorAll('[class*="card"],[class*="item"]').forEach(c=>{c.classList.add('fx-glow');
+  c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px');});});
+})();
+</script>
 </body>
 </html>
