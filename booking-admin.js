@@ -144,7 +144,7 @@
         const text = fresh.length > 1 ? fresh.length + " reservas novas pelo site" : "Reserva nova: " + first.student_name + " · " + when(first.starts_at);
         toast(text + ". Confira o Pix no Início.");
         try {
-          if (window.Notification && Notification.permission === "granted") new Notification("KWMT · Reserva pelo site", { body: text, icon: "kwmt-wave.png", tag: "kwmt-booking" });
+          if (window.Notification && Notification.permission === "granted") new Notification("KWMT · Reserva pelo site", { body: text, icon: "/site/gl/icone-192.png", tag: "kwmt-booking" });
         } catch (_) { /* sem suporte */ }
       }
     }

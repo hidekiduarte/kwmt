@@ -1,7 +1,7 @@
 // KWMT service worker: busca sempre a versão nova na rede e só usa o cache sem internet.
 // Assim as atualizações do app aparecem em qualquer aparelho sem precisar limpar dados.
-const CACHE = 'kwmt-cache-v57';
-const ASSETS = ['./', './index.html', './styles.css', './manifest.json', './kwmt-wave.png', './scenes/v2/home-p.webp', './scene.js'];
+const CACHE = 'kwmt-cache-v58';
+const ASSETS = ['./', './index.html', './styles.css', './manifest.json', './site/gl/marca-128.png', './scenes/v2/home-p.webp', './scene.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
@@ -26,7 +26,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'KWMT', {
-    body: d.body || '', icon: './kwmt-wave.png', badge: './kwmt-wave.png', tag: d.tag || undefined,
+    body: d.body || '', icon: './site/gl/marca-128.png', badge: './site/gl/marca-128.png', tag: d.tag || undefined,
     renotify: !!d.tag, data: { url: d.url || 'teacher.html#avisos' }
   }).then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
     .then(list => list.forEach(c => c.postMessage({ type: 'kwmt-push' }))));
