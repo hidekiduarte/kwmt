@@ -82,10 +82,39 @@
     });
 
     // 4) Toque nos botões: afunda e volta com mola
-    press("button, .btn, a.primary", el => {
+    press("button:not(nav button), .btn, a.primary", el => {
       animate(el, { scale: 0.96 }, { duration: 0.12 });
       return () => animate(el, { scale: 1 }, { type: "spring", stiffness: 520, damping: 22 });
     });
+  });
+
+
+  // 5) Barras de navegação com reação "cartoon": amassa, estica, pula e solta faíscas
+  const NAVBTN = 'nav[aria-label="Menu principal"] button, .tp-nav button, .portal-nav button';
+  const COLORS = ["#FF3B4D", "#FFFFFF", "#7FB2FF", "#FFD166"];
+  function burst(x, y) {
+    const ring = document.createElement("span"); ring.className = "fx-ring";
+    Object.assign(ring.style, { left: x - 6 + "px", top: y - 6 + "px", width: "12px", height: "12px" });
+    document.body.appendChild(ring);
+    animate(ring, { scale: [0.4, 4.2], opacity: [0.9, 0] }, { duration: 0.5, ease: "easeOut" }).finished.then(() => ring.remove());
+    for (let i = 0; i < 9; i++) {
+      const d = document.createElement("span"); d.className = "fx-pop";
+      d.style.setProperty("--c", COLORS[i % COLORS.length]);
+      Object.assign(d.style, { left: x - 3 + "px", top: y - 3 + "px" });
+      document.body.appendChild(d);
+      const a = (Math.PI * 2 * i) / 9 + Math.random() * 0.5, r = 26 + Math.random() * 22;
+      animate(d, { x: [0, Math.cos(a) * r], y: [0, Math.sin(a) * r - 10], scale: [1.2, 0], opacity: [1, 0] }, { duration: 0.55 + Math.random() * 0.2, ease: [0.2, 0.8, 0.3, 1] }).finished.then(() => d.remove());
+    }
+  }
+  document.addEventListener("click", e => {
+    const btn = e.target.closest(NAVBTN);
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2);
+    // amassa e estica como desenho animado
+    animate(btn, { scaleX: [1, 1.25, 0.9, 1.06, 1], scaleY: [1, 0.75, 1.15, 0.96, 1] }, { duration: 0.55, ease: "easeOut" });
+    const icon = btn.querySelector("svg");
+    if (icon) animate(icon, { y: [0, -9, 0, -3, 0], rotate: [0, -12, 8, 0] }, { duration: 0.6, ease: "easeOut" });
   });
 
   window.KWMTfx = { revealTitle, revealBlocks, revealSection };
