@@ -81,6 +81,9 @@ section{position:relative}
 .who h2 span{color:var(--red);display:block}
 .poster{position:relative;border-radius:16px;overflow:hidden;margin-top:22px;max-width:320px}
 .poster img{width:100%;aspect-ratio:9/14;object-fit:cover}
+.poster-wide{max-width:480px}
+.dna img.dna-wide{width:380px;aspect-ratio:auto;height:auto}
+@media (max-width:900px){.dna img.dna-wide{width:100%;max-width:420px}}.poster-wide img{aspect-ratio:auto;height:auto}
 figure{margin:0}
 figcaption{color:#777;font-size:13px;margin-top:8px}
 .who p{color:#333;font-size:17px;margin:0 0 18px}
@@ -374,7 +377,7 @@ a:not(.btn){transition:color .25s}
 <section class="light who" id="quem-e"><div class="wrap">
   <div>
     <h2 class="display">Quem é <span>Gustavo Lucas</span></h2>
-    <figure class="poster"><img src="/site/gl/gustavo.webp" alt="Gustavo Lucas, treinador de surf, no Dream Tour Floripa" loading="lazy"><figcaption>Gustavo no Dream Tour Floripa</figcaption></figure>
+    <figure class="poster poster-wide"><img src="/site/gl/gustavo-time.webp" width="960" height="943" alt="Gustavo Lucas, agachado no centro com a camisa do Dream Tour Floripa, com os atletas do time e os troféus: Dream Tour, WS Surf Pro 2025, Maresias Shootout e Navegantes Festival" loading="lazy"><figcaption>Gustavo e o time, com os troféus da temporada</figcaption></figure>
   </div>
   <div>
     <p>Gustavo Lucas treina surfistas no Litoral Norte de São Paulo e já formou muitos atletas. Hoje o time fixo tem Renan Pulga, vice-campeão brasileiro em 2025, e Pedro Dib, surfista profissional.</p>
@@ -501,7 +504,7 @@ a:not(.btn){transition:color .25s}
     <div class="card"><h3 class="display">Consultoria de pranchas</h3><p>Prancha sob encomenda com o seu DNA: o Gustavo observa o seu surf e traduz tudo para o shaper. Sem custo a mais.</p><a data-wa="Oi! Vi no site e quero saber como funciona a consultoria de pranchas com o Gustavo. 🤙" href="#" target="_blank" rel="noopener">Ver como funciona <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
   </div>
   <div class="dna">
-    <img src="/site/gl/consultoria.webp" alt="Gustavo explicando a consultoria de pranchas, com pranchas atrás" loading="lazy">
+    <img class="dna-wide" src="/site/gl/pranchas.webp" width="736" height="750" alt="Gustavo Lucas ao lado de seis pranchas Surface de vários modelos, encostadas num portão verde" loading="lazy">
     <div><p class="eyebrow">Consultoria de pranchas</p><h3 class="display">Sua prancha, com o seu DNA</h3>
       <p>Prancha sob encomenda com o seu DNA: o Gustavo observa o seu surf e traduz tudo para o shaper. Sem custo a mais.</p>
       <a class="btn dark" data-wa="Oi! Vi no site e quero saber como funciona a consultoria de pranchas com o Gustavo. 🤙" href="#" target="_blank" rel="noopener">Ver como funciona <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
