@@ -92,14 +92,15 @@
   // 5) Barras de navegação com reação "cartoon": amassa, estica, pula e solta faíscas
   const NAVBTN = 'nav[aria-label="Menu principal"] button, .tp-nav button, .portal-nav button';
   const COLORS = ["#FF3B4D", "#FFFFFF", "#7FB2FF", "#FFD166"];
-  function burst(x, y) {
+  function burst(x, y, tc) {
     const ring = document.createElement("span"); ring.className = "fx-ring";
+    if (tc) ring.style.borderColor = tc;
     Object.assign(ring.style, { left: x - 6 + "px", top: y - 6 + "px", width: "12px", height: "12px" });
     document.body.appendChild(ring);
     animate(ring, { scale: [0.4, 4.2], opacity: [0.9, 0] }, { duration: 0.5, ease: "easeOut" }).finished.then(() => ring.remove());
     for (let i = 0; i < 9; i++) {
       const d = document.createElement("span"); d.className = "fx-pop";
-      d.style.setProperty("--c", COLORS[i % COLORS.length]);
+      d.style.setProperty("--c", tc && i % 2 === 0 ? tc : COLORS[i % COLORS.length]);
       Object.assign(d.style, { left: x - 3 + "px", top: y - 3 + "px" });
       document.body.appendChild(d);
       const a = (Math.PI * 2 * i) / 9 + Math.random() * 0.5, r = 26 + Math.random() * 22;
@@ -110,7 +111,7 @@
     const btn = e.target.closest(NAVBTN);
     if (!btn) return;
     const r = btn.getBoundingClientRect();
-    burst(r.left + r.width / 2, r.top + r.height / 2);
+    burst(r.left + r.width / 2, r.top + r.height / 2, getComputedStyle(btn).getPropertyValue("--tc").trim());
     // amassa e estica como desenho animado
     animate(btn, { scaleX: [1, 1.25, 0.9, 1.06, 1], scaleY: [1, 0.75, 1.15, 0.96, 1] }, { duration: 0.55, ease: "easeOut" });
     const icon = btn.querySelector("svg");

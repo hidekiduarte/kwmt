@@ -1522,3 +1522,48 @@ nav[aria-label="Menu principal"] button.active svg,.tp-nav button.on svg{filter:
 .fs-row.big span{color:#fff;font-weight:700}
 .fs-row.big b{font-family:var(--serif);font-weight:400;font-size:24px;color:#fff;text-shadow:0 0 24px rgba(225,29,46,.35)}
 .fs-loading{opacity:.55;transition:opacity .2s}
+
+/* ===== Barras: cada aba com a cor da sua função, letras fortes e com respiro ===== */
+/* Início vermelho (marca) · Agenda azul-céu (dia e horário) · Aulas laranja (sol/surf) · Financeiro verde (dinheiro)
+   Avisos amarelo (alerta) · Perfil lilás (pessoa) · Pedidos rosa · Mais prata */
+:where(nav button,.tp-nav button,.portal-nav button,#moreSheet [data-tab]){--tc:#C9D3E6}
+[data-tab="home"]{--tc:#FF3B4D}
+[data-tab="calendar"],[data-portal-tab="teacherLessonsSection"],[data-portal-tab="studentScheduleSection"]{--tc:#38D6FF}
+[data-tab="private"],[data-tab="school"]{--tc:#FF9F43}
+[data-tab="finance"],[data-portal-tab="teacherFinanceSection"]{--tc:#34E39A}
+[data-portal-tab="teacherNoticesSection"],[data-tab="charges"]{--tc:#FFD166}
+[data-portal-tab="teacherProfileSection"],[data-tab="teachers"]{--tc:#B794FF}
+[data-portal-tab="teacherRequestsSection"],[data-tab="showcase"]{--tc:#FF6FB5}
+[data-tab="rental"]{--tc:#7FB2FF}
+[data-tab="say"]{--tc:#38D6FF}
+[data-portal-tab="studentBookingSection"]{--tc:#FF3B4D}
+#navMore{--tc:#C9D3E6}
+
+nav[aria-label="Menu principal"],.tp-nav{border-radius:26px!important;padding:6px 8px!important;gap:4px!important}
+nav[aria-label="Menu principal"] button,.tp-nav button{
+  padding:8px 14px 7px!important;gap:4px!important;border-radius:20px!important;line-height:1!important;
+  color:color-mix(in srgb,var(--tc) 72%,#fff 0%)!important;opacity:.78;transition:opacity .25s,background .25s,box-shadow .25s}
+nav[aria-label="Menu principal"] button:hover,.tp-nav button:hover{opacity:1}
+nav[aria-label="Menu principal"] button svg,.tp-nav button svg{stroke:var(--tc)!important;color:var(--tc)}
+.tp-nav button svg{fill:var(--tc)!important}
+nav[aria-label="Menu principal"] button small,.tp-nav button span{
+  font-family:Anton,Impact,"Arial Narrow",sans-serif!important;font-weight:400!important;text-transform:uppercase;
+  font-size:11.5px!important;letter-spacing:.07em!important;line-height:1.1!important;color:var(--tc)!important;
+  text-shadow:0 0 10px color-mix(in srgb,var(--tc) 45%,transparent)}
+nav[aria-label="Menu principal"] button.active,.tp-nav button.on{
+  opacity:1;background:color-mix(in srgb,var(--tc) 20%,transparent)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 60%,transparent),0 0 20px -4px var(--tc)!important}
+nav[aria-label="Menu principal"] button.active small,.tp-nav button.on span{color:#fff!important;text-shadow:0 0 12px var(--tc)}
+nav[aria-label="Menu principal"] button.active svg,.tp-nav button.on svg{filter:drop-shadow(0 0 6px var(--tc))!important}
+/* aluno: botões da barra com a cor da função */
+.portal-nav button{font-family:Anton,Impact,"Arial Narrow",sans-serif!important;font-weight:400!important;text-transform:uppercase;letter-spacing:.07em;font-size:13px!important}
+.portal-nav button.secondary{color:var(--tc)!important;border-color:color-mix(in srgb,var(--tc) 55%,transparent)!important;background:color-mix(in srgb,var(--tc) 10%,transparent)!important}
+/* menu "Mais": cada item com a cor da sua função */
+#moreSheet [data-tab] b{color:var(--tc)!important}
+#moreSheet [data-tab] svg{stroke:var(--tc)!important;color:var(--tc)}
+#moreSheet [data-tab].active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 60%,transparent)}
+@media (max-width:620px){
+  nav[aria-label="Menu principal"],.tp-nav{padding:5px 6px!important;gap:2px!important}
+  nav[aria-label="Menu principal"] button,.tp-nav button{padding:8px 4px 7px!important}
+  nav[aria-label="Menu principal"] button small,.tp-nav button span{font-size:10.5px!important;letter-spacing:.05em!important}
+}
