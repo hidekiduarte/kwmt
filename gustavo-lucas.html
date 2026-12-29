@@ -334,6 +334,36 @@ a:not(.btn){transition:color .25s}
 @media (max-width:600px){.foot-grid{grid-template-columns:1fr}.stats{width:calc(100% - 32px);margin-top:-48px}.gal{grid-template-rows:280px 170px 170px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
+<style id="ath-fosco">
+/* Atletas: foto de fundo em preto e branco + painéis foscos */
+.athletes{position:relative;isolation:isolate;overflow:hidden}
+.athletes::before{content:"";position:absolute;inset:-20px;z-index:-2;background:url(/site/gl/trip-manobra.webp) center/cover no-repeat fixed;filter:grayscale(1) contrast(1.1) brightness(.8)}
+.athletes::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,7,14,.6),rgba(4,7,14,.38) 45%,rgba(4,7,14,.66))}
+.athletes .intro{border-bottom:0!important}
+.athletes .ath{background:rgba(14,18,28,.42);-webkit-backdrop-filter:blur(22px) saturate(1.1);backdrop-filter:blur(22px) saturate(1.1);border:1px solid rgba(255,255,255,.13)!important;border-radius:26px;padding:28px;margin:0 0 26px;box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);align-items:start}
+.athletes .ath:last-child{margin-bottom:0}
+.athletes .ath .ph{max-width:none}
+.athletes .ath .ph img{aspect-ratio:4/5;height:auto}
+.athletes .wins li{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.1)!important}
+.ath-gal{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:4px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}
+.ath-gal figure{position:relative;margin:0;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ath-gal img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:0;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.ath-gal figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:34px 14px 12px;font-size:12.5px;font-weight:600;line-height:1.35;color:#fff!important;background:linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,0))}
+@media (hover:hover){.ath-gal figure:hover img{transform:scale(1.05)}}
+@media (min-width:901px){
+ .athletes .ath{grid-template-columns:320px 1fr;grid-template-areas:"ph meta" "ph name" "ph pill" "ph wins" "gal gal";grid-template-rows:auto auto auto 1fr auto;column-gap:36px;row-gap:0}
+ .athletes .ath>div:first-child{display:contents}
+ .athletes .ath .ph{grid-area:ph}
+ .athletes .ath .meta{grid-area:meta;margin-top:4px}
+ .athletes .ath h3{grid-area:name}
+ .athletes .ath .pill{grid-area:pill;justify-self:start;margin:6px 0 18px}
+ .athletes .ath .wins{grid-area:wins;margin:0;align-self:start}
+ .athletes .ath .ath-gal{grid-area:gal;margin-top:24px}
+}
+@media (max-width:900px),(hover:none){.athletes::before{background-attachment:scroll;background-size:auto 100vh;background-repeat:repeat-y}}
+@media (max-width:900px){.athletes .ath{padding:18px;border-radius:22px}.ath-gal{gap:10px}.ath-gal figcaption{font-size:11px;padding:26px 10px 9px}}
+@media (max-width:520px){.ath-gal{grid-template-columns:1fr 1fr}.ath-gal figure:first-child{grid-column:1/-1}.ath-gal figure:first-child img{aspect-ratio:4/3}}
+</style>
 </head>
 <body data-fx="manual">
 <header class="top"><div class="wrap">
