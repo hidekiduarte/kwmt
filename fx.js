@@ -66,7 +66,8 @@
       revealBlocks(shell.children, 0.1);
       const h = shell.querySelector("h1"); if (h) revealTitle(h, 0.1);
     }
-    animate("nav[aria-label] , .tp-nav, .portal-nav", { opacity: [0, 1], y: [30, 0] }, { duration: 0.9, delay: 0.3, ease });
+    // barras de navegação: só aparecem (sem mover), para não perder a centralização feita no CSS
+    animate("nav[aria-label], .tp-nav, .portal-nav", { opacity: [0, 1] }, { duration: 0.9, delay: 0.3, ease });
 
     // 2) Ao trocar de aba: a tela nova entra com a mesma sequência
     const mo = new MutationObserver(muts => muts.forEach(m => {
