@@ -96,7 +96,8 @@
     $("bkHours").textContent = hoursText(page); $("bkHours").hidden = false;
     $("bkPolicy").textContent = page.policy;
     // adulto antes de criança; dentro de cada um, a aula mais curta primeiro
-    page.prices = (page.prices || []).slice().sort((x, y) => (x.audience === y.audience ? 0 : x.audience === "adulto" ? -1 : 1) || Number(x.duration_minutes) - Number(y.duration_minutes));
+    /* Aulas de 30 min: só o proprietário marca (no painel da escola). Aluno e público não veem essa opção. */
+    page.prices = (page.prices || []).filter(x => Number(x.duration_minutes) > 30).slice().sort((x, y) => (x.audience === y.audience ? 0 : x.audience === "adulto" ? -1 : 1) || Number(x.duration_minutes) - Number(y.duration_minutes));
     $("bkPrices").innerHTML = page.prices.length ? page.prices.map(p =>
       '<div class="bk-price"><b>' + esc((AUD[p.audience] || [p.audience])[0]) + "</b><small>" + esc((AUD[p.audience] || ["", ""])[1]) + "</small>" +
       "<strong>" + money(p.price) + "</strong><small>aula de " + esc(p.duration_minutes) + " min</small></div>").join("")
