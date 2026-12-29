@@ -82,6 +82,13 @@ section{position:relative}
 .poster{position:relative;border-radius:16px;overflow:hidden;margin-top:22px;max-width:320px}
 .poster img{width:100%;aspect-ratio:9/14;object-fit:cover}
 .poster-wide{max-width:480px}
+.ath-gal{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.ath-gal figure{margin:0}
+.ath-gal img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:16px;display:block;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.ath-gal figcaption{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.35}
+@media (hover:hover){.ath-gal img:hover{transform:scale(1.03)}}
+@media (max-width:900px){.ath-gal{grid-column:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ath-gal figcaption{font-size:11px}}
+@media (max-width:520px){.ath-gal{grid-template-columns:1fr 1fr}.ath-gal figure:first-child{grid-column:1/-1}.ath-gal figure:first-child img{aspect-ratio:4/3}}
 .dna img.dna-wide{width:380px;aspect-ratio:auto;height:auto}
 @media (max-width:900px){.dna img.dna-wide{width:100%;max-width:420px}}.poster-wide img{aspect-ratio:auto;height:auto}
 figure{margin:0}
@@ -422,6 +429,11 @@ a:not(.btn){transition:color .25s}
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Campeão · Taça Brasil de Surfe, Regência/ES</b><small>21/09/2025 · 12,16 pontos na final · <a href="https://www.cbsurf.org.br/noticia/1156/mayara-zampieri-e-renan-pulga-campeoes-do-cbsurf-taca-brasil-ms-regencia-surf-pro" target="_blank" rel="noopener">ver resultado</a></small></div></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Vice · Circuito Sebastianense 2026, Profissional</b><small>2ª etapa · Praia da Baleia · out/2026 · <a href="https://www.rota55.com.br/brasil/2026/10/2a-etapa-do-circuito-sebastianense-de-surf-eleva-o-nivel-e-conta-com-disputas-marcantes-na-praia-da-baleia/" target="_blank" rel="noopener">ver resultado</a></small></div></li>
     </ul>
+    <div class="ath-gal" aria-label="Fotos do Renan Pulga com o Gustavo">
+      <figure><img src="/site/gl/renan-ubatuba.webp" width="900" height="823" alt="Gustavo e Renan Pulga na praia de Itamambuca com a placa de 3º lugar da Taça Brasil Ubatuba Pro 2025" loading="lazy"><figcaption>3º lugar · Taça Brasil Ubatuba Pro 2025, Itamambuca</figcaption></figure>
+      <figure><img src="/site/gl/renan-regencia.webp" width="900" height="758" alt="Renan Pulga carregado nos ombros pelos amigos, comemorando na Taça Brasil em Regência" loading="lazy"><figcaption>Comemoração na Taça Brasil, Regência/ES</figcaption></figure>
+      <figure><img src="/site/gl/renan-dreamtour.webp" width="736" height="763" alt="Renan Pulga dando entrevista com a prancha no Dream Tour em Ipojuca, Pernambuco" loading="lazy"><figcaption>Entrevista no Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
+    </div>
   </article>
 
   <article class="ath">
@@ -434,6 +446,11 @@ a:not(.btn){transition:color .25s}
     <ul class="wins">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Vice-campeão · Taça Brasil de Surfe, Regência/ES</b><small>21/09/2025 · final contra o Renan Pulga · <a href="https://www.cbsurf.org.br/noticia/1156/mayara-zampieri-e-renan-pulga-campeoes-do-cbsurf-taca-brasil-ms-regencia-surf-pro" target="_blank" rel="noopener">ver resultado</a></small></div></li>
     </ul>
+    <div class="ath-gal" aria-label="Fotos do Pedro Dib">
+      <figure><img src="/site/gl/pedro-regencia.webp" width="900" height="769" alt="Pedro Dib no pódio erguendo o troféu de 2º lugar da Taça Brasil em Regência, com a prancha" loading="lazy"><figcaption>2º lugar · Taça Brasil, Regência/ES</figcaption></figure>
+      <figure><img src="/site/gl/pedro-itacare.webp" width="900" height="822" alt="Pedro Dib dando entrevista com a prancha no Itacaré Surf Festival, Bahia" loading="lazy"><figcaption>Entrevista no Itacaré Surf Festival, BA</figcaption></figure>
+      <figure><img src="/site/gl/pedro-dreamtour.webp" width="696" height="730" alt="Pedro Dib sentado na areia olhando o mar, com a lycra do Dream Tour em Ipojuca" loading="lazy"><figcaption>Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
+    </div>
   </article>
 
   <article class="ath">
