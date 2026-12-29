@@ -2,7 +2,8 @@
   const $ = (id) => document.getElementById(id);
   const cfg = window.KWMT_SUPABASE_CONFIG || {};
   const validConfig = cfg.url && cfg.publishableKey && cfg.url.startsWith("https://");
-  const AUTH_REDIRECT_URL = "https://kwmt-git-feature-integracao-supabase-hideki-duarte.vercel.app/login.html";
+  // Links de e-mail (confirmar conta, trocar senha) voltam para o mesmo endereço em que a pessoa está.
+  const AUTH_REDIRECT_URL = new URL("login.html", (document.currentScript && document.currentScript.src) || location.href).href.split("?")[0];
   let client = null;
   let role = "owner";
   // Quem já tem conta é a maioria: abre em "Já tenho conta". Convites e o cadastro
