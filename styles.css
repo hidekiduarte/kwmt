@@ -1567,3 +1567,24 @@ nav[aria-label="Menu principal"] button.active svg,.tp-nav button.on svg{filter:
   nav[aria-label="Menu principal"] button,.tp-nav button{padding:8px 4px 7px!important}
   nav[aria-label="Menu principal"] button small,.tp-nav button span{font-size:10.5px!important;letter-spacing:.05em!important}
 }
+
+/* ===== Professor especial (044) ===== */
+.bk-special-pill{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 9px;border-radius:999px;font:700 10.5px/1.6 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#1a1200;background:linear-gradient(90deg,#FFD166,#FFB627);box-shadow:0 0 14px rgba(255,209,102,.55);vertical-align:middle;white-space:nowrap}
+.bk-special{margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,209,102,.12),rgba(225,29,46,.08));border:1px solid rgba(255,209,102,.35)}
+.bk-special-price{margin:0;font-size:13px;color:var(--muted)}
+.bk-special-price strong{font-family:var(--serif);font-weight:400;font-size:22px;color:#FFD166;margin-right:4px;text-shadow:0 0 18px rgba(255,209,102,.4)}
+.bk-special-why{margin-top:8px}
+.bk-special-why summary{cursor:pointer;font-weight:700;font-size:13px;color:#FFD166;list-style:none}
+.bk-special-why summary::-webkit-details-marker{display:none}
+.bk-special-why summary::before{content:"＋ "}
+.bk-special-why[open] summary::before{content:"− "}
+.bk-special-why ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13.5px;color:#E8EDF6}
+.tsp-prices{display:grid;gap:10px;margin:12px 0 6px}
+.tsp-price{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(4,7,13,.45);border:1px solid rgba(255,209,102,.22)}
+.tsp-price span:first-child{display:grid;gap:2px}
+.tsp-price small{color:var(--muted);font-size:12px;font-weight:400}
+.tsp-input{display:flex;align-items:center;gap:6px;font-weight:700;color:#FFD166}
+.tsp-input input{width:110px!important;margin:0!important;text-align:right}
+.tsp-block .pkg-block-head h3{color:#FFD166}
+.tsp-block label:has(textarea){display:grid!important;gap:8px;margin-top:6px}
+.tsp-block textarea{width:100%!important;box-sizing:border-box;min-height:120px}

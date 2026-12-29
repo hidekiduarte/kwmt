@@ -60,6 +60,13 @@
   // passos que aparecem: sem escolha de adulto/criança quando só há um preço; sem professor quando nenhum aparece no site
   const order = () => [1, page.prices.length > 1 ? 2 : 0, 3, 4, teachers().length ? 5 : 0, 6, 7].filter(Boolean);
   const teacherById = id => teachers().find(t => t.id === id) || null;
+  // 044: professor especial tem preço próprio para a aula individual (em branco = preço da escola)
+  const priceWith = (typeId, teacherId) => {
+    const base = page.prices.find(p => p.lesson_type_id === typeId);
+    const t = teacherById(teacherId);
+    const special = t && t.special && t.prices ? Number(t.prices[typeId]) : 0;
+    return special > 0 ? special : Number(base?.price) || 0;
+  };
   const photoUrl = path => cfg.url.replace(/\/$/, "") + "/storage/v1/object/public/" + BUCKET + "/" + String(path).split("/").map(encodeURIComponent).join("/");
   const initials = n => String(n || "").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 
@@ -150,7 +157,8 @@
       $("bkContactWrap").hidden = !other;
       const price = page.prices.find(p => p.lesson_type_id === st.lesson_type_id);
       $("bkSummary").innerHTML = "<b>" + esc(DOW_LONG[dow(st.date)]) + ", " + dayLabel(st.date) + " às " + esc(st.slot.label) + "</b>" +
-        "<span>" + esc((AUD[st.audience] || [""])[0]) + " · " + esc(LEVEL[st.level]) + " · " + money(price?.price) + "</span>" +
+        "<span>" + esc((AUD[st.audience] || [""])[0]) + " · " + esc(LEVEL[st.level]) + " · " + money(priceWith(st.lesson_type_id, st.teacher)) +
+          (teacherById(st.teacher)?.special && priceWith(st.lesson_type_id, st.teacher) !== Number(price?.price) ? ' <span class="bk-special-pill">⭐ Professor especial</span>' : "") + "</span>" +
         "<span>" + (teacherById(st.teacher) ? "Professor: " + esc(teacherById(st.teacher).name) : "Professor: a escola escolhe o que estiver livre") + "</span>" +
         '<span class="note">' + esc(page.policy) + "</span>";
     }
@@ -168,6 +176,15 @@
     return t.photo ? '<img class="bk-teacher-photo" src="' + esc(photoUrl(t.photo)) + '" alt="Foto de ' + esc(t.name) + '" loading="lazy">'
       : '<span class="bk-teacher-photo bk-teacher-initials" aria-hidden="true">' + esc(initials(t.name)) + "</span>";
   }
+  function specialBox(t) {
+    if (!t.special) return "";
+    const p = priceWith(st.lesson_type_id, t.id), base = Number(page.prices.find(x => x.lesson_type_id === st.lesson_type_id)?.price) || 0;
+    const reasons = (t.reasons || []).filter(Boolean);
+    return '<div class="bk-special">' +
+      (p ? '<p class="bk-special-price"><strong>' + money(p) + '</strong> a aula' + (base && p !== base ? ' <small>· com os outros professores ' + money(base) + '</small>' : '') + '</p>' : '') +
+      (reasons.length ? '<details class="bk-special-why"><summary>Por que é diferente?</summary><ul>' + reasons.map(r => '<li>' + esc(plain(r)) + '</li>').join('') + '</ul></details>' : '') +
+      '</div>';
+  }
   function renderTeachers() {
     const box = $("bkTeachers");
     box.innerHTML = teachers().map(t => {
@@ -178,9 +195,10 @@
       return '<div class="bk-teacher' + (st.teacher === t.id ? " selected" : "") + '" role="listitem">' +
         '<button type="button" class="bk-teacher-pick" data-teacher="' + esc(t.id) + '" aria-pressed="' + (st.teacher === t.id) + '">' +
           avatar(t) +
-          '<span class="bk-teacher-head"><b>' + esc(t.name) + "</b>" + (t.role ? "<small>" + esc(plain(t.role)) + "</small>" : "") +
+          '<span class="bk-teacher-head"><b>' + esc(t.name) + (t.special ? ' <span class="bk-special-pill">⭐ Professor especial</span>' : "") + "</b>" + (t.role ? "<small>" + esc(plain(t.role)) + "</small>" : "") +
           (facts ? '<small class="bk-teacher-facts">' + esc(facts) + "</small>" : "") + "</span>" +
           '<span class="bk-teacher-check" aria-hidden="true"></span></button>' +
+        specialBox(t) +
         (spec.length ? '<div class="bk-teacher-tags">' + spec.map(x => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") +
         (bio ? '<p class="bk-teacher-bio' + (long ? " clamp" : "") + '">' + esc(bio) + "</p>" +
           (long ? '<button type="button" class="link-button" data-bio-more>ler mais</button>' : "") : "") +

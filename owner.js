@@ -664,7 +664,7 @@
           ? "Aula em grupo registrada: " + (created.students || []).length + " alunos, " + money(created.total) + " no total."
           : created?.quote && Number(created.quote.fee) > 0
             ? "Aula registrada. Aluno pagou " + money(created.quote.charged) + " (taxa " + money(created.quote.fee) + ")."
-            : "Aula particular registrada.");
+            : "Aula particular registrada" + (created?.price ? ": " + money(created.price) : "") + ".");  // 044: já vem com o preço do professor especial
         if ($("privateQuote")) $("privateQuote").hidden = true;
         await Promise.all([loadPrivateSelectors(), refreshPrivateHistory(), refreshDashboard()]);
       } catch (error) { toast(messageOf(error)); }
