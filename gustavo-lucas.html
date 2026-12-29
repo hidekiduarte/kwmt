@@ -325,7 +325,7 @@ a:not(.btn){transition:color .25s}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
-<body>
+<body data-fx="manual">
 <header class="top"><div class="wrap">
   <a class="brand" href="#inicio"><img src="/site/gl/marca-128.png" alt=""><b>GUSTAVO LUCAS</b></a>
   <nav class="topnav"><a class="enter" href="/login.html">Entrar</a><a class="btn" data-book href="#agendar">Agendar aula</a></nav>
@@ -655,7 +655,7 @@ a:not(.btn){transition:color .25s}
   document.addEventListener("keydown", e => { if (lb.hidden) return; if (e.key === "Escape") close(); if (e.key === "ArrowLeft") show(idx - 1); if (e.key === "ArrowRight") show(idx + 1); });
 })();
 </script>
-<script src="/vendor/motion-15.0.3.js" defer></script>
+<script src="/vendor/motion-15.0.3.js" defer></script><script src="/fx.js?v=1" defer></script>
 <script defer>
 /* Animações com Motion (a biblioteca do Framer Motion para sites sem React).
    Desligadas quando o aparelho pede menos movimento. */
@@ -663,7 +663,8 @@ addEventListener('DOMContentLoaded',()=>{
   document.querySelectorAll('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
   const M=window.Motion; if(!M||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const {animate,inView,stagger,scroll}=M, ease=[.2,.7,.1,1];
-  // hero: entrada em sequência
+  // hero: entrada em sequência (título palavra por palavra)
+  window.KWMTfx&&KWMTfx.revealTitle(document.querySelector('.hero h1'),.15);
   animate('.hero .wrap > div > *',{opacity:[0,1],y:[24,0],filter:['blur(4px)','blur(0px)']},{duration:1,delay:stagger(.1),ease});
   animate('.hero-mark',{opacity:[0,1],scale:[.92,1],rotate:[-4,0]},{duration:1.4,delay:.3,ease});
   animate('.hero-logo',{y:[0,-12,0]},{duration:6,repeat:Infinity,ease:'easeInOut',delay:1.6});
@@ -672,6 +673,12 @@ addEventListener('DOMContentLoaded',()=>{
   const hero=document.querySelector('.hero');
   if(hero){ scroll(animate('.hero-bg',{y:[0,180],scale:[1.04,1.12]},{ease:'linear'}),{target:hero,offset:['start start','end start']});
             scroll(animate('.hero .wrap',{opacity:[1,.2],y:[0,-60]},{ease:'linear'}),{target:hero,offset:['start start','end start']}); }
+  // barra vermelha de progresso da leitura
+  scroll(animate('.fx-progress',{scaleX:[0,1]},{ease:'linear'}));
+  // títulos das seções sobem palavra por palavra
+  document.querySelectorAll('section:not(.hero) h2.display').forEach(h=>inView(h,()=>window.KWMTfx&&KWMTfx.revealTitle(h),{amount:.4}));
+  // fotos das galerias com leve parallax
+  document.querySelectorAll('.gal button img,.tgal button img').forEach(img=>scroll(animate(img,{y:['-6%','6%'],scale:[1.12,1.12]},{ease:'linear'}),{target:img.parentElement,offset:['start end','end start']}));
   // cabeçalho de vidro mais forte ao rolar
   const top=document.querySelector('.top'); addEventListener('scroll',()=>top&&top.classList.toggle('scrolled',scrollY>30),{passive:true});
   // seções: títulos, cartões e fotos aparecem em sequência
@@ -686,6 +693,10 @@ addEventListener('DOMContentLoaded',()=>{
   });
 });
 </script>
-<style>.top.scrolled{background:rgba(4,7,13,.78)!important;box-shadow:0 10px 40px -20px #000}</style>
+<div class="fx-progress" aria-hidden="true"></div>
+<style>.fx-progress{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--red),#FF6B78);z-index:60}
+.fx-w{display:inline-block;overflow:hidden;vertical-align:top;padding:.16em .02em .1em;margin:-.16em -.02em -.1em}.fx-wi{display:inline-block}
+.hero h1{font-size:clamp(60px,9.5vw,128px)}
+.top.scrolled{background:rgba(4,7,13,.78)!important;box-shadow:0 10px 40px -20px #000}</style>
 </body>
 </html>

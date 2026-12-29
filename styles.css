@@ -1433,3 +1433,19 @@ button.primary:hover,.primary:hover,.login-card button[type=submit]:hover{backgr
 .login-role{border-radius:16px!important}
 .login-role.active,.login-role[aria-pressed=true]{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red),0 12px 30px -16px rgba(225,29,46,.8)!important}
 .seal{width:44px;height:46px}
+
+/* ===== Movimento e impacto (fx.js) ===== */
+.fx-w{display:inline-block;overflow:hidden;vertical-align:top;padding:.16em .02em .1em;margin:-.16em -.02em -.1em}
+.fx-wi{display:inline-block;will-change:transform}
+/* brilho ambiente vermelho e azul que se move devagar atrás de tudo */
+body::after{content:"";position:fixed;inset:-20%;z-index:2;pointer-events:none;mix-blend-mode:screen;opacity:.75;background:radial-gradient(40% 35% at 15% 20%,rgba(225,29,46,.16),transparent 70%),radial-gradient(45% 40% at 85% 75%,rgba(22,49,96,.45),transparent 70%);animation:fxAmb 24s ease-in-out infinite alternate}
+@keyframes fxAmb{to{transform:translate3d(4%,-3%,0) scale(1.08)}}
+/* títulos com traço vermelho de destaque */
+.portal-hero h1::after,.heading h1::after,.login-card h1::after{content:"";display:block;width:64px;height:4px;border-radius:4px;margin-top:14px;background:linear-gradient(90deg,var(--red),#FF6B78)}
+.fx-on .portal-hero h1::after,.fx-on .heading h1::after,.fx-on .login-card h1::after{animation:fxBar 1.1s .5s cubic-bezier(.16,1,.3,1) both}
+@keyframes fxBar{from{width:0;opacity:0}to{width:64px;opacity:1}}
+/* cartões que sobem ao passar o mouse */
+@media (hover:hover){.panel,.stat{transition:transform .45s cubic-bezier(.16,1,.3,1),border-color .45s,box-shadow .45s}.panel:hover,.stat:hover{transform:translateY(-3px);box-shadow:0 30px 70px -34px rgba(225,29,46,.45)!important}}
+/* números em destaque */
+.stat strong,.tp-kpi strong,.ch-total{color:#fff;text-shadow:0 0 30px rgba(225,29,46,.35)}
+@media (prefers-reduced-motion:reduce){body::after{animation:none}}
