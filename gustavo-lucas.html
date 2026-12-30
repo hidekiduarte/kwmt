@@ -364,6 +364,58 @@ a:not(.btn){transition:color .25s}
 @media (max-width:900px){.athletes .ath{padding:18px;border-radius:22px}.ath-gal{gap:10px}.ath-gal figcaption{font-size:11px;padding:26px 10px 9px}}
 @media (max-width:520px){.ath-gal{grid-template-columns:1fr 1fr}.ath-gal figure:first-child{grid-column:1/-1}.ath-gal figure:first-child img{aspect-ratio:4/3}}
 </style>
+<style id="gl-interact">
+/* ===== Quiz ===== */
+.quizsec{padding:var(--sp,120px) 0 40px;position:relative}
+.quizsec .intro h2{font-size:clamp(44px,6.5vw,72px);color:#fff;line-height:.95;margin:6px 0 0}
+.quizsec .intro h2 .hl,.quizsec .intro h2 .hl *{color:var(--red2,#FF3B4D);font-style:normal}
+.qz-card{position:relative;margin-top:28px;padding:30px;border-radius:28px;background:linear-gradient(160deg,rgba(15,37,71,.55),rgba(4,7,13,.6));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+.qz-card::before{content:"";position:absolute;inset:-40% -10% auto auto;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(225,29,46,.28),transparent 65%);pointer-events:none;animation:qzGlow 9s ease-in-out infinite alternate}
+@keyframes qzGlow{to{transform:translate(-180px,140px) scale(1.2)}}
+.qz-top{display:flex;align-items:center;gap:14px;margin-bottom:22px;position:relative}
+.qz-count{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.qz-bar{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.qz-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#E11D2E,#FF7A45,#FFD166);transition:width .5s cubic-bezier(.16,1,.3,1)}
+.qz-back{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer}
+.qz-step h3,.qz-result h3{font-size:clamp(24px,3.2vw,34px);margin:0 0 18px;color:#fff}
+.qz-step{animation:qzIn .45s cubic-bezier(.16,1,.3,1)}
+@keyframes qzIn{from{opacity:0;transform:translateX(26px)}}
+.qz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.qz-opt{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;padding:22px 20px;border-radius:20px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font:inherit;transition:background .25s,border-color .25s,transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s;overflow:hidden}
+.qz-opt:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}
+.qz-opt:focus-visible{outline:3px solid #FFD166;outline-offset:3px}
+.qz-opt[aria-pressed=true]{border-color:#FF3B4D;background:rgba(225,29,46,.18);box-shadow:0 0 0 1px #FF3B4D,0 14px 40px rgba(225,29,46,.3)}
+.qz-opt.pop{animation:qzPop .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes qzPop{50%{transform:scale(1.06)}}
+.qz-e{font-size:34px;line-height:1;margin-bottom:6px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.qz-opt:hover .qz-e{transform:scale(1.2) rotate(-8deg)}
+.qz-opt strong{font-size:18px}.qz-opt small{color:var(--muted);font-size:13.5px}
+.qz-result{animation:qzIn .5s cubic-bezier(.16,1,.3,1)}
+.qz-tag{display:inline-block;padding:6px 12px;border-radius:99px;background:rgba(255,209,102,.14);color:#FFD166;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.qz-text{color:#C3CCDB;font-size:17px;max-width:620px;margin:0 0 22px}
+.qz-acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.qz-again{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:10px}
+@media (max-width:700px){.qz-card{padding:20px;border-radius:22px}.qz-grid{grid-template-columns:1fr;gap:10px}.qz-opt{grid-template-columns:auto 1fr;column-gap:14px;padding:16px}.qz-e{grid-row:1/3;font-size:30px;margin:0;align-self:center}}
+/* ===== Contagem da trip ===== */
+.trip-count{display:grid;grid-template-columns:1fr auto auto;gap:26px;align-items:center;margin:34px 0 10px;padding:24px 28px;border-radius:24px;background:linear-gradient(120deg,rgba(225,29,46,.22),rgba(15,37,71,.5));border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.trip-count[hidden]{display:none}
+.tc-place{font-family:Anton,Impact,sans-serif;font-size:clamp(30px,4vw,46px);text-transform:uppercase;color:#fff;line-height:1}
+.tc-clock{display:flex;gap:10px}
+.tc-clock span{display:grid;justify-items:center;min-width:70px;padding:12px 8px;border-radius:16px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}
+.tc-clock b{font-family:Anton,Impact,sans-serif;font-size:32px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.tc-clock small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+@media (max-width:900px){.trip-count{grid-template-columns:1fr;gap:16px;padding:20px}.tc-clock span{flex:1;min-width:0}.tc-clock b{font-size:26px}}
+/* ===== Fotos dos atletas ampliam ===== */
+.ag-zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.ath-gal figcaption{pointer-events:none}
+/* ===== Cartões que reagem ===== */
+.tilt-on{transition:transform .12s linear!important;position:relative;will-change:transform}
+.tilt-on::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.18),transparent 55%);z-index:3}
+.btn{transition:translate .25s cubic-bezier(.16,1,.3,1),transform .25s,box-shadow .25s,background .25s}
+.rise{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+.rise.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.qz-card::before,.qz-step,.qz-result{animation:none}}
+</style>
 </head>
 <body data-fx="manual">
 <header class="top"><div class="wrap">
@@ -459,10 +511,10 @@ a:not(.btn){transition:color .25s}
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Campeão · Taça Brasil de Surfe, Regência/ES</b><small>21/09/2025 · 12,16 pontos na final · <a href="https://www.cbsurf.org.br/noticia/1156/mayara-zampieri-e-renan-pulga-campeoes-do-cbsurf-taca-brasil-ms-regencia-surf-pro" target="_blank" rel="noopener">ver resultado</a></small></div></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Vice · Circuito Sebastianense 2026, Profissional</b><small>2ª etapa · Praia da Baleia · out/2026 · <a href="https://www.rota55.com.br/brasil/2026/10/2a-etapa-do-circuito-sebastianense-de-surf-eleva-o-nivel-e-conta-com-disputas-marcantes-na-praia-da-baleia/" target="_blank" rel="noopener">ver resultado</a></small></div></li>
     </ul>
-    <div class="ath-gal" aria-label="Fotos do Renan Pulga com o Gustavo">
-      <figure><img src="/site/gl/renan-ubatuba.webp" width="900" height="823" alt="Gustavo e Renan Pulga na praia de Itamambuca com a placa de 3º lugar da Taça Brasil Ubatuba Pro 2025" loading="lazy"><figcaption>3º lugar · Taça Brasil Ubatuba Pro 2025, Itamambuca</figcaption></figure>
-      <figure><img src="/site/gl/renan-regencia.webp" width="900" height="758" alt="Renan Pulga carregado nos ombros pelos amigos, comemorando na Taça Brasil em Regência" loading="lazy"><figcaption>Comemoração na Taça Brasil, Regência/ES</figcaption></figure>
-      <figure><img src="/site/gl/renan-dreamtour.webp" width="736" height="763" alt="Renan Pulga dando entrevista com a prancha no Dream Tour em Ipojuca, Pernambuco" loading="lazy"><figcaption>Entrevista no Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
+    <div class="ath-gal" data-gallery="renan" aria-label="Fotos do Renan Pulga com o Gustavo">
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/renan-ubatuba.webp" width="900" height="823" alt="Gustavo e Renan Pulga na praia de Itamambuca com a placa de 3º lugar da Taça Brasil Ubatuba Pro 2025" loading="lazy"></button><figcaption>3º lugar · Taça Brasil Ubatuba Pro 2025, Itamambuca</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/renan-regencia.webp" width="900" height="758" alt="Renan Pulga carregado nos ombros pelos amigos, comemorando na Taça Brasil em Regência" loading="lazy"></button><figcaption>Comemoração na Taça Brasil, Regência/ES</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/renan-dreamtour.webp" width="736" height="763" alt="Renan Pulga dando entrevista com a prancha no Dream Tour em Ipojuca, Pernambuco" loading="lazy"></button><figcaption>Entrevista no Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
     </div>
   </article>
 
@@ -476,10 +528,10 @@ a:not(.btn){transition:color .25s}
     <ul class="wins">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Vice-campeão · Taça Brasil de Surfe, Regência/ES</b><small>21/09/2025 · final contra o Renan Pulga · <a href="https://www.cbsurf.org.br/noticia/1156/mayara-zampieri-e-renan-pulga-campeoes-do-cbsurf-taca-brasil-ms-regencia-surf-pro" target="_blank" rel="noopener">ver resultado</a></small></div></li>
     </ul>
-    <div class="ath-gal" aria-label="Fotos do Pedro Dib">
-      <figure><img src="/site/gl/pedro-regencia.webp" width="900" height="769" alt="Pedro Dib no pódio erguendo o troféu de 2º lugar da Taça Brasil em Regência, com a prancha" loading="lazy"><figcaption>2º lugar · Taça Brasil, Regência/ES</figcaption></figure>
-      <figure><img src="/site/gl/pedro-itacare.webp" width="900" height="822" alt="Pedro Dib dando entrevista com a prancha no Itacaré Surf Festival, Bahia" loading="lazy"><figcaption>Entrevista no Itacaré Surf Festival, BA</figcaption></figure>
-      <figure><img src="/site/gl/pedro-dreamtour.webp" width="696" height="730" alt="Pedro Dib sentado na areia olhando o mar, com a lycra do Dream Tour em Ipojuca" loading="lazy"><figcaption>Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
+    <div class="ath-gal" data-gallery="pedro" aria-label="Fotos do Pedro Dib">
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/pedro-regencia.webp" width="900" height="769" alt="Pedro Dib no pódio erguendo o troféu de 2º lugar da Taça Brasil em Regência, com a prancha" loading="lazy"></button><figcaption>2º lugar · Taça Brasil, Regência/ES</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/pedro-itacare.webp" width="900" height="822" alt="Pedro Dib dando entrevista com a prancha no Itacaré Surf Festival, Bahia" loading="lazy"></button><figcaption>Entrevista no Itacaré Surf Festival, BA</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/pedro-dreamtour.webp" width="696" height="730" alt="Pedro Dib sentado na areia olhando o mar, com a lycra do Dream Tour em Ipojuca" loading="lazy"></button><figcaption>Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
     </div>
   </article>
 
@@ -535,6 +587,9 @@ a:not(.btn){transition:color .25s}
       <button type="button"><img src="/site/gl/trip-manobra.webp" alt="Manobra numa onda nas Maldivas" loading="lazy"></button>
     </div>
   </div>
+  <div class="trip-count" id="tripCount" hidden><div><p class="eyebrow">Contagem para a próxima trip</p><strong class="tc-place"></strong></div>
+    <div class="tc-clock" aria-label="Tempo até a saída"><span><b data-u="d">0</b><small>dias</small></span><span><b data-u="h">00</b><small>horas</small></span><span><b data-u="m">00</b><small>min</small></span><span><b data-u="s">00</b><small>seg</small></span></div>
+    <a class="btn tc-go" href="#" target="_blank" rel="noopener">Quero minha vaga</a></div>
   <h3 class="display">Próximas saídas 2027</h3>
   <ul class="dates" id="tripDates"></ul>
   <div class="box"><div><strong>Outro destino ou dúvida?</strong><span>Fala com a escola pelo WhatsApp.</span></div>
@@ -562,6 +617,24 @@ a:not(.btn){transition:color .25s}
 <section class="marquee" aria-label="Ondas por onde passou"><div class="mtrack" id="mtrack"></div></section>
 
 <!-- ===== Como agendar ===== -->
+<section class="quizsec" id="teste"><div class="wrap">
+  <div class="intro"><p class="eyebrow">Teste rápido · 3 toques</p><h2 class="display">Qual aula combina <em class="hl">com você?</em></h2></div>
+  <div class="qz-card" id="quiz">
+    <div class="qz-top"><button type="button" class="qz-back" hidden aria-label="Voltar">←</button><span class="qz-count">Pergunta 1 de 3</span><span class="qz-bar"><i></i></span></div>
+    <div class="qz-step" data-key="nivel"><h3>Como está o seu surf hoje?</h3><div class="qz-grid">
+      <button type="button" class="qz-opt" data-v="nunca" aria-pressed="false"><span class="qz-e" aria-hidden="true">🌱</span><strong>Nunca surfei</strong><small>Quero o primeiro drop</small></button><button type="button" class="qz-opt" data-v="empe" aria-pressed="false"><span class="qz-e" aria-hidden="true">🏄</span><strong>Já fico em pé</strong><small>Mas ainda na espuma</small></button><button type="button" class="qz-opt" data-v="onda" aria-pressed="false"><span class="qz-e" aria-hidden="true">🌊</span><strong>Já pego onda</strong><small>Quero manobrar</small></button></div></div>
+    <div class="qz-step" data-key="quem" hidden><h3>Quem vai surfar?</h3><div class="qz-grid">
+      <button type="button" class="qz-opt" data-v="adulto" aria-pressed="false"><span class="qz-e" aria-hidden="true">🙋</span><strong>Eu, adulto</strong><small>A partir de 16 anos</small></button><button type="button" class="qz-opt" data-v="crianca" aria-pressed="false"><span class="qz-e" aria-hidden="true">🧒</span><strong>Uma criança</strong><small>Com responsável</small></button><button type="button" class="qz-opt" data-v="familia" aria-pressed="false"><span class="qz-e" aria-hidden="true">👨‍👩‍👧</span><strong>Família ou grupo</strong><small>Todo mundo junto</small></button></div></div>
+    <div class="qz-step" data-key="obj" hidden><h3>O que você quer?</h3><div class="qz-grid">
+      <button type="button" class="qz-opt" data-v="diversao" aria-pressed="false"><span class="qz-e" aria-hidden="true">😎</span><strong>Me divertir</strong><small>Curtir o mar com segurança</small></button><button type="button" class="qz-opt" data-v="evoluir" aria-pressed="false"><span class="qz-e" aria-hidden="true">📈</span><strong>Evoluir rápido</strong><small>Ver progresso a cada aula</small></button><button type="button" class="qz-opt" data-v="competir" aria-pressed="false"><span class="qz-e" aria-hidden="true">🏆</span><strong>Competir</strong><small>Treino de atleta</small></button></div></div>
+    <div class="qz-result" hidden aria-live="polite">
+      <span class="qz-tag"></span><h3 class="display qz-title"></h3><p class="qz-text"></p>
+      <div class="qz-acts"><a class="btn" data-book href="#agendar">Agendar esta aula <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn green qz-wa" href="#" target="_blank" rel="noopener">Perguntar no WhatsApp</a>
+      <button type="button" class="qz-again">Refazer o teste</button></div>
+    </div>
+  </div>
+</div></section>
 <section class="steps" id="agendar"><div class="wrap">
   <div class="still"><p class="eyebrow">Ainda na água</p><b>Circuito Sebastianense 2026 · Master</b><span>4º lugar na 2ª etapa, Praia da Baleia</span></div>
   <p class="eyebrow" style="margin-top:50px">Como agendar</p>
@@ -658,6 +731,7 @@ a:not(.btn){transition:color .25s}
   // Surf trips: só mostra as que ainda não passaram
   const today = new Date().toISOString().slice(0, 10);
   const next = TRIPS.filter(t => t.date >= today);
+  window.GL_TRIPS = next;
   document.getElementById("tripDates").innerHTML = next.map(t => {
     const [y, m, d] = t.date.split("-").map(Number), dd = String(d).padStart(2, "0"), mm = String(m).padStart(2, "0");
     const msg = "Oi! Vi no site e quero ir na surf trip pra " + t.place + " (saída " + dd + "/" + mm + "/" + y + "). Pode me passar os detalhes? 🤙";
@@ -705,7 +779,7 @@ a:not(.btn){transition:color .25s}
   document.addEventListener("keydown", e => { if (lb.hidden) return; if (e.key === "Escape") close(); if (e.key === "ArrowLeft") show(idx - 1); if (e.key === "ArrowRight") show(idx + 1); });
 })();
 </script>
-<script src="/vendor/motion-15.0.3.js" defer></script><script src="/fx.js?v=4" defer></script>
+<script src="/gl-interact.js?v=1" defer></script><script src="/vendor/motion-15.0.3.js" defer></script><script src="/fx.js?v=4" defer></script>
 <script defer>
 /* Animações com Motion (a biblioteca do Framer Motion para sites sem React).
    Desligadas quando o aparelho pede menos movimento. */
