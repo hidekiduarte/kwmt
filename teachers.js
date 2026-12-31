@@ -354,7 +354,8 @@
         const code = await rpc("create_teacher_access_invite", { target_teacher: current.teacher_id, teacher_email: email });
         const link = new URL("login.html?convite=" + encodeURIComponent(code) + "&papel=professor", window.location.href).href;
         const first = current.name.split(" ")[0];
-        const msg = "Oi, " + first + "! Este é o seu convite de professor no app da escola de surf: " + link + "\n\n1️⃣ Toque no link, use este e-mail (" + email + ") e crie uma senha.\n2️⃣ Depois, para usar como app: " + appLink() + STEPS;
+        const msg = "Oi, " + first + "! 🤙 Seu convite de professor no app da escola de surf:\n👉 " + link +
+          "\n\n1️⃣ Toque no link\n2️⃣ Use este e-mail: " + email + "\n3️⃣ Crie uma senha e pronto: já entra, sem precisar abrir e-mail.\n\nVale por 7 dias. Depois, para usar como app: " + appLink() + STEPS;
         $("tchInviteResult").innerHTML = '<a class="primary invite-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Enviar pelo WhatsApp</a><p class="note">Vale por 7 dias e serve uma vez só.</p>';
         toast("Convite gerado. Mande pelo WhatsApp.");
         load();

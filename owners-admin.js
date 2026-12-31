@@ -61,9 +61,9 @@
       const code = await rpc("create_owner_access_invite", { p_email: email, p_name: name || null });
       const link = new URL("login.html?convite=" + encodeURIComponent(code) + "&papel=socio", window.location.href).href;
       const first = name.split(" ")[0];
-      const message = "Oi" + (first ? ", " + first : "") + "! Este é o seu convite para administrar a escola comigo no app KWMT: " + link +
-        "\nToque no link, use este e-mail (" + email + ") e crie uma senha. Se você já tem conta com esse e-mail, toque em “Já tenho conta” e entre. " +
-        "Depois é só entrar com o mesmo e-mail e senha em qualquer aparelho. Código, se pedir: " + formatCode(code);
+      const message = "Oi" + (first ? ", " + first : "") + "! 🤙 Seu convite para administrar a escola comigo no app:\n👉 " + link +
+        "\n\n1️⃣ Toque no link\n2️⃣ Use este e-mail: " + email + "\n3️⃣ Crie uma senha e pronto: já entra, sem precisar abrir e-mail.\n\nVale por 7 dias. Depois é só entrar com o mesmo e-mail e senha em qualquer aparelho." +
+        "\nSe você já tem conta com esse e-mail, é só digitar a senha dela. Código, se pedir: " + formatCode(code);
       const box = $("ownerInviteResult");
       box.innerHTML = '<p class="eyebrow">CONVITE PRONTO</p><p class="note">Vale por 7 dias, serve uma vez só e só funciona com ' + esc(email) + ".</p>" +
         '<a class="primary invite-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(message) + '">Enviar pelo WhatsApp</a>' +

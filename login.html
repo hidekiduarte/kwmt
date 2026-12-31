@@ -17,11 +17,12 @@
     </div>
     <div class="login-shell">
       <section class="login-card">
-        <style>.login-roles{grid-template-columns:repeat(3,minmax(0,1fr))}.login-role{min-width:0}.login-role strong{font-size:13px}.login-role small{font-size:11px}@media(max-width:420px){.login-roles{gap:6px}.login-role{padding:9px 5px}}</style>
+        <style>.invite-card{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);border-radius:16px;padding:16px 18px;margin:4px 0 16px}.invite-card h2{margin:2px 0 6px;font-size:24px;line-height:1.15}.invite-card p{margin:6px 0}.invite-card .invite-email{font-size:15px}.invite-card .note{opacity:.8}body.invite-mode .login-roles,body.invite-mode .login-flow,body.invite-mode #roleEyebrow,body.invite-mode #studentFields,body.invite-mode #ownerFields,body.invite-mode #resendConfirmation,body.invite-mode #authDescription{display:none!important}.pw-wrap{position:relative;display:block}.pw-wrap input{padding-right:84px;width:100%}.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:inherit;opacity:.8;font-size:13px;font-weight:600;padding:8px 10px;cursor:pointer}.login-roles{grid-template-columns:repeat(3,minmax(0,1fr))}.login-role{min-width:0}.login-role strong{font-size:13px}.login-role small{font-size:11px}@media(max-width:420px){.login-roles{gap:6px}.login-role{padding:9px 5px}}</style>
         <p class="eyebrow">BEM-VINDO</p>
         <h1 id="authTitle">Bem-vindo de volta.</h1>
         <p class="login-intro" id="authDescription">Entre com o e-mail e a senha da sua conta.</p>
-        <p class="eyebrow">QUEM VAI ACESSAR?</p>
+        <div id="inviteCard" class="invite-card" hidden></div>
+        <p class="eyebrow" id="roleEyebrow">QUEM VAI ACESSAR?</p>
         <div class="login-roles">
           <button class="login-role selected" type="button" data-role="owner" aria-pressed="true">
             <span class="role-icon">⌂</span><strong>Proprietário</strong>
@@ -60,7 +61,7 @@
             <input id="email" type="email" placeholder="seuemail@exemplo.com" autocomplete="username" required>
           </label>
           <label class="login-field">Senha
-            <input id="password" type="password" placeholder="Sua senha" autocomplete="current-password" minlength="8" required>
+            <span class="pw-wrap"><input id="password" type="password" placeholder="Sua senha" autocomplete="current-password" minlength="8" required><button type="button" class="pw-eye" data-toggle-password="password" aria-pressed="false" aria-label="Mostrar a senha">Mostrar</button></span>
           </label>
           <button id="forgotPassword" class="login-signout" type="button" hidden>Esqueci minha senha</button>
           <button class="login-submit" id="authSubmit" type="submit">Entrar / criar conta</button>
@@ -85,6 +86,6 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js?v=2"></script>
-  <script src="./auth.js?v=14"></script>
+  <script src="./auth.js?v=15"></script>
 <script src="/vendor/motion-15.0.3.js" defer></script><script src="/fx.js?v=4" defer></script></body>
 </html>

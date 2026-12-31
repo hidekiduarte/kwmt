@@ -11,6 +11,8 @@
   let flow = "login";
   let ownerInvite = "";
   let recoveryMode = false;
+  // Convite aberto pelo link: tela simples (de quem é o convite + e-mail + senha) e entrada sem e-mail de confirmação.
+  let inviteMode = false, inviteCode = "", inviteKind = "", invitePreview = null;
 
   const status = (message, error = false) => {
     const el = $("authStatus");
@@ -172,6 +174,96 @@
     $("loginOnlyNote").hidden = flow !== "login";
     $("signupOnlyNote").hidden = flow !== "signup" || role !== "owner" || socio;
     $("inviteCodeNote").hidden = flow !== "signup" || (role === "owner" && !socio);
+    renderInvite();
+  }
+
+  // ------------------------------------------------------------------ convite pelo link (046)
+  const KIND_LABEL = { teacher: "PROFESSOR", student: "ALUNO", owner: "SÓCIO(A)" };
+  const KIND_AREA = { teacher: "sua área de professor", student: "sua área de aluno", owner: "a escola" };
+  function renderInvite() {
+    document.body.classList.toggle("invite-mode", inviteMode && !recoveryMode);
+    const card = $("inviteCard");
+    if (!card) return;
+    card.hidden = !inviteMode || recoveryMode;
+    if (!inviteMode) return;
+    const p = invitePreview;
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    if (p && p.ok === false) {
+      card.innerHTML = '<p class="eyebrow">CONVITE</p><h2>Este convite não vale mais</h2><p>' + esc(p.message) + "</p>" +
+        '<p class="note">Peça para a escola gerar um convite novo. Se você já criou sua conta antes, toque em “Entrar com minha conta”.</p>' +
+        '<button type="button" class="login-signout" data-invite-exit>Entrar com minha conta</button>';
+      $("authForm").hidden = true;
+      return;
+    }
+    $("authForm").hidden = recoveryMode;
+    const first = p?.person ? String(p.person).split(" ")[0] : "";
+    card.innerHTML = '<p class="eyebrow">CONVITE DE ' + (KIND_LABEL[inviteKind] || "ACESSO") + "</p>" +
+      "<h2>" + esc(p?.school || "Sua escola de surf") + "</h2>" +
+      "<p>" + (first ? "Olá, " + esc(first) + "! " : "Olá! ") + "Crie sua senha e entre direto em " + (KIND_AREA[inviteKind] || "sua área") + ". Não precisa abrir e-mail.</p>" +
+      (p?.email_hint ? '<p class="invite-email">Use o e-mail do convite: <b>' + esc(p.email_hint) + "</b></p>" : "") +
+      '<p class="note">Já tem conta com esse e-mail? Digite a senha dela.</p>';
+    $("authTitle").textContent = "Você foi convidado.";
+    $("authDescription").textContent = "";
+    $("authSubmit").textContent = "Entrar na escola";
+    $("password").placeholder = "Crie uma senha (8 ou mais letras e números)";
+    $("password").autocomplete = "new-password";
+    $("forgotPassword").hidden = false;
+    $("loginOnlyNote").hidden = true;
+  }
+  async function loadInvitePreview() {
+    if (!client || !inviteCode) return;
+    try {
+      const { data, error } = await client.rpc("invite_preview", { p_code: inviteCode });
+      if (error) throw error;
+      invitePreview = data || null;
+      if (data?.kind) inviteKind = data.kind;
+    } catch (_) { invitePreview = null; }   // servidor antigo: segue sem a prévia
+    render();
+  }
+  // Cria (ou confirma) a conta pelo servidor; devolve null se a função ainda não existe neste servidor.
+  async function inviteSignup(email, password) {
+    let res;
+    try {
+      res = await fetch(cfg.url.replace(/\/$/, "") + "/functions/v1/invite-signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.publishableKey },
+        body: JSON.stringify({ code: inviteCode, email, password, name: invitePreview?.person || "" })
+      });
+    } catch (_) { return null; }
+    if (res.status === 404) return null;
+    let body = {};
+    try { body = await res.json(); } catch (_) { body = {}; }
+    if (!res.ok) throw new Error(body.error || "Não foi possível criar a conta agora. Tente de novo em instantes.");
+    return body;
+  }
+  async function enterByInvite(email, password) {
+    if (password.length < 8) throw new Error("Use uma senha com pelo menos 8 caracteres.");
+    const r = await inviteSignup(email, password);
+    if (!r) return false;   // sem a função no servidor: usa o caminho antigo (com e-mail de confirmação)
+    if (r.kind) inviteKind = r.kind;
+    status(r.status === "exists" ? "Entrando com a sua conta…" : "Conta pronta! Entrando…");
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) {
+      if (/invalid login credentials/i.test(error.message || "")) {
+        throw new Error("Este e-mail já tem uma conta. Digite a senha dessa conta — ou toque em “Esqueci minha senha” para criar outra.");
+      }
+      throw error;
+    }
+    const user = data.user;
+    if (inviteKind === "owner") {
+      await claimOwnerInvite(user, inviteCode);
+      status("Pronto! Abrindo a escola…");
+      window.location.replace("./index.html");
+    } else if (inviteKind === "teacher") {
+      await linkTeacherAccount(user, inviteCode);
+      status("Pronto! Abrindo sua área de professor…");
+      window.location.replace("./teacher.html");
+    } else {
+      await linkStudentAccount(user, inviteCode);
+      status("Pronto! Abrindo sua área de aluno…");
+      window.location.replace("./student.html");
+    }
+    return true;
   }
 
   document.querySelectorAll("[data-role]").forEach((el) =>
@@ -180,18 +272,22 @@
   const linkParams = new URLSearchParams(window.location.search);
   const inviteFromLink = normalizeCode(linkParams.get("convite"));
   const papel = linkParams.get("papel");
+  if (inviteFromLink) {
+    inviteMode = true; inviteCode = inviteFromLink;
+    inviteKind = papel === "socio" ? "owner" : papel === "professor" ? "teacher" : "student";
+  }
   if (inviteFromLink && papel === "socio") {
     role = "owner"; flow = "signup"; ownerInvite = inviteFromLink;
     $("inviteCode").value = formatCode(inviteFromLink);
     localStorage.setItem("kwmt_pending_owner_invite", JSON.stringify({ code: inviteFromLink }));
     history.replaceState(null, "", window.location.pathname);
-    setTimeout(() => status("Convite de sócio encontrado! Use o mesmo e-mail do convite. Já tem conta? Toque em “Já tenho conta”."), 0);
+    setTimeout(loadInvitePreview, 0);
   } else if (inviteFromLink) {
     role = papel === "professor" ? "teacher" : "student"; flow = "signup";
     $("inviteCode").value = formatCode(inviteFromLink);
     localStorage.setItem(role === "teacher" ? "kwmt_pending_teacher_invite" : "kwmt_pending_student_invite", JSON.stringify({ code: inviteFromLink }));
     history.replaceState(null, "", window.location.pathname);
-    setTimeout(() => status("Convite da escola encontrado! Informe o mesmo e-mail do convite e crie uma senha."), 0);
+    setTimeout(loadInvitePreview, 0);
   } else {
     try { ownerInvite = normalizeCode(JSON.parse(localStorage.getItem("kwmt_pending_owner_invite") || "{}").code); } catch (_) { ownerInvite = ""; }
     if (ownerInvite) $("inviteCode").value = formatCode(ownerInvite);
@@ -208,6 +304,20 @@
   document.querySelectorAll("[data-flow]").forEach((el) =>
     el.addEventListener("click", () => { flow = el.dataset.flow; render(); })
   );
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-invite-exit]")) {
+      inviteMode = false; flow = "login"; $("authForm").hidden = false; render();
+      $("authStatus").hidden = true;
+    }
+    const eye = event.target.closest("[data-toggle-password]");
+    if (eye) {
+      const input = $(eye.dataset.togglePassword);
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      eye.textContent = show ? "Esconder" : "Mostrar";
+      eye.setAttribute("aria-pressed", String(show));
+    }
+  });
 
   if (!validConfig) {
     status("A conexão do Supabase ainda não está configurada. Avise o suporte da KWMT.", true);
@@ -288,8 +398,10 @@
     const password = $("password").value;
     const button = $("authSubmit");
     button.disabled = true;
-    button.textContent = flow === "signup" ? "Criando conta…" : "Entrando…";
+    button.textContent = inviteMode ? "Entrando…" : flow === "signup" ? "Criando conta…" : "Entrando…";
     try {
+      if (inviteMode && await enterByInvite(email, password)) return;
+      if (inviteMode && role === "owner" && !$("ownerName").value.trim()) $("ownerName").value = invitePreview?.person || email.split("@")[0];
       if (flow === "signup") {
         if (password.length < 8) throw new Error("Use uma senha com pelo menos 8 caracteres.");
         if (role === "owner" && ownerInvite) {

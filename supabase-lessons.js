@@ -418,8 +418,10 @@
     const showStudentInvite = (studentName, code) => {
       const link = new URL("login.html?convite=" + encodeURIComponent(code), window.location.href).href;
       const firstName = String(studentName || "").trim().split(" ")[0] || "";
-      const message = "Oi" + (firstName ? ", " + firstName : "") + "! Este é o seu convite para entrar no app da escola de surf: " + link +
-        "\nToque no link, informe este mesmo e-mail e crie uma senha. Código, se pedir: " + formatCode(code);
+      const email = String($("studentInviteEmail")?.value || "").trim().toLowerCase();
+      const message = "Oi" + (firstName ? ", " + firstName : "") + "! 🤙 Seu convite para o app da escola de surf (suas aulas, pacote e pagamentos):\n👉 " + link +
+        "\n\n1️⃣ Toque no link\n2️⃣ Use este e-mail: " + (email || "o mesmo que você passou para a escola") + "\n3️⃣ Crie uma senha e pronto: já entra, sem precisar abrir e-mail.\n\nVale por 7 dias. Depois é só entrar com o mesmo e-mail e senha em qualquer aparelho." +
+        "\nCódigo, se pedir: " + formatCode(code);
       $("studentInviteCode").value = formatCode(code);
       $("studentInviteLink").value = link;
       $("studentInviteFor").textContent = "Convite de " + studentName + ". Vale por 7 dias e serve uma vez só.";
