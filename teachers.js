@@ -40,7 +40,7 @@
   let loading = false;
   let absAvailable = true;
 
-  // ------------------------------------------------------------------ ausências (043)
+  // ------------------------------------------------------------------ ausências (045)
   const ddmm = iso => { const [y, m, d] = String(iso).split("-"); return d + "/" + m; };
   const ddmmyy = iso => { const [y, m, d] = String(iso).split("-"); return d + "/" + m + "/" + y; };
   const todayIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -198,6 +198,8 @@
           '<button class="primary" type="button" data-tch-save-rates>Salvar valores</button>' : '<p class="note">Edite os valores em Ajustes → Equipe.</p>') +
         '<p class="note">Este mês: ' + plural(t.lessons_month || 0, "aula dada", "aulas dadas") + " · " + plural(t.lessons_upcoming || 0, "aula marcada", "aulas marcadas") + " · " + plural(t.lessons_done || 0, "aula", "aulas") + " no total.</p></div>" +
 
+      // 044: professor especial (preços próprios e motivos) — preenchido por teacher-special.js
+      '<div class="panel pkg-block tsp-block" id="tchSpecialBlock" data-teacher="' + esc(t.teacher_id) + '" hidden></div>' +
       '<div class="panel pkg-block"><h3>App do professor</h3>' +
         (t.has_app ? '<p class="note">' + esc(t.name.split(" ")[0]) + " já usa o app: vê as aulas dele, os alunos e quanto vai receber.</p>" + appStatus(t) +
           '<button class="primary" type="button" data-tch-howto>Mandar instruções pelo WhatsApp</button>' +
@@ -209,6 +211,7 @@
       '<div class="panel pkg-block"><button type="button" class="danger-link" data-tch-remove>Excluir professor da equipe</button>' +
         '<p class="note">Aulas e pagamentos antigos continuam guardados. Se ele tiver aula marcada ou valor a receber, o app avisa antes.</p></div>';
     renderAbsences();
+    document.dispatchEvent(new CustomEvent("kwmt:teacher-sheet", { detail: { teacher_id: t.teacher_id } }));
   }
 
   // "Anos de surf": aceita há quantos anos surfa (ex.: 20) ou o ano em que começou (ex.: 2005)

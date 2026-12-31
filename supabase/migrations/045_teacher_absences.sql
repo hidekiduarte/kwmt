@@ -1,4 +1,4 @@
--- 043_teacher_absences.sql
+-- 045_teacher_absences.sql
 -- KWMT · Professor ausente por um período (férias, viagem, campeonato, doença…).
 --
 -- O dono marca "de tal dia até tal dia" (dias inteiros, horário de São Paulo). Durante a ausência:

@@ -40,7 +40,8 @@
     const credits=p=>({used:Number(p.lessons_used||0),scheduled:reserved[p.id]||0,pending:pending[p.id]||0,
       left:Math.max(0,Number(p.lessons_purchased)-Number(p.lessons_used||0)-(reserved[p.id]||0)-(pending[p.id]||0))});
     option($("studentTeacher"),"Escolha o professor",teachers.data,x=>x.name);
-    option($("studentLessonType"),"Escolha a modalidade",types.data,x=>x.name+" · "+x.duration_minutes+" min");
+    /* Aulas de 30 min: só o proprietário marca (no painel da escola). Aluno e público não veem essa opção. */
+    option($("studentLessonType"),"Escolha a modalidade",(types.data||[]).filter(x=>Number(x.duration_minutes)>30),x=>x.name+" · "+x.duration_minutes+" min");
     option($("studentLocation"),"Escolha o local",locations.data,x=>x.location_name+" · "+x.city+"/"+x.state);
     const activePackages=(packages.data||[]).filter(p=>credits(p).left>0&&(!p.expires_at||new Date(p.expires_at)>new Date()));
     $("studentPackage").replaceChildren(new Option("Aula avulsa / sem pacote",""));

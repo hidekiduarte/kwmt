@@ -81,6 +81,16 @@ section{position:relative}
 .who h2 span{color:var(--red);display:block}
 .poster{position:relative;border-radius:16px;overflow:hidden;margin-top:22px;max-width:320px}
 .poster img{width:100%;aspect-ratio:9/14;object-fit:cover}
+.poster-wide{max-width:480px}
+.ath-gal{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.ath-gal figure{margin:0}
+.ath-gal img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:16px;display:block;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.ath-gal figcaption{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.35}
+@media (hover:hover){.ath-gal img:hover{transform:scale(1.03)}}
+@media (max-width:900px){.ath-gal{grid-column:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ath-gal figcaption{font-size:11px}}
+@media (max-width:520px){.ath-gal{grid-template-columns:1fr 1fr}.ath-gal figure:first-child{grid-column:1/-1}.ath-gal figure:first-child img{aspect-ratio:4/3}}
+.dna img.dna-wide{width:380px;aspect-ratio:auto;height:auto}
+@media (max-width:900px){.dna img.dna-wide{width:100%;max-width:420px}}.poster-wide img{aspect-ratio:auto;height:auto}
 figure{margin:0}
 figcaption{color:#777;font-size:13px;margin-top:8px}
 .who p{color:#333;font-size:17px;margin:0 0 18px}
@@ -250,10 +260,166 @@ footer a{color:#999}
   .bora,.review{padding:22px}
 }
 </style>
+<style id="visual-gl">
+/* ===== Visual Gustavo Lucas: azul-escuro, preto e vermelho ===== */
+:root{--bg:#04070D;--navy:#0A1830;--navy2:#0F2547;--card:rgba(15,37,71,.38);--line:rgba(255,255,255,.09);--red:#E11D2E;--red2:#FF3B4D;--ink:#F5F7FB;--muted:#9AA6BA;--glass:rgba(12,28,56,.42);--sp:clamp(96px,12vw,168px)}
+body{background:radial-gradient(1200px 700px at 85% -10%,rgba(15,37,71,.55),transparent 60%),var(--bg)}
+.wrap{width:min(1200px,calc(100% - clamp(40px,8vw,112px)))}
+/* vidro fosco */
+.top,.stats,.icard,.wins li,.dates a,.box,.cancel,.ctile,.pillar,.card,.bora,.review,.sgrid li,.dna{background:var(--glass)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 50px -30px rgba(0,0,0,.8)}
+.top{background:rgba(4,7,13,.55)!important;border-width:0 0 1px!important}
+/* botões e hover */
+.btn{border-radius:999px;padding:15px 26px;transition:transform .35s cubic-bezier(.2,.7,.1,1),box-shadow .35s,background .35s,color .35s}
+.btn:not(.ghost):not(.gold):not(.green){background:var(--red);color:#fff;box-shadow:0 10px 30px -10px rgba(225,29,46,.7)}
+.btn:not(.ghost):not(.gold):not(.green):hover{background:var(--red2);transform:translateY(-2px);box-shadow:0 16px 40px -12px rgba(225,29,46,.9)}
+.btn.ghost{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px)}
+.btn.ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+.btn.sm{padding:10px 18px;font-size:14px;margin-top:10px;width:max-content}
+.top .btn{padding:8px 16px}
+.icard,.wins li,.dates a,.ctile,.pillar,.card,.sgrid li{transition:transform .45s cubic-bezier(.2,.7,.1,1),border-color .45s,box-shadow .45s}
+.icard:hover,.wins li:hover,.dates a:hover,.ctile:hover,.pillar:hover,.card:hover,.sgrid li:hover{transform:translateY(-4px);border-color:rgba(225,29,46,.45)!important;box-shadow:0 24px 60px -28px rgba(225,29,46,.55)}
+.gal button,.tgal button,.ath .ph,.poster,.lesson figure img{border-radius:20px}
+.gal button img,.tgal button img{transition:transform 1s cubic-bezier(.2,.7,.1,1),filter .6s}
+.gal button:hover img,.tgal button:hover img{transform:scale(1.06);filter:saturate(1.1)}
+a:not(.btn){transition:color .25s}
+.topnav .enter:hover,.foot a:hover{color:var(--red2)}
+/* hero */
+.hero{min-height:min(920px,100svh);padding:clamp(96px,12vh,140px) 0 clamp(140px,16vh,180px)}
+.hero-bg{filter:grayscale(1) sepia(.4) hue-rotate(185deg) saturate(1.6) brightness(.75)}
+.hero-bg::after{background:linear-gradient(100deg,rgba(4,7,13,.96) 0%,rgba(6,14,30,.82) 48%,rgba(10,24,48,.55) 100%),linear-gradient(0deg,var(--bg) 0%,rgba(4,7,13,0) 45%)}
+.hero .wrap{grid-template-columns:1.1fr .9fr;gap:clamp(40px,6vw,96px)}
+.hero h1{font-size:clamp(60px,9.5vw,128px);letter-spacing:-.005em}
+.hero h1 .red{color:var(--red)}
+.hero p.lead{font-size:clamp(17px,1.4vw,20px);color:#C9D2E1;max-width:520px;margin:28px 0 36px}
+.hero .acts{gap:14px}
+.hero-mark{position:relative;justify-self:center;display:grid;place-items:center}
+.hero-glow{position:absolute;width:120%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(225,29,46,.35),rgba(15,37,71,.35) 45%,transparent 70%);filter:blur(30px)}
+.hero-logo{position:relative;width:min(100%,400px);filter:drop-shadow(0 30px 60px rgba(0,0,0,.7))}
+.wave path{stroke:var(--red)}
+/* números como faixa de vidro sobre o hero */
+.stats{position:relative;z-index:2;margin:-96px auto 0;width:min(1200px,calc(100% - clamp(40px,8vw,112px)));border-radius:24px;overflow:hidden}
+.stats .wrap{width:100%;padding:0 12px}
+.stat{padding:30px 24px!important;border-color:var(--line)!important}
+.stat .num{font-size:48px}
+/* espaço negativo e grid */
+.water,.who,.athletes,.lesson,.trips,.does,.steps,.reel{padding:var(--sp) 0}
+.sec-head,.athletes .intro,.reel .intro{margin-bottom:48px}
+.lesson h2,.does h2{margin-bottom:48px}
+.gal{grid-template-rows:300px 300px;gap:16px}
+.cards,.lgrid,.dates,.cgrid,.sgrid{gap:20px}
+.light{background:linear-gradient(180deg,var(--navy) 0%,#081428 100%);color:var(--ink)}
+.light p,.who p,.card p,.dna p,.pillar span{color:#C3CCDB!important}
+.pillar strong,.card h3,.dna h3{color:#fff!important}
+.light .eyebrow,.pillars .eyebrow,.dna .eyebrow,figcaption{color:var(--muted)!important}
+.card.black{background:linear-gradient(160deg,var(--red),#9E0F1E)!important;border-color:transparent!important}
+.card.black p{color:#FFE3E6!important}
+.card.black a.btn{background:#fff!important;color:#04070D!important;box-shadow:none}
+.marquee{background:#04070D;border-color:var(--line)}
+.mtrack span.o{-webkit-text-stroke:1px #2A3B5C}
+.sgrid li{padding:26px 24px!important;border-radius:20px}
+.icard,.wins li,.dates a,.ctile,.pillar,.card,.box,.cancel,.bora,.review,.dna{border-radius:20px!important}
+/* rodapé */
+.foot{border-top:1px solid var(--line);background:linear-gradient(180deg,#04070D,#060E1C);padding:clamp(72px,9vw,120px) 0 32px;color:var(--muted);font-size:15px}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:clamp(32px,5vw,72px)}
+.foot-brand img{width:104px;height:auto;margin-bottom:18px}
+.foot-brand p{max-width:300px;margin:0;line-height:1.7}
+.foot-site{display:inline-flex;align-items:center;gap:8px;margin-top:18px;color:#fff!important;font-weight:600;letter-spacing:.01em;border-bottom:1px solid rgba(225,29,46,.6);padding-bottom:3px}
+.foot-site svg{width:16px;height:16px;color:var(--red)}
+.foot-col{display:flex;flex-direction:column;gap:10px}
+.foot-col h4{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.06em;color:#fff;font-size:18px;margin:0 0 8px}
+.foot a{color:#C3CCDB;text-decoration:none}
+.foot-bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:clamp(56px,7vw,96px);padding-top:24px;border-top:1px solid var(--line);font-size:13px}
+.hero-logo{height:auto}
+@media (max-width:900px){.foot-grid{grid-template-columns:1fr 1fr}.hero .wrap{grid-template-columns:1fr;gap:28px}.hero-mark{order:-1;justify-self:start}.hero-logo{width:150px}.hero-glow{width:160%}.stats{margin-top:-60px}.hero{padding-top:56px}}
+@media (max-width:600px){.foot-grid{grid-template-columns:1fr}.stats{width:calc(100% - 32px);margin-top:-48px}.gal{grid-template-rows:280px 170px 170px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<style id="ath-fosco">
+/* Atletas: foto de fundo em preto e branco + painéis foscos */
+.athletes{position:relative;isolation:isolate;overflow:hidden}
+.athletes::before{content:"";position:absolute;inset:-20px;z-index:-2;background:url(/site/gl/trip-manobra.webp) center/cover no-repeat fixed;filter:grayscale(1) contrast(1.1) brightness(.8)}
+.athletes::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,7,14,.6),rgba(4,7,14,.38) 45%,rgba(4,7,14,.66))}
+.athletes .intro{border-bottom:0!important}
+.athletes .ath{background:rgba(14,18,28,.42);-webkit-backdrop-filter:blur(22px) saturate(1.1);backdrop-filter:blur(22px) saturate(1.1);border:1px solid rgba(255,255,255,.13)!important;border-radius:26px;padding:28px;margin:0 0 26px;box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);align-items:start}
+.athletes .ath:last-child{margin-bottom:0}
+.athletes .ath .ph{max-width:none}
+.athletes .ath .ph img{aspect-ratio:4/5;height:auto}
+.athletes .wins li{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.1)!important}
+.ath-gal{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:4px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}
+.ath-gal figure{position:relative;margin:0;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ath-gal img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:0;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.ath-gal figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:34px 14px 12px;font-size:12.5px;font-weight:600;line-height:1.35;color:#fff!important;background:linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,0))}
+@media (hover:hover){.ath-gal figure:hover img{transform:scale(1.05)}}
+@media (min-width:901px){
+ .athletes .ath{grid-template-columns:320px 1fr;grid-template-areas:"ph meta" "ph name" "ph pill" "ph wins" "gal gal";grid-template-rows:auto auto auto 1fr auto;column-gap:36px;row-gap:0}
+ .athletes .ath>div:first-child{display:contents}
+ .athletes .ath .ph{grid-area:ph}
+ .athletes .ath .meta{grid-area:meta;margin-top:4px}
+ .athletes .ath h3{grid-area:name}
+ .athletes .ath .pill{grid-area:pill;justify-self:start;margin:6px 0 18px}
+ .athletes .ath .wins{grid-area:wins;margin:0;align-self:start}
+ .athletes .ath .ath-gal{grid-area:gal;margin-top:24px}
+}
+@media (max-width:900px),(hover:none){.athletes::before{background-attachment:scroll;background-size:auto 100vh;background-repeat:repeat-y}}
+@media (max-width:900px){.athletes .ath{padding:18px;border-radius:22px}.ath-gal{gap:10px}.ath-gal figcaption{font-size:11px;padding:26px 10px 9px}}
+@media (max-width:520px){.ath-gal{grid-template-columns:1fr 1fr}.ath-gal figure:first-child{grid-column:1/-1}.ath-gal figure:first-child img{aspect-ratio:4/3}}
+</style>
+<style id="gl-interact">
+/* ===== Quiz ===== */
+.quizsec{padding:var(--sp,120px) 0 40px;position:relative}
+.quizsec .intro h2{font-size:clamp(44px,6.5vw,72px);color:#fff;line-height:.95;margin:6px 0 0}
+.quizsec .intro h2 .hl,.quizsec .intro h2 .hl *{color:var(--red2,#FF3B4D);font-style:normal}
+.qz-card{position:relative;margin-top:28px;padding:30px;border-radius:28px;background:linear-gradient(160deg,rgba(15,37,71,.55),rgba(4,7,13,.6));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+.qz-card::before{content:"";position:absolute;inset:-40% -10% auto auto;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(225,29,46,.28),transparent 65%);pointer-events:none;animation:qzGlow 9s ease-in-out infinite alternate}
+@keyframes qzGlow{to{transform:translate(-180px,140px) scale(1.2)}}
+.qz-top{display:flex;align-items:center;gap:14px;margin-bottom:22px;position:relative}
+.qz-count{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.qz-bar{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.qz-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#E11D2E,#FF7A45,#FFD166);transition:width .5s cubic-bezier(.16,1,.3,1)}
+.qz-back{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer}
+.qz-step h3,.qz-result h3{font-size:clamp(24px,3.2vw,34px);margin:0 0 18px;color:#fff}
+.qz-step{animation:qzIn .45s cubic-bezier(.16,1,.3,1)}
+@keyframes qzIn{from{opacity:0;transform:translateX(26px)}}
+.qz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.qz-opt{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;padding:22px 20px;border-radius:20px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font:inherit;transition:background .25s,border-color .25s,transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s;overflow:hidden}
+.qz-opt:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}
+.qz-opt:focus-visible{outline:3px solid #FFD166;outline-offset:3px}
+.qz-opt[aria-pressed=true]{border-color:#FF3B4D;background:rgba(225,29,46,.18);box-shadow:0 0 0 1px #FF3B4D,0 14px 40px rgba(225,29,46,.3)}
+.qz-opt.pop{animation:qzPop .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes qzPop{50%{transform:scale(1.06)}}
+.qz-e{font-size:34px;line-height:1;margin-bottom:6px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.qz-opt:hover .qz-e{transform:scale(1.2) rotate(-8deg)}
+.qz-opt strong{font-size:18px}.qz-opt small{color:var(--muted);font-size:13.5px}
+.qz-result{animation:qzIn .5s cubic-bezier(.16,1,.3,1)}
+.qz-tag{display:inline-block;padding:6px 12px;border-radius:99px;background:rgba(255,209,102,.14);color:#FFD166;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.qz-text{color:#C3CCDB;font-size:17px;max-width:620px;margin:0 0 22px}
+.qz-acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.qz-again{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:10px}
+@media (max-width:700px){.qz-card{padding:20px;border-radius:22px}.qz-grid{grid-template-columns:1fr;gap:10px}.qz-opt{grid-template-columns:auto 1fr;column-gap:14px;padding:16px}.qz-e{grid-row:1/3;font-size:30px;margin:0;align-self:center}}
+/* ===== Contagem da trip ===== */
+.trip-count{display:grid;grid-template-columns:1fr auto auto;gap:26px;align-items:center;margin:34px 0 10px;padding:24px 28px;border-radius:24px;background:linear-gradient(120deg,rgba(225,29,46,.22),rgba(15,37,71,.5));border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.trip-count[hidden]{display:none}
+.tc-place{font-family:Anton,Impact,sans-serif;font-size:clamp(30px,4vw,46px);text-transform:uppercase;color:#fff;line-height:1}
+.tc-clock{display:flex;gap:10px}
+.tc-clock span{display:grid;justify-items:center;min-width:70px;padding:12px 8px;border-radius:16px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}
+.tc-clock b{font-family:Anton,Impact,sans-serif;font-size:32px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.tc-clock small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+@media (max-width:900px){.trip-count{grid-template-columns:1fr;gap:16px;padding:20px}.tc-clock span{flex:1;min-width:0}.tc-clock b{font-size:26px}}
+/* ===== Fotos dos atletas ampliam ===== */
+.ag-zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.ath-gal figcaption{pointer-events:none}
+/* ===== Cartões que reagem ===== */
+.tilt-on{transition:transform .12s linear!important;position:relative;will-change:transform}
+.tilt-on::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.18),transparent 55%);z-index:3}
+.btn{transition:translate .25s cubic-bezier(.16,1,.3,1),transform .25s,box-shadow .25s,background .25s}
+.rise{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+.rise.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.qz-card::before,.qz-step,.qz-result{animation:none}}
+</style>
 </head>
-<body>
+<body data-fx="manual">
 <header class="top"><div class="wrap">
-  <a class="brand" href="#inicio"><img src="/site/gl/logo-96.png" alt=""><b>GUSTAVO LUCAS</b></a>
+  <a class="brand" href="#inicio"><img src="/site/gl/marca-128.png" alt=""><b>GUSTAVO LUCAS</b></a>
   <nav class="topnav"><a class="enter" href="/login.html">Entrar</a><a class="btn" data-book href="#agendar">Agendar aula</a></nav>
 </div></header>
 
@@ -261,19 +427,19 @@ footer a{color:#999}
 <!-- ===== Abertura ===== -->
 <section class="hero">
   <div class="hero-bg" aria-hidden="true"></div>
-  <svg class="hero-v" viewBox="0 0 100 120" aria-hidden="true"><path d="M2 0 L50 110 L98 0" fill="none" stroke="#fff" stroke-width="7"/></svg>
+  
   <div class="wrap">
     <div>
       <p class="eyebrow">Surf Coach · Litoral Norte · SP</p>
-      <h1 class="display">Do primeiro<br>drop ao pódio.</h1>
+      <h1 class="display">Do primeiro<br>drop <span class="red">ao pódio.</span></h1>
       <p class="lead">Treinador de surf no Litoral Norte de São Paulo. Prepara atletas profissionais e ensina quem está começando com o mesmo método: leitura do mar, posicionamento e a prancha certa para cada surfista.</p>
       <div class="acts">
         <a class="btn" data-book href="#agendar">Agendar aula <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="link" href="#quem-e">Conheça o Gustavo</a>
+        <a class="btn ghost" href="#quem-e">Conheça o Gustavo</a>
       </div>
       <p class="hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Segunda a domingo · 8h às 17h</p>
     </div>
-    <img class="hero-logo" src="/site/gl/logo.png" alt="Logo Gustavo Lucas Surf Coach">
+    <div class="hero-mark"><span class="hero-glow" aria-hidden="true"></span><img class="hero-logo" src="/site/gl/marca.png" alt="Logo Gustavo Lucas Surf Coach" width="360" height="381"></div>
   </div>
   <svg class="wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C 360 0, 720 40, 1080 14 S 1440 10, 1440 10" fill="none" stroke="#d0102e" stroke-width="2"/></svg>
 </section>
@@ -300,7 +466,7 @@ footer a{color:#999}
 <section class="light who" id="quem-e"><div class="wrap">
   <div>
     <h2 class="display">Quem é <span>Gustavo Lucas</span></h2>
-    <figure class="poster"><img src="/site/gl/gustavo.webp" alt="Gustavo Lucas, treinador de surf, no Dream Tour Floripa" loading="lazy"><figcaption>Gustavo no Dream Tour Floripa</figcaption></figure>
+    <figure class="poster poster-wide"><img src="/site/gl/gustavo-time.webp" width="960" height="943" alt="Gustavo Lucas, agachado no centro com a camisa do Dream Tour Floripa, com os atletas do time e os troféus: Dream Tour, WS Surf Pro 2025, Maresias Shootout e Navegantes Festival" loading="lazy"><figcaption>Gustavo e o time, com os troféus da temporada</figcaption></figure>
   </div>
   <div>
     <p>Gustavo Lucas treina surfistas no Litoral Norte de São Paulo e já formou muitos atletas. Hoje o time fixo tem Renan Pulga, vice-campeão brasileiro em 2025, e Pedro Dib, surfista profissional.</p>
@@ -345,6 +511,11 @@ footer a{color:#999}
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Campeão · Taça Brasil de Surfe, Regência/ES</b><small>21/09/2025 · 12,16 pontos na final · <a href="https://www.cbsurf.org.br/noticia/1156/mayara-zampieri-e-renan-pulga-campeoes-do-cbsurf-taca-brasil-ms-regencia-surf-pro" target="_blank" rel="noopener">ver resultado</a></small></div></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Vice · Circuito Sebastianense 2026, Profissional</b><small>2ª etapa · Praia da Baleia · out/2026 · <a href="https://www.rota55.com.br/brasil/2026/10/2a-etapa-do-circuito-sebastianense-de-surf-eleva-o-nivel-e-conta-com-disputas-marcantes-na-praia-da-baleia/" target="_blank" rel="noopener">ver resultado</a></small></div></li>
     </ul>
+    <div class="ath-gal" data-gallery="renan" aria-label="Fotos do Renan Pulga com o Gustavo">
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/renan-ubatuba.webp" width="900" height="823" alt="Gustavo e Renan Pulga na praia de Itamambuca com a placa de 3º lugar da Taça Brasil Ubatuba Pro 2025" loading="lazy"></button><figcaption>3º lugar · Taça Brasil Ubatuba Pro 2025, Itamambuca</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/renan-regencia.webp" width="900" height="758" alt="Renan Pulga carregado nos ombros pelos amigos, comemorando na Taça Brasil em Regência" loading="lazy"></button><figcaption>Comemoração na Taça Brasil, Regência/ES</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/renan-dreamtour.webp" width="736" height="763" alt="Renan Pulga dando entrevista com a prancha no Dream Tour em Ipojuca, Pernambuco" loading="lazy"></button><figcaption>Entrevista no Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
+    </div>
   </article>
 
   <article class="ath">
@@ -357,6 +528,11 @@ footer a{color:#999}
     <ul class="wins">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>Vice-campeão · Taça Brasil de Surfe, Regência/ES</b><small>21/09/2025 · final contra o Renan Pulga · <a href="https://www.cbsurf.org.br/noticia/1156/mayara-zampieri-e-renan-pulga-campeoes-do-cbsurf-taca-brasil-ms-regencia-surf-pro" target="_blank" rel="noopener">ver resultado</a></small></div></li>
     </ul>
+    <div class="ath-gal" data-gallery="pedro" aria-label="Fotos do Pedro Dib">
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/pedro-regencia.webp" width="900" height="769" alt="Pedro Dib no pódio erguendo o troféu de 2º lugar da Taça Brasil em Regência, com a prancha" loading="lazy"></button><figcaption>2º lugar · Taça Brasil, Regência/ES</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/pedro-itacare.webp" width="900" height="822" alt="Pedro Dib dando entrevista com a prancha no Itacaré Surf Festival, Bahia" loading="lazy"></button><figcaption>Entrevista no Itacaré Surf Festival, BA</figcaption></figure>
+      <figure><button type="button" class="ag-zoom" aria-label="Ampliar foto"><img src="/site/gl/pedro-dreamtour.webp" width="696" height="730" alt="Pedro Dib sentado na areia olhando o mar, com a lycra do Dream Tour em Ipojuca" loading="lazy"></button><figcaption>Dream Tour, Ipojuca/PE · 2025</figcaption></figure>
+    </div>
   </article>
 
   <article class="ath">
@@ -411,6 +587,9 @@ footer a{color:#999}
       <button type="button"><img src="/site/gl/trip-manobra.webp" alt="Manobra numa onda nas Maldivas" loading="lazy"></button>
     </div>
   </div>
+  <div class="trip-count" id="tripCount" hidden><div><p class="eyebrow">Contagem para a próxima trip</p><strong class="tc-place"></strong></div>
+    <div class="tc-clock" aria-label="Tempo até a saída"><span><b data-u="d">0</b><small>dias</small></span><span><b data-u="h">00</b><small>horas</small></span><span><b data-u="m">00</b><small>min</small></span><span><b data-u="s">00</b><small>seg</small></span></div>
+    <a class="btn tc-go" href="#" target="_blank" rel="noopener">Quero minha vaga</a></div>
   <h3 class="display">Próximas saídas 2027</h3>
   <ul class="dates" id="tripDates"></ul>
   <div class="box"><div><strong>Outro destino ou dúvida?</strong><span>Fala com a escola pelo WhatsApp.</span></div>
@@ -427,7 +606,7 @@ footer a{color:#999}
     <div class="card"><h3 class="display">Consultoria de pranchas</h3><p>Prancha sob encomenda com o seu DNA: o Gustavo observa o seu surf e traduz tudo para o shaper. Sem custo a mais.</p><a data-wa="Oi! Vi no site e quero saber como funciona a consultoria de pranchas com o Gustavo. 🤙" href="#" target="_blank" rel="noopener">Ver como funciona <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
   </div>
   <div class="dna">
-    <img src="/site/gl/consultoria.webp" alt="Gustavo explicando a consultoria de pranchas, com pranchas atrás" loading="lazy">
+    <img class="dna-wide" src="/site/gl/pranchas.webp" width="736" height="750" alt="Gustavo Lucas ao lado de seis pranchas Surface de vários modelos, encostadas num portão verde" loading="lazy">
     <div><p class="eyebrow">Consultoria de pranchas</p><h3 class="display">Sua prancha, com o seu DNA</h3>
       <p>Prancha sob encomenda com o seu DNA: o Gustavo observa o seu surf e traduz tudo para o shaper. Sem custo a mais.</p>
       <a class="btn dark" data-wa="Oi! Vi no site e quero saber como funciona a consultoria de pranchas com o Gustavo. 🤙" href="#" target="_blank" rel="noopener">Ver como funciona <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
@@ -438,6 +617,24 @@ footer a{color:#999}
 <section class="marquee" aria-label="Ondas por onde passou"><div class="mtrack" id="mtrack"></div></section>
 
 <!-- ===== Como agendar ===== -->
+<section class="quizsec" id="teste"><div class="wrap">
+  <div class="intro"><p class="eyebrow">Teste rápido · 3 toques</p><h2 class="display">Qual aula combina <em class="hl">com você?</em></h2></div>
+  <div class="qz-card" id="quiz">
+    <div class="qz-top"><button type="button" class="qz-back" hidden aria-label="Voltar">←</button><span class="qz-count">Pergunta 1 de 3</span><span class="qz-bar"><i></i></span></div>
+    <div class="qz-step" data-key="nivel"><h3>Como está o seu surf hoje?</h3><div class="qz-grid">
+      <button type="button" class="qz-opt" data-v="nunca" aria-pressed="false"><span class="qz-e" aria-hidden="true">🌱</span><strong>Nunca surfei</strong><small>Quero o primeiro drop</small></button><button type="button" class="qz-opt" data-v="empe" aria-pressed="false"><span class="qz-e" aria-hidden="true">🏄</span><strong>Já fico em pé</strong><small>Mas ainda na espuma</small></button><button type="button" class="qz-opt" data-v="onda" aria-pressed="false"><span class="qz-e" aria-hidden="true">🌊</span><strong>Já pego onda</strong><small>Quero manobrar</small></button></div></div>
+    <div class="qz-step" data-key="quem" hidden><h3>Quem vai surfar?</h3><div class="qz-grid">
+      <button type="button" class="qz-opt" data-v="adulto" aria-pressed="false"><span class="qz-e" aria-hidden="true">🙋</span><strong>Eu, adulto</strong><small>A partir de 16 anos</small></button><button type="button" class="qz-opt" data-v="crianca" aria-pressed="false"><span class="qz-e" aria-hidden="true">🧒</span><strong>Uma criança</strong><small>Com responsável</small></button><button type="button" class="qz-opt" data-v="familia" aria-pressed="false"><span class="qz-e" aria-hidden="true">👨‍👩‍👧</span><strong>Família ou grupo</strong><small>Todo mundo junto</small></button></div></div>
+    <div class="qz-step" data-key="obj" hidden><h3>O que você quer?</h3><div class="qz-grid">
+      <button type="button" class="qz-opt" data-v="diversao" aria-pressed="false"><span class="qz-e" aria-hidden="true">😎</span><strong>Me divertir</strong><small>Curtir o mar com segurança</small></button><button type="button" class="qz-opt" data-v="evoluir" aria-pressed="false"><span class="qz-e" aria-hidden="true">📈</span><strong>Evoluir rápido</strong><small>Ver progresso a cada aula</small></button><button type="button" class="qz-opt" data-v="competir" aria-pressed="false"><span class="qz-e" aria-hidden="true">🏆</span><strong>Competir</strong><small>Treino de atleta</small></button></div></div>
+    <div class="qz-result" hidden aria-live="polite">
+      <span class="qz-tag"></span><h3 class="display qz-title"></h3><p class="qz-text"></p>
+      <div class="qz-acts"><a class="btn" data-book href="#agendar">Agendar esta aula <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn green qz-wa" href="#" target="_blank" rel="noopener">Perguntar no WhatsApp</a>
+      <button type="button" class="qz-again">Refazer o teste</button></div>
+    </div>
+  </div>
+</div></section>
 <section class="steps" id="agendar"><div class="wrap">
   <div class="still"><p class="eyebrow">Ainda na água</p><b>Circuito Sebastianense 2026 · Master</b><span>4º lugar na 2ª etapa, Praia da Baleia</span></div>
   <p class="eyebrow" style="margin-top:50px">Como agendar</p>
@@ -455,10 +652,34 @@ footer a{color:#999}
 </div></section>
 </main>
 
-<footer><div class="wrap">
-  <span>Escola Gustavo Lucas Surf Coach · Litoral Norte · SP</span>
-  <span><a href="/login.html">Área do aluno e do professor</a> · <a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a> · <a href="https://share.google/PxwKSO26Sk5ywsZHE" target="_blank" rel="noopener">Avaliar no Google</a> · <a data-wa="Oi! Vi no site da escola. 🤙" href="#" target="_blank" rel="noopener">WhatsApp</a></span>
-</div></footer>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img src="/site/gl/marca.png" alt="Gustavo Lucas Surf Coach" width="120" height="127" loading="lazy">
+      <p>Do primeiro drop ao pódio. Aulas e treinos de surf no Litoral Norte de São Paulo.</p>
+      <a class="foot-site" href="https://www.gustavolucasurfcoach.com.br" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>www.gustavolucasurfcoach.com.br</a>
+    </div>
+    <nav class="foot-col" aria-label="Navegação do rodapé">
+      <h4>Navegação</h4>
+      <a href="#quem-e">Quem é o Gustavo</a><a href="#video">Vídeo</a><a href="#trips">Surf trips</a><a href="#agendar">Como agendar</a>
+    </nav>
+    <div class="foot-col">
+      <h4>Contato</h4>
+      <a href="#agendar" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="https://instagram.com/gustavo_lucas_surf_coach" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://share.google/PxwKSO26Sk5ywsZHE" target="_blank" rel="noopener">Avaliar no Google</a>
+    </div>
+    <div class="foot-col">
+      <h4>Horário</h4>
+      <span>Segunda a domingo</span><span>8h às 17h</span><span>Litoral Norte · SP</span>
+      <a class="btn red sm" data-book href="#agendar">Agendar aula</a>
+    </div>
+  </div>
+  <div class="wrap foot-bar">
+    <span>© <span data-year>2026</span> Escola Gustavo Lucas Surf Coach · www.gustavolucasurfcoach.com.br</span>
+    <span><a href="/login.html">Área do aluno e do professor</a> · <a href="/privacidade.html">Privacidade</a></span>
+  </div>
+</footer>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
   <img id="lbImg" alt=""><p id="lbCap"></p>
@@ -510,6 +731,7 @@ footer a{color:#999}
   // Surf trips: só mostra as que ainda não passaram
   const today = new Date().toISOString().slice(0, 10);
   const next = TRIPS.filter(t => t.date >= today);
+  window.GL_TRIPS = next;
   document.getElementById("tripDates").innerHTML = next.map(t => {
     const [y, m, d] = t.date.split("-").map(Number), dd = String(d).padStart(2, "0"), mm = String(m).padStart(2, "0");
     const msg = "Oi! Vi no site e quero ir na surf trip pra " + t.place + " (saída " + dd + "/" + mm + "/" + y + "). Pode me passar os detalhes? 🤙";
@@ -557,5 +779,48 @@ footer a{color:#999}
   document.addEventListener("keydown", e => { if (lb.hidden) return; if (e.key === "Escape") close(); if (e.key === "ArrowLeft") show(idx - 1); if (e.key === "ArrowRight") show(idx + 1); });
 })();
 </script>
+<script src="/gl-interact.js?v=1" defer></script><script src="/vendor/motion-15.0.3.js" defer></script><script src="/fx.js?v=4" defer></script>
+<script defer>
+/* Animações com Motion (a biblioteca do Framer Motion para sites sem React).
+   Desligadas quando o aparelho pede menos movimento. */
+addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
+  const M=window.Motion; if(!M||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const {animate,inView,stagger,scroll}=M, ease=[.2,.7,.1,1];
+  // hero: entrada em sequência (título palavra por palavra)
+  window.KWMTfx&&KWMTfx.revealTitle(document.querySelector('.hero h1'),.15);
+  animate('.hero .wrap > div > *',{opacity:[0,1],y:[24,0],filter:['blur(4px)','blur(0px)']},{duration:1,delay:stagger(.1),ease});
+  animate('.hero-mark',{opacity:[0,1],scale:[.92,1],rotate:[-4,0]},{duration:1.4,delay:.3,ease});
+  animate('.hero-logo',{y:[0,-12,0]},{duration:6,repeat:Infinity,ease:'easeInOut',delay:1.6});
+  animate('.stats',{opacity:[0,1],y:[40,0]},{duration:1,delay:.6,ease});
+  // fundo do hero com parallax e zoom lento ao rolar
+  const hero=document.querySelector('.hero');
+  if(hero){ scroll(animate('.hero-bg',{y:[0,180],scale:[1.04,1.12]},{ease:'linear'}),{target:hero,offset:['start start','end start']});
+            scroll(animate('.hero .wrap',{opacity:[1,.2],y:[0,-60]},{ease:'linear'}),{target:hero,offset:['start start','end start']}); }
+  // barra vermelha de progresso da leitura
+  scroll(animate('.fx-progress',{scaleX:[0,1]},{ease:'linear'}));
+  // títulos das seções sobem palavra por palavra
+  document.querySelectorAll('section:not(.hero) h2.display').forEach(h=>inView(h,()=>window.KWMTfx&&KWMTfx.revealTitle(h),{amount:.4}));
+  // fotos das galerias com leve parallax
+  document.querySelectorAll('.gal button img,.tgal button img').forEach(img=>scroll(animate(img,{y:['-6%','6%'],scale:[1.12,1.12]},{ease:'linear'}),{target:img.parentElement,offset:['start end','end start']}));
+  // cabeçalho de vidro mais forte ao rolar
+  const top=document.querySelector('.top'); addEventListener('scroll',()=>top&&top.classList.toggle('scrolled',scrollY>30),{passive:true});
+  // seções: títulos, cartões e fotos aparecem em sequência
+  document.querySelectorAll('main section:not(.hero):not(.stats):not(.marquee), .foot').forEach(sec=>{
+    const items=[...sec.querySelectorAll('.eyebrow,h2,h3,.lead,.icard,.wins li,.dates li,.ctile,.pillar,.card,.sgrid li,.bora,.review,.box,.dna,.foot-col,.foot-brand,.sec-head small')].filter(e=>!e.closest('.card .x'));
+    const imgs=[...sec.querySelectorAll('.gal button,.tgal button,.ath .ph,.poster,.lesson figure,.reelbox')];
+    items.forEach(e=>e.style.opacity=0); imgs.forEach(e=>e.style.opacity=0);
+    inView(sec,()=>{
+      animate(items,{opacity:[0,1],y:[22,0]},{duration:.9,delay:stagger(.06,{startDelay:.05}),ease});
+      animate(imgs,{opacity:[0,1],clipPath:['inset(8% 4% 8% 4% round 20px)','inset(0% 0% 0% 0% round 20px)'],scale:[1.04,1]},{duration:1.3,delay:stagger(.09),ease});
+    },{amount:.12});
+  });
+});
+</script>
+<div class="fx-progress" aria-hidden="true"></div>
+<style>.fx-progress{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--red),#FF6B78);z-index:60}
+.fx-w{display:inline-block;overflow:hidden;vertical-align:top;padding:.16em .02em .1em;margin:-.16em -.02em -.1em}.fx-wi{display:inline-block}
+.hero h1{font-size:clamp(60px,9.5vw,128px)}
+.top.scrolled{background:rgba(4,7,13,.78)!important;box-shadow:0 10px 40px -20px #000}</style>
 </body>
 </html>
