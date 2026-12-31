@@ -33,15 +33,70 @@
   const rateText = r => !r ? "—" : r.payout_type === "percentage" ? Number(r.payout_value) + "%" : money(r.payout_value);
 
   let list = [];
+  let absences = [];    // ausências atuais e futuras (043)
+  let pendingAbs = null; // ausência esperando confirmação (professor tem aulas no período)
   let current = null;   // professor aberto (cópia editável)
   let schoolId = null;
   let loading = false;
+  let absAvailable = true;
+
+  // ------------------------------------------------------------------ ausências (043)
+  const ddmm = iso => { const [y, m, d] = String(iso).split("-"); return d + "/" + m; };
+  const ddmmyy = iso => { const [y, m, d] = String(iso).split("-"); return d + "/" + m + "/" + y; };
+  const todayIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const absOf = id => absences.filter(a => a.teacher_id === id && !a.past);
+  function absTag(id) {
+    const a = absOf(id)[0];
+    if (!a) return "";
+    return a.active_now ? '<span class="pay-tag warn">🏖️ ausente até ' + esc(ddmm(a.ends_on)) + "</span>"
+      : '<span class="pay-tag muted">ausente de ' + esc(ddmm(a.starts_on)) + " a " + esc(ddmm(a.ends_on)) + "</span>";
+  }
+  const absPeriod = a => a.starts_on === a.ends_on ? "dia " + ddmmyy(a.starts_on) : ddmmyy(a.starts_on) + " a " + ddmmyy(a.ends_on);
+  function renderAbsences() {
+    const box = $("tchAbs");
+    if (!box || !current) return;
+    if (!absAvailable) { box.innerHTML = '<p class="note">As ausências ainda não estão disponíveis neste servidor.</p>'; return; }
+    const mine = absOf(current.teacher_id);
+    const first = current.name.split(" ")[0];
+    const list = mine.length ? '<ul class="tch-abs-list">' + mine.map(a => "<li><div><b>" + esc(absPeriod(a)) + "</b>" +
+        (a.active_now ? ' <span class="pill warn">agora</span>' : "") +
+        "<small>" + esc(a.days + (Number(a.days) === 1 ? " dia" : " dias")) + (a.reason ? " · " + esc(a.reason) : "") + "</small></div>" +
+        '<button type="button" class="secondary" data-abs-del="' + esc(a.id) + '">Apagar</button></li>').join("") + "</ul>"
+      : '<p class="note">' + esc(first) + " não tem ausência marcada.</p>";
+    const confirmBox = pendingAbs ? '<div class="tch-abs-confirm" role="alert"><p><b>' + esc(first) + " tem " + pendingAbs.conflict_count +
+        (pendingAbs.conflict_count === 1 ? " aula marcada" : " aulas marcadas") + " nesse período:</b></p><ul>" +
+        pendingAbs.conflicts.slice(0, 8).map(c => "<li>" + esc(new Date(c.starts_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) + " · " + esc(c.student) + "</li>").join("") +
+        (pendingAbs.conflict_count > 8 ? "<li>… e mais " + (pendingAbs.conflict_count - 8) + "</li>" : "") + "</ul>" +
+        '<p class="note">Essas aulas continuam marcadas, com <b>professor a definir</b>: depois é só escolher quem vai dar cada uma (em Aulas). ' + esc(first) + " recebe o aviso de que saiu delas.</p>" +
+        '<div class="invite-actions"><button type="button" class="primary" data-abs-confirm>Marcar ausência e deixar as aulas “a definir”</button>' +
+        '<button type="button" class="secondary" data-abs-cancel>Voltar</button></div></div>' : "";
+    box.innerHTML = list + confirmBox +
+      '<div class="form tch-abs-form"' + (pendingAbs ? " hidden" : "") + '><div class="pkg-sched-row"><label>Primeiro dia<input type="date" id="tchAbsFrom" min="' + todayIso() + '"></label>' +
+      '<label>Último dia<input type="date" id="tchAbsTo" min="' + todayIso() + '"></label></div>' +
+      '<label>Motivo (opcional)<input id="tchAbsReason" maxlength="200" placeholder="Ex.: férias, viagem, campeonato"></label>' +
+      '<button type="button" class="primary" data-abs-add>Marcar ausência</button></div>' +
+      '<p class="note">Durante a ausência não dá para marcar aula com ' + esc(first) + " e ele não aparece nos horários do agendamento online. Para um dia só, use o mesmo dia nos dois campos.</p>";
+  }
+  async function createAbsence(conflicts) {
+    const args = pendingAbs && conflicts === "unassign" ? pendingAbs.args
+      : { p_teacher_id: current.teacher_id, p_starts_on: $("tchAbsFrom").value, p_ends_on: $("tchAbsTo").value || $("tchAbsFrom").value, p_reason: ($("tchAbsReason").value || "").trim() || null };
+    if (!args.p_starts_on) { toast("Escolha o primeiro dia da ausência."); return; }
+    const r = await rpc("create_teacher_absence", Object.assign({}, args, { p_conflicts: conflicts }));
+    if (r && r.created === false) { pendingAbs = Object.assign({}, r, { args }); renderAbsences(); return; }
+    pendingAbs = null;
+    toast("Ausência de " + current.name.split(" ")[0] + " marcada" + (Number(r?.unassigned) ? ". " + r.unassigned + (Number(r.unassigned) === 1 ? " aula ficou" : " aulas ficaram") + " com professor a definir." : "."));
+    if (Number(r?.unassigned)) document.dispatchEvent(new CustomEvent("kwmt:lessons-changed", { detail: { action: "updated" } }));
+    await load(); renderAbsences();
+  }
 
   async function load() {
     if (loading) return;
     loading = true;
     try {
-      const [rows, status] = await Promise.all([rpc("list_teacher_profiles"), rpc("list_teacher_app_status").catch(() => [])]);
+      const [rows, status, abs] = await Promise.all([rpc("list_teacher_profiles"), rpc("list_teacher_app_status").catch(() => []),
+        rpc("list_teacher_absences").catch(() => null)]);
+      absences = Array.isArray(abs) ? abs : [];
+      absAvailable = Array.isArray(abs);
       const st = new Map((status || []).map(x => [x.teacher_id, x]));
       list = (rows || []).map(t => Object.assign({}, t, { app: st.get(t.teacher_id) || null }));
       renderList();
@@ -77,7 +132,7 @@
       '<div class="hist-tags">' + (t.show_on_site ? '<span class="pay-tag good">na página da escola</span>' : '<span class="pay-tag muted">fora da página</span>') +
         (t.has_app ? '<span class="pay-tag good">usa o app</span>' : t.invite_pending ? '<span class="pay-tag warn">convite enviado</span>' : '<span class="pay-tag muted">sem o app</span>') +
         (t.has_app && t.app ? (Number(t.app.push_devices) ? '<span class="pay-tag good">🔔 avisos ligados</span>' : '<span class="pay-tag warn">🔕 avisos desligados</span>') : "") +
-        (!t.bio ? '<span class="pay-tag warn">sem apresentação</span>' : "") + "</div>" +
+        (!t.bio ? '<span class="pay-tag warn">sem apresentação</span>' : "") + absTag(t.teacher_id) + "</div>" +
       "</article>").join("");
   }
 
@@ -103,6 +158,7 @@
     const t = list.find(x => x.teacher_id === id);
     if (!t) return;
     current = JSON.parse(JSON.stringify(t));
+    pendingAbs = null;
     $("tchSheet").hidden = false; document.body.classList.add("sheet-open");
     renderSheet();
   }
@@ -136,6 +192,7 @@
         '<label class="check"><input id="tchOnSite" type="checkbox"' + (t.show_on_site ? " checked" : "") + "> Mostrar na página da escola (vitrine)</label>" +
         '<button class="primary" type="submit">Salvar perfil</button></form>' +
 
+      '<div class="panel pkg-block"><h3>Ausências</h3><div id="tchAbs"></div></div>' +
       '<div class="panel pkg-block" id="tchRatesBlock"><h3>Quanto recebe por aula</h3>' +
         (Team() ? '<div class="rate-grid">' + Team().ratesEditor(t.teacher_id, t.rates) + "</div>" + (Team().RATE_NOTE || "") +
           '<button class="primary" type="button" data-tch-save-rates>Salvar valores</button>' : '<p class="note">Edite os valores em Ajustes → Equipe.</p>') +
@@ -151,6 +208,7 @@
       "</div>" +
       '<div class="panel pkg-block"><button type="button" class="danger-link" data-tch-remove>Excluir professor da equipe</button>' +
         '<p class="note">Aulas e pagamentos antigos continuam guardados. Se ele tiver aula marcada ou valor a receber, o app avisa antes.</p></div>';
+    renderAbsences();
   }
 
   // "Anos de surf": aceita há quantos anos surfa (ex.: 20) ou o ano em que começou (ex.: 2005)
@@ -230,6 +288,23 @@
     if (t.closest("#tchNewBtn")) { $("tchNewWrap").hidden = false; $("tchNewBtn").hidden = true; $("tchNewName")?.focus?.(); return; }
     if (t.closest("[data-tch-new-close]")) { $("tchNewWrap").hidden = true; $("tchNewBtn").hidden = false; return; }
     if (!current || !t.closest("#tchSheet")) return;
+    const absBtn = t.closest("[data-abs-add], [data-abs-confirm]");
+    if (absBtn) {
+      absBtn.disabled = true;
+      try { await createAbsence(absBtn.matches("[data-abs-confirm]") ? "unassign" : "ask"); }
+      catch (e) { toast(messageOf(e)); absBtn.disabled = false; }
+      return;
+    }
+    if (t.closest("[data-abs-cancel]")) { pendingAbs = null; renderAbsences(); return; }
+    const absDel = t.closest("[data-abs-del]");
+    if (absDel) {
+      const a = absences.find(x => x.id === absDel.dataset.absDel);
+      if (!a || !window.confirm("Apagar a ausência de " + current.name.split(" ")[0] + " (" + absPeriod(a) + ")?\nEle volta a ficar disponível nesses dias. Aulas que ficaram “a definir” continuam assim.")) return;
+      absDel.disabled = true;
+      try { await rpc("delete_teacher_absence", { p_absence_id: a.id }); toast("Ausência apagada."); await load(); renderAbsences(); }
+      catch (e) { toast(messageOf(e)); absDel.disabled = false; }
+      return;
+    }
     const chip = t.closest(".tch-chip");
     if (chip) {
       const on = chip.getAttribute("aria-pressed") !== "true";

@@ -1393,3 +1393,12 @@ body.brand-gl .bk-foot{color:#777}
 body.brand-gl .bk-foot a{color:#a3a3a3}
 body.brand-gl .brand-foot-home{color:#fff!important;font-weight:600;text-decoration:none}
 @media(max-width:420px){body.brand-gl .brand-logo b{font-size:16px}body.brand-gl .brand-home{font-size:13px}}
+
+/* 043 · ausências do professor */
+.tch-abs-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.tch-abs-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.tch-abs-list li small{display:block;color:var(--muted);margin-top:2px}
+.tch-abs-list .secondary{padding:6px 12px;min-height:0;font-size:.85rem}
+.tch-abs-confirm{border:1px solid rgba(240,170,60,.5);background:rgba(240,170,60,.08);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.tch-abs-confirm ul{margin:6px 0 8px;padding-left:18px}
+.tch-abs-confirm li{font-size:.9rem}
