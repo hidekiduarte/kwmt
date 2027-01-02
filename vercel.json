@@ -1,6 +1,16 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.gustavolucasurfcoach.com.br"
+        }
+      ],
+      "destination": "/gustavo-lucas.html"
+    },
+    {
       "source": "/p/gustavo-lucas",
       "destination": "/gustavo-lucas.html"
     },
